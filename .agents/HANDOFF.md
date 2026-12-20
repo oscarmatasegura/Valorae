@@ -4,6 +4,12 @@ Añadir nuevas entradas **arriba** (máx. 6 líneas por entrada). Eliminar la 6�
 
 ---
 
+## 2026-12-20 · antigravity · Yahoo fundamentals-timeseries + FX vivo (Fix TSM 2024)
+- Hecho: Creado `src/lib/providers/live/yahoo-fundamentals.ts` (`normalizeYahooTimeseries`, `mergeSecAndYahooPeriods` con ventana ±10d para calendarios de 52 semanas) e integrado en `SecYahooFinancialDataProvider` con FX en vivo (`TWD=X`, `CNY=X`). Resuelve el desfase de SEC `companyfacts` IFRS 2025/2026 (`TSM`) y la falta de XBRL (`BABA`).
+- Verificado: `tsc 0` · `eslint 0` · `vitest 11/11 (49 tests)` · `next build --webpack 18/18` · live `TSM` (`P/E 24.1x`, `TTM 2026-09-30`, `ROIC 33.1%`, `QS 88`), `BABA` (`P/E 11.9x`), `NVDA` (`P/E 28.4x`), `ORCL` (`P/E 21.8x`).
+- Bloqueos / Notas: Ninguno. `.env` excluido de git.
+- Siguiente paso: Conectar sync opcional PostgreSQL (`T-201`), KPIs sectoriales (`T-204`) o importador CSV (`T-301`).
+
 ## 2026-12-20 · antigravity · Proveedor vivo SEC+Yahoo + Cartera real 6 cotizadas
 - Hecho: Creado `SecYahooFinancialDataProvider` (`$0` SEC EDGAR XBRL + Yahoo Finance chart 5A) con soporte IFRS `ifrs-full`/`20-F` y `adrRatio` (`TSM 5:1`, `BABA 8:1`). Añadido `POST /api/portfolio/quotes` para hidratar `/portfolio` en vivo y preset **Ejemplo real (6)** (`GOOGL, META, NVDA, TSM, ORCL, BABA`).
 - Verificado: `tsc 0` · `eslint 0` · `vitest 10/10 (47 tests)` · `next build --webpack 18/18` · live `quotes` + `portfolio-review` sobre las 6 cotizadas reales (`riesgo_elevado`, `58/100`).
@@ -26,10 +32,4 @@ Añadir nuevas entradas **arriba** (máx. 6 líneas por entrada). Eliminar la 6�
 - Hecho: Rediseñado `/portfolio` (KPIs ponderados + Donut Empresa/Sector/Tipo a la izq., Posiciones con peso/retorno a la dcha., pestañas Fair Values y MoS / Movimientos / Tesis). Creado `/settings` (objetivo anual, WACC, MoS, horizonte, etiquetas, privacidad, pesos Scorecard con 4 presets, modelo IA y backup JSON) conectado en tiempo real. Implementado **Auditor IA de Tesis con Gemini** (`src/lib/ai/thesis-audit.ts`, `/api/assistant/{status,thesis-review}`, UI en `ThesisEditor`).
 - Verificado: `tsc 0` · `eslint 0` · `vitest 9/9 (42 tests)` · `next build 16/16 rutas`.
 - Bloqueos / Notas: Añadir `GEMINI_API_KEY` (y opcionalmente `GEMINI_MODEL`) en `.env` local para probar el auditor en vivo.
-- Siguiente paso: Conectar sync opcional PostgreSQL (`T-201`), KPIs sectoriales (`T-204`) o importador CSV (`T-301`).
-
-## 2026-12-20 · antigravity · Fix duplicate SEC keys
-- Hecho: Corregido `sec-companyfacts.ts`: `id` ahora usa `sec-${anchor.end}-${mode}` (y `sec-derived-${year.periodEnd}-q4`) evitando colisiones React cuando un mismo 10-K (`accn`) reporta varios años comparativos; `uniqueAnchors` conserva el primer `filed` (*point-in-time*) y `fiscalYear` evita copiar el `fy` del filing posterior.
-- Verificado: `tsc 0` · `eslint 0` · `vitest 8/8 (37 tests)` · `next build`.
-- Bloqueos / Notas: Ninguno. Pusheado en `main`.
 - Siguiente paso: Conectar sync opcional PostgreSQL (`T-201`), KPIs sectoriales (`T-204`) o importador CSV (`T-301`).

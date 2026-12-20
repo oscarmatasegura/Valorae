@@ -3,6 +3,13 @@ import type { FinancialDataProvider } from "@/lib/providers/provider";
 import { SecCompanyFactsClient } from "@/lib/providers/sec/sec-companyfacts";
 import { mockCompanies } from "@/lib/providers/mock/data";
 import { enterpriseValue } from "@/lib/financial/metrics";
+import {
+  detectYahooCurrency,
+  mergeSecAndYahooPeriods,
+  normalizeYahooTimeseries,
+  YAHOO_FUNDAMENTAL_TYPES,
+  type YahooTimeseriesItem,
+} from "@/lib/providers/live/yahoo-fundamentals";
 import type { CompanyDataset, CompanySearchResult, PricePoint } from "@/types/financial";
 
 type CuratedMeta = {
@@ -181,6 +188,72 @@ export class SecYahooFinancialDataProvider implements FinancialDataProvider {
   private readonly sec = new SecCompanyFactsClient();
   private secDirectoryCache: { expiresAt: number; rows: SecTickerRow[]; byTicker: Map<string, SecTickerRow> } | null = null;
   private readonly yahooCache = new Map<string, { expiresAt: number; data: YahooMarketSnapshot | null }>();
+  private readonly fxCache = new Map<string, { expiresAt: number; rate: number | null }>();
+  private readonly yahooFinCache = new Map<
+    string,
+    { expiresAt: number; data: ReturnType<typeof normalizeYahooTimeseries> | null }
+  >();
+
+  private async fetchFxToUsd(currency: string): Promise<number | null> {
+    const clean = currency.trim().toUpperCase();
+    if (!clean || clean === "USD") return 1;
+    const cached = this.fxCache.get(clean);
+    if (cached && cached.expiresAt > Date.now()) return cached.rate;
+
+    try {
+      const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(clean)}=X?range=5d&interval=1d`;
+      const response = await fetch(url, {
+        headers: { "User-Agent": "Mozilla/5.0" },
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        this.fxCache.set(clean, { expiresAt: Date.now() + 300_000, rate: null });
+        return null;
+      }
+      const json = await response.json() as YahooChartResponse;
+      const rate = json.chart?.result?.[0]?.meta?.regularMarketPrice ?? null;
+      const valid = typeof rate === "number" && Number.isFinite(rate) && rate > 0 ? rate : null;
+      this.fxCache.set(clean, { expiresAt: Date.now() + 21_600_000, rate: valid });
+      return valid;
+    } catch {
+      this.fxCache.set(clean, { expiresAt: Date.now() + 300_000, rate: null });
+      return null;
+    }
+  }
+
+  private async fetchYahooFundamentals(ticker: string, adrRatio: number) {
+    const clean = ticker.toUpperCase();
+    const cacheKey = `${clean}:${adrRatio}`;
+    const cached = this.yahooFinCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) return cached.data;
+
+    try {
+      const period2 = Math.floor(Date.now() / 1000) + 86_400;
+      const url = `https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(clean)}?type=${YAHOO_FUNDAMENTAL_TYPES}&period1=1609459200&period2=${period2}`;
+      const response = await fetch(url, {
+        headers: { "User-Agent": "Mozilla/5.0" },
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        this.yahooFinCache.set(cacheKey, { expiresAt: Date.now() + 300_000, data: null });
+        return null;
+      }
+      const json = await response.json() as { timeseries?: { result?: YahooTimeseriesItem[] } };
+      const items = json.timeseries?.result ?? [];
+      const reportedCurrency = detectYahooCurrency(items);
+      const fxToUsd = await this.fetchFxToUsd(reportedCurrency);
+      if (fxToUsd === null) {
+        this.yahooFinCache.set(cacheKey, { expiresAt: Date.now() + 300_000, data: null });
+        return null;
+      }
+      const data = normalizeYahooTimeseries(items, { fxToUsd, adrRatio, reportedCurrency });
+      this.yahooFinCache.set(cacheKey, { expiresAt: Date.now() + 21_600_000, data });
+      return data;
+    } catch {
+      this.yahooFinCache.set(cacheKey, { expiresAt: Date.now() + 300_000, data: null });
+      return null;
+    }
+  }
 
   private async getSecDirectory() {
     if (this.secDirectoryCache && this.secDirectoryCache.expiresAt > Date.now()) {
@@ -339,19 +412,22 @@ export class SecYahooFinancialDataProvider implements FinancialDataProvider {
     if (!secRow && !curated) return null;
 
     const cik = secRow ? String(secRow.cik_str).padStart(10, "0") : null;
-    const [market, secData] = await Promise.all([
+    const adrRatio = curated?.adrRatio ?? 1;
+    const [market, secData, yahooFin] = await Promise.all([
       this.fetchYahooMarket(clean),
       cik
-        ? this.sec.getFinancials(cik, { adrRatio: curated?.adrRatio }).catch(() => null)
+        ? this.sec.getFinancials(cik, { adrRatio }).catch(() => null)
         : Promise.resolve(null),
+      this.fetchYahooFundamentals(clean, adrRatio),
     ]);
 
-    if (!market && (!secData || (secData.annual.length === 0 && secData.quarterly.length === 0))) {
+    const annual = mergeSecAndYahooPeriods(secData?.annual ?? [], yahooFin?.annual ?? [], "annual");
+    const quarterly = mergeSecAndYahooPeriods(secData?.quarterly ?? [], yahooFin?.quarterly ?? [], "quarterly");
+
+    if (!market && annual.length === 0 && quarterly.length === 0) {
       return null;
     }
 
-    const annual = secData?.annual ?? [];
-    const quarterly = secData?.quarterly ?? [];
     const latestAnnual = annual.at(-1) ?? null;
     const latestPeriod = quarterly.at(-1) ?? latestAnnual;
 
@@ -359,7 +435,9 @@ export class SecYahooFinancialDataProvider implements FinancialDataProvider {
     const dailyChange = market?.previousClose && market.previousClose > 0 && market.price > 0
       ? market.price / market.previousClose - 1
       : null;
-    const sharesM = latestAnnual?.dilutedShares ?? latestPeriod?.dilutedShares ?? null;
+    const latestQuarterShares = [...quarterly].reverse().find((p) => p.dilutedShares && p.dilutedShares > 0)?.dilutedShares ?? null;
+    const latestAnnualShares = [...annual].reverse().find((p) => p.dilutedShares && p.dilutedShares > 0)?.dilutedShares ?? null;
+    const sharesM = latestQuarterShares ?? latestAnnualShares;
     const marketCap = sharesM && price > 0 ? sharesM * 1_000_000 * price : 0;
     const ev = marketCap > 0 ? (enterpriseValue(marketCap, latestPeriod) ?? marketCap) : 0;
 

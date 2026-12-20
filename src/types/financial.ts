@@ -57,6 +57,46 @@ export type CompanyProfile = {
 
 export type PricePoint = { date: string; price: number };
 
+export type AnalystEstimatePeriod = {
+  period: "0q" | "+1q" | "0y" | "+1y";
+  label: string;
+  endDate: string | null;
+  epsAvg: number | null;
+  epsLow: number | null;
+  epsHigh: number | null;
+  epsAnalysts: number | null;
+  epsGrowth: number | null;
+  eps7dAgo: number | null;
+  eps30dAgo: number | null;
+  eps60dAgo: number | null;
+  eps90dAgo: number | null;
+  epsRevision30dPct: number | null;
+  epsRevision90dPct: number | null;
+  revenueAvgM: number | null;
+  revenueLowM: number | null;
+  revenueHighM: number | null;
+  revenueAnalysts: number | null;
+  revenueGrowth: number | null;
+};
+
+export type AnalystConsensus = {
+  updatedAt: string;
+  source: string;
+  currency: string;
+  targetMeanPrice: number | null;
+  targetHighPrice: number | null;
+  targetLowPrice: number | null;
+  targetUpsidePct: number | null;
+  recommendationKey: string | null;
+  numberOfAnalysts: number | null;
+  nextEarningsDate: string | null;
+  forwardPeFy1: number | null;
+  forwardPeFy2: number | null;
+  ntmEps: number | null;
+  ntmPe: number | null;
+  periods: AnalystEstimatePeriod[];
+};
+
 export type CompanyDataset = {
   profile: CompanyProfile;
   annual: FinancialPeriod[];
@@ -64,6 +104,7 @@ export type CompanyDataset = {
   estimates: FinancialPeriod[];
   priceHistory: PricePoint[];
   ttm?: FinancialPeriod | null;
+  consensus?: AnalystConsensus | null;
 };
 
 export type CompanySearchResult = Pick<

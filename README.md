@@ -1,31 +1,67 @@
 # Valorae
 
-**Valorae** es una plataforma visual y *local-first* de análisis fundamental, valoración y modelización de rentabilidad orientada a inversores **Quality / Growth / GARP** (inspirada en Qualtrim, Fiscal.ai, InvestingPro y Chartrink).
+**Valorae** es una plataforma visual y *local-first* de **análisis fundamental, valoración cuantitativa, seguimiento de cartera y auditoría de tesis con IA**, diseñada para inversores **Quality / Growth / GARP** (inspirada en Qualtrim, Fiscal.ai y InvestingPro).
 
-Funciona sin claves API en **modo demo** (5 empresas contrastadas con **10 años de histórico**), o conectada a **Massive + SEC EDGAR XBRL** para datos reales de compañías cotizadas en EE. UU.
+Funciona **a coste \$0** con datos reales en vivo (**SEC EDGAR XBRL + Yahoo Finance**) o en **modo demo offline** (5 empresas con 10 años de histórico).
 
-## Qué incluye ahora (Fase 1)
+---
 
-- **Interfaz visual renovada** con **Modo Oscuro por defecto** (y toggle instantáneo a Modo Claro), tipografía `Plus Jakarta Sans` + `JetBrains Mono` (`tabular-nums`) y UI unificada en español.
-- **Dashboard / Watchlist Inteligente**: ranking interactivo con sparklines, Quality Score, ROIC, FCF Yield, crecimiento esperado y **Reverse DCF** (crecimiento implícito en precio).
-- **Ficha de empresa completa**:
-  - Cabecera con rango de 52 semanas, EV real y accesos directos a calculadoras y comparador.
-  - **Resumen del negocio ("¿De qué trata?")** y clasificación automática por arquetipo.
-  - **Quality Scorecard (0–100 en 5 pilares)** desplegable con fórmulas exactas.
-  - **Panel "Lo más impactante" (estilo ProTips)** 100% determinista a coste $0.
-  - **Chart Wall (estilo Qualtrim)**: 6 gráficos interactivos con toggle `5A / 10A / Trimestral`, `Absoluto / % YoY`, **doble eje Y** (EPS vs Acciones diluidas), evolución de márgenes, OCF/CapEx/FCF/SBC y ROIC/ROE/ROA.
-  - **Valoración Histórica *point-in-time***: bandas de P/E, P/FCF y EV/EBIT con media, mediana y percentiles P25–P75.
-  - **Tabla financiera estilo Fiscal.ai** con pestañas, sparklines por fila, fórmulas en tooltips y exportación **CSV**.
-- **Calculadoras de retorno EPS y FCF**: funcionan en modo **Demo**, **Live** y **Manual**, con crecimiento año por año editable, descomposición del retorno (sin doble conteo), modo inverso para tu objetivo (15% por defecto), stress tests rápidos y exportación **CSV**.
-- **DCF y Reverse DCF**: proyecciones editables año a año, salida por perpetuidad o múltiplo EV/FCF, tabla de sensibilidad 5×5 con CSV y cálculo automático de qué crecimiento exige el precio actual.
-- **Comparador multi-empresa (`/compare`)**: hasta 4 compañías con gráfico radar de 5 pilares, evolución indexada Base 100 y matriz resaltando el líder de cada fila.
-- **Mi Perfil y Cartera (`/portfolio`)**: KPIs ponderados por peso (Quality Score, ROIC, FCF Yield/EV, Upside a Fair Value, Concentración Top-3) + Donut por Empresa/Sector/Arquetipo a la izquierda; posiciones con peso visual y rentabilidad respecto a compra a la derecha; pestañas de **Fair Values y Margen de Seguridad (MoS)**, **Movimientos/Cerradas** y **Mis Tesis**; con **Modo Privacidad** para ocultar importes.
-- **Configuración personalizable (`/settings`)**: ajusta tu objetivo anual, WACC, MoS, horizonte por defecto de gráficas, etiquetas sobre barras, **pesos personalizados del Quality Scorecard** (con presets) y backup JSON.
-- **Auditor IA de Tesis (*Grounded Gemini*)**: analiza tu tesis escrita frente a un **dossier financiero JSON verificado** en servidor (`POST /api/assistant/thesis-review` con `GEMINI_API_KEY` server-only), devolviendo salida JSON estructurada validada con Zod: veredicto, puntuación de alineación, *fact-check* de afirmaciones (`respaldado` / `contradicho` / `no_verificable`), puntos ciegos, preguntas incómodas y coherencia con tu Fair Value.
+## Características principales
+
+- **Dashboard híbrido (`Cotizadas reales` / `Demo offline`)**: Watchlist inteligente con `GOOGL, META, NVDA, TSM, ORCL, BABA, MSFT, AAPL, AMZN`, sparklines, Quality Score, ROIC, FCF Yield/EV, Forward P/E y **Reverse DCF** implícito en precio.
+- **Estimaciones S&P 500 (`/estimates`)**: Explorador de las **503 empresas del S&P 500** con búsqueda instantánea, filtros por sector GICS en español, carga paginada en lotes (caché servidor 6 h), ordenación por Forward P/E (`FY1`/`FY2`), crecimiento EPS, **revisiones a 90 días** y upside al precio objetivo de consenso.
+- **Ficha de empresa completa (`/company/[ticker]`)**:
+  - Cabecera con rango de 52 semanas, Market Cap/EV reales y formato numérico sin `K` (millones enteros `$7,000 M` y `T` para trillions).
+  - **Pestaña Estimaciones**: Forward P/E (`FY1`, `FY2`, `NTM` interpolado), barra visual de precio objetivo (mín/media/máx), revisiones de EPS a 30d/90d y fecha de próximos resultados.
+  - **Chart Wall (5A por defecto)** + **Chart Studio** + exportador nativo **PNG 2x** y **Snapshot Card 16:9**.
+  - **Quality Scorecard v2** (4 pilares ponderables 0–100) estrictamente separado del **Score de Valoración**.
+  - **Valoración Histórica *point-in-time*** y tabla financiera con fórmulas en tooltips y exportación **CSV**.
+- **Calculadoras Simple / Avanzado**: **Retorno EPS**, **Retorno FCF** (sin doble conteo de recompras) y **DCF / Reverse DCF** con matriz de sensibilidad 5×5 y *"Guardar como mi Fair Value"*.
+- **Mi Cartera y Perfil (`/portfolio`)**: KPIs ponderados por peso, Donut por Empresa/Sector/Arquetipo, posiciones con hidratación de precios en vivo, **Modo Privacidad**, botón **Ejemplo real (6)** (`GOOGL, META, NVDA, TSM, ORCL, BABA`), **Fair Values y MoS**, historial de movimientos y **Diario de Tesis** con versiones.
+- **Auditor IA de Tesis y Cartera (*Grounded Gemini*)**:
+  - Contrasta tu tesis o tu cartera completa frente a un **dossier financiero JSON precalculado y verificado en servidor** (`gemini-3.5-flash-lite`), validado estrictamente con `responseSchema` + **Zod**.
+  - **Privacidad por diseño**: en la auditoría de cartera **nunca** se envían importes absolutos ni número de acciones, solo pesos relativos (`%`), métricas y resúmenes de tesis.
+  - Protegido con **rate limiting por IP y presupuesto diario global**.
+- **Configuración personalizable (`/settings`)**: objetivo anual (*hurdle rate*), WACC, MoS, horizonte por defecto, etiquetas en barras, pesos del Quality Scorecard con presets, modelo Gemini y backup JSON.
+
+---
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+  UI["Next.js 16 + React 19 UI\n(Recharts · Tailwind v4 · Dark/Light)"]
+  Store["localStorage Workspace\n(Cartera · Fair Values · Tesis · Ajustes)"]
+  API["Next.js Route Handlers\n(/api/company-dataset · /api/estimates/batch\n/api/portfolio/quotes · /api/dashboard/watchlist)"]
+  AI["Auditor IA Server-Only\n(Rate Limiter · Dossier Precalculado · Zod)"]
+  Providers["FinancialDataProvider\n(SEC EDGAR · Yahoo Finance · Massive · Mock)"]
+  Gemini["Google Gemini API\n(gemini-3.5-flash-lite · JSON Schema)"]
+
+  UI <--> Store
+  UI --> API
+  UI --> AI
+  API --> Providers
+  AI --> Providers
+  AI --> Gemini
+```
+
+---
+
+## Decisiones técnicas destacadas
+
+1. **Pureza matemática (`decimal.js`)**: todas las fórmulas de rentabilidad, ROIC medio, FCF ex-SBC, DCF y Reverse DCF viven en módulos puros en `src/lib/financial/` (cero imports de React o base de datos).
+2. **Rigor estricto con los datos (`null ≠ 0`)**: si un dato no existe (p. ej. un filing extranjero incompleto), se muestra `—` / `N/M`. Nunca se sustituye por `0` ni se inventan cifras con un LLM.
+3. **Normalización multi-fuente real**:
+   - SEC EDGAR XBRL (`us-gaap` + `ifrs-full` en formularios `20-F`) con escalado de ratios **ADR** (`TSM 5:1`, `BABA 8:1`).
+   - Fusión inteligente con Yahoo Finance `fundamentals-timeseries` + FX en vivo (`TWD=X`, `CNY=X`) usando ventana **`±10 días`** para calendarios fiscales de 52 semanas (sin duplicar trimestres en `NVDA`/`ORCL`).
+   - Detección automática de divisa del EPS de consenso (`TSM` USD/ADR vs `BABA` CNY/ADR) para evitar errores de escala en el Forward P/E.
+4. **IA anti-alucinación**: las comparaciones numéricas críticas (`upsideToFairValuePct`, `marginOfSafetyPct`, `priceVsTargetBuyStatus`) se precalculan en TypeScript antes de pasar el dossier a Gemini, y toda respuesta pasa por validación Zod.
+
+---
 
 ## Arranque local
 
-Requisitos: Node.js 22+ y pnpm 10+.
+Requisitos: Node.js 22+ (y pnpm o npm).
 
 ```powershell
 pnpm install
@@ -34,6 +70,31 @@ pnpm dev
 ```
 
 Abre `http://localhost:3000`.
+
+### Variables de entorno (`.env`)
+
+| Variable | Por defecto | Descripción |
+| :--- | :--- | :--- |
+| `FINANCIAL_DATA_PROVIDER` | `"free"` | `"free"` (SEC EDGAR + Yahoo en vivo), `"massive"` (requiere API key) o `"mock"` (offline). |
+| `FINANCIAL_DATA_API_KEY` | `""` | Opcional, solo si usas `FINANCIAL_DATA_PROVIDER="massive"`. |
+| `SEC_USER_AGENT` | `"Valorae ..."` | Identificación recomendada por la SEC para `data.sec.gov`. |
+| `GEMINI_API_KEY` | `""` | Clave server-only de Google AI Studio para los auditores de tesis y cartera. |
+| `GEMINI_MODEL` | `"gemini-3.5-flash-lite"` | Modelo de Gemini por defecto (configurable también en `/settings`). |
+| `AI_RATE_LIMIT_PER_HOUR` | `"20"` | Máximo de auditorías IA por IP y hora. |
+| `AI_DAILY_GLOBAL_LIMIT` | `"150"` | Tope diario global de auditorías IA para proteger la cuota. |
+
+---
+
+## Despliegue en Vercel
+
+1. Importa el repositorio `https://github.com/oscarmatasegura/Valorae` en [Vercel](https://vercel.com).
+2. Añade las variables de entorno anteriores en **Project Settings → Environment Variables** (mantén `FINANCIAL_DATA_PROVIDER="free"`).
+3. El script `build` ya usa `next build --webpack` para compilaciones deterministas.
+4. Despliega y obtendrás tu URL pública lista para enlazar en tu currículum y GitHub.
+
+*(Nota: los datos de cartera y tesis son local-first en `localStorage`, con exportación/importación Backup JSON en `/settings`.)*
+
+---
 
 ## Verificación
 
@@ -44,26 +105,8 @@ pnpm test
 pnpm build
 ```
 
-## Documentación
-
-- [Roadmap y decisiones de producto](docs/PRODUCT_ROADMAP.md)
-- [Arquitectura](docs/ARCHITECTURE.md)
-- [Proveedores de datos](docs/DATA_PROVIDERS.md)
-- [Fórmulas financieras](docs/FINANCIAL_FORMULAS.md)
-
-## Sistema multiagente (Antigravity / Claude Code / Codex)
-
-Para ahorrar tokens y coordinar varios agentes sin conflictos de archivos:
-
-- [AGENTS.md](AGENTS.md) — Punto de entrada universal y reglas del repositorio.
-- [CLAUDE.md](CLAUDE.md) — Puntero compacto auto-cargado por Claude Code.
-- `.agents/` — Estado vivo y coordinación:
-  - [STATE.md](.agents/STATE.md) (snapshot compacto `< 80` líneas)
-  - [TASKS.md](.agents/TASKS.md) (tablero compartido y bloqueo por tarea)
-  - [DECISIONS.md](.agents/DECISIONS.md) (ADRs compactos)
-  - [ROLES.md](.agents/ROLES.md) (propiedad de carpetas + plantilla de prompt)
-  - [HANDOFF.md](.agents/HANDOFF.md) (últimos 5 relevos, máx. 6 líneas cada uno)
+---
 
 ## Aviso legal
 
-Los datos demo son ficticios. Las herramientas de Valorae tienen fines analíticos y educativos y no constituyen asesoramiento financiero.
+Los datos demo son ficticios y los datos reales provienen de fuentes públicas (SEC EDGAR y Yahoo Finance). Valorae tiene fines analíticos y educativos y no constituye asesoramiento financiero.

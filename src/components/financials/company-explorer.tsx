@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BarChart3, BookOpen, Camera, FileSpreadsheet, Layers, ShieldAlert } from "lucide-react";
+import { BarChart3, BookOpen, Camera, FileSpreadsheet, Layers, ShieldAlert, TrendingUp } from "lucide-react";
 import type { CompanyDataset, FinancialPeriod, PeriodView } from "@/types/financial";
 import type { CompanyAnalysisSummary } from "@/lib/financial/insights";
 import { ChartWall } from "@/components/charts/chart-wall";
 import { ValuationBands } from "@/components/charts/valuation-bands";
 import { CompanyInsightsPanel } from "@/components/financials/company-insights-panel";
+import { EstimatesPanel } from "@/components/financials/estimates-panel";
 import { FinancialTable } from "@/components/financials/financial-table";
 import { MetricCard } from "@/components/financials/metric-card";
 import { ThesisEditor } from "@/components/thesis/thesis-editor";
@@ -25,7 +26,7 @@ import {
 import { formatMillions, formatMultiple, formatPercent } from "@/lib/formatting/numbers";
 import { cn } from "@/lib/utils";
 
-type SectionTab = "overview" | "valuation" | "statements" | "thesis" | "quality";
+type SectionTab = "overview" | "estimates" | "valuation" | "statements" | "thesis" | "quality";
 
 export function CompanyExplorer({
   company,
@@ -119,7 +120,9 @@ export function CompanyExplorer({
         <MetricCard
           label="P / E"
           value={formatMultiple(pe)}
-          footer="EPS diluido TTM"
+          footer={company.consensus?.forwardPeFy1
+            ? `Fwd FY1: ${formatMultiple(company.consensus.forwardPeFy1)}`
+            : "EPS diluido TTM"}
         />
         <MetricCard
           label="EV / EBIT"
@@ -138,6 +141,7 @@ export function CompanyExplorer({
         <nav className="flex flex-wrap gap-1">
           {([
             ["overview", "Resumen y Gráficos", BarChart3],
+            ["estimates", "Estimaciones", TrendingUp],
             ["valuation", "Valoración Histórica", Layers],
             ["statements", "Estados Financieros", FileSpreadsheet],
             ["thesis", "Mi Tesis", BookOpen],
@@ -216,6 +220,15 @@ export function CompanyExplorer({
         </div>
       )}
 
+      {section === "estimates" && (
+        <EstimatesPanel
+          ticker={profile.ticker}
+          price={profile.price}
+          currency={profile.currency}
+          consensus={company.consensus}
+        />
+      )}
+
       {section === "valuation" && (
         <ValuationBands
           company={company}
@@ -247,7 +260,7 @@ export function CompanyExplorer({
                   : "border-emerald-500/30 bg-emerald-500/10 text-[var(--positive)]",
               )}
             >
-              {profile.demo ? "Fuente demo sintética" : "Massive + SEC EDGAR XBRL"}
+              {profile.demo ? "Fuente demo sintética" : "SEC EDGAR + Yahoo Finance"}
             </span>
           </div>
 
@@ -282,7 +295,7 @@ export function CompanyExplorer({
           <p className="text-xs leading-5 text-[var(--muted)]">
             {profile.demo
               ? "Este dataset contiene 10 años de estados financieros sintéticos diseñados para probar las visualizaciones, el Quality Scorecard, el Reverse DCF y las calculadoras sin necesidad de API key."
-              : "Los datos de mercado provienen de Massive y los estados financieros se normalizan directamente desde SEC EDGAR Company Facts (US-GAAP). Los flujos acumulados de 10-Q se transforman en trimestres aislados y el Q4 se deriva del 10-K anual menos Q1–Q3. Las estimaciones de analistas requieren una suscripción adicional o importación CSV."}
+              : "Los estados financieros se normalizan desde SEC EDGAR Company Facts (US-GAAP / IFRS 20-F con ajuste ADR) complementados con Yahoo Finance fundamentals-timeseries (con FX en vivo) para cubrir desfases recientes y emisores extranjeros. Las estimaciones de consenso (FY1, FY2, revisiones 30d/90d y precio objetivo) provienen en vivo de Yahoo Finance. Nunca se inventan datos faltantes."}
           </p>
         </section>
       )}

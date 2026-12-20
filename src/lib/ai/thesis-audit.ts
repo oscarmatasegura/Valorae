@@ -164,6 +164,17 @@ export function buildFinancialDossier(
       reverseDcfImpliedFcfCagr5y: pct(analysis.reverseDcfImpliedGrowth),
     },
     signals: analysis.highlights.map((h) => ({ kind: h.kind, title: h.title, metric: h.metric })),
+    consensus: dataset.consensus
+      ? {
+          forwardPeFy1: round(dataset.consensus.forwardPeFy1, 1),
+          forwardPeFy2: round(dataset.consensus.forwardPeFy2, 1),
+          ntmPe: round(dataset.consensus.ntmPe, 1),
+          epsGrowthFy2: pct(dataset.consensus.periods.find((p) => p.period === "+1y")?.epsGrowth),
+          epsRevision90dPct: pct(dataset.consensus.periods.find((p) => p.period === "0y")?.epsRevision90dPct),
+          targetUpsidePct: pct(dataset.consensus.targetUpsidePct),
+          nextEarningsDate: dataset.consensus.nextEarningsDate,
+        }
+      : null,
     userFairValue: fairValue
       ? {
           fairValue: fairValue.fairValue,

@@ -10,6 +10,10 @@ import {
   YAHOO_FUNDAMENTAL_TYPES,
   type YahooTimeseriesItem,
 } from "@/lib/providers/live/yahoo-fundamentals";
+import {
+  normalizeYahooConsensus,
+  YahooQuoteSummaryClient,
+} from "@/lib/providers/live/yahoo-estimates";
 import type { CompanyDataset, CompanySearchResult, PricePoint } from "@/types/financial";
 
 type CuratedMeta = {
@@ -186,6 +190,7 @@ function accentForTicker(ticker: string) {
 
 export class SecYahooFinancialDataProvider implements FinancialDataProvider {
   private readonly sec = new SecCompanyFactsClient();
+  private readonly quoteSummary = new YahooQuoteSummaryClient();
   private secDirectoryCache: { expiresAt: number; rows: SecTickerRow[]; byTicker: Map<string, SecTickerRow> } | null = null;
   private readonly yahooCache = new Map<string, { expiresAt: number; data: YahooMarketSnapshot | null }>();
   private readonly fxCache = new Map<string, { expiresAt: number; rate: number | null }>();
@@ -413,12 +418,13 @@ export class SecYahooFinancialDataProvider implements FinancialDataProvider {
 
     const cik = secRow ? String(secRow.cik_str).padStart(10, "0") : null;
     const adrRatio = curated?.adrRatio ?? 1;
-    const [market, secData, yahooFin] = await Promise.all([
+    const [market, secData, yahooFin, rawSummary] = await Promise.all([
       this.fetchYahooMarket(clean),
       cik
         ? this.sec.getFinancials(cik, { adrRatio }).catch(() => null)
         : Promise.resolve(null),
       this.fetchYahooFundamentals(clean, adrRatio),
+      this.quoteSummary.getQuoteSummary(clean),
     ]);
 
     const annual = mergeSecAndYahooPeriods(secData?.annual ?? [], yahooFin?.annual ?? [], "annual");
@@ -440,6 +446,14 @@ export class SecYahooFinancialDataProvider implements FinancialDataProvider {
     const sharesM = latestQuarterShares ?? latestAnnualShares;
     const marketCap = sharesM && price > 0 ? sharesM * 1_000_000 * price : 0;
     const ev = marketCap > 0 ? (enterpriseValue(marketCap, latestPeriod) ?? marketCap) : 0;
+
+    const finCurr = (rawSummary?.financialData?.financialCurrency ?? "USD").toUpperCase();
+    const summaryFx = rawSummary ? ((await this.fetchFxToUsd(finCurr)) ?? 1) : 1;
+    const { consensus, estimates } = normalizeYahooConsensus(rawSummary, {
+      price,
+      fxToUsd: summaryFx,
+      latestDilutedSharesM: sharesM,
+    });
 
     return {
       profile: {
@@ -466,8 +480,52 @@ export class SecYahooFinancialDataProvider implements FinancialDataProvider {
       annual,
       quarterly,
       ttm: null,
-      estimates: [],
+      estimates,
+      consensus,
       priceHistory: market?.history ?? [],
+    };
+  }
+
+  async getEstimateSnapshot(ticker: string) {
+    const clean = ticker.trim().toUpperCase();
+    const [market, rawSummary] = await Promise.all([
+      this.fetchYahooMarket(clean),
+      this.quoteSummary.getQuoteSummary(clean),
+    ]);
+    const price = market?.price ?? 0;
+    const dailyChange = market?.previousClose && market.previousClose > 0 && price > 0
+      ? price / market.previousClose - 1
+      : null;
+    const finCurr = (rawSummary?.financialData?.financialCurrency ?? "USD").toUpperCase();
+    const fxToUsd = rawSummary ? ((await this.fetchFxToUsd(finCurr)) ?? 1) : 1;
+    const { consensus } = normalizeYahooConsensus(rawSummary, {
+      price,
+      fxToUsd,
+      latestDilutedSharesM: null,
+    });
+    const fy1 = consensus?.periods.find((p) => p.period === "0y") ?? null;
+    const fy2 = consensus?.periods.find((p) => p.period === "+1y") ?? null;
+    return {
+      ticker: clean,
+      price: price > 0 ? price : null,
+      dailyChange,
+      currency: consensus?.currency ?? market?.currency ?? "USD",
+      forwardPeFy1: consensus?.forwardPeFy1 ?? null,
+      forwardPeFy2: consensus?.forwardPeFy2 ?? null,
+      ntmPe: consensus?.ntmPe ?? null,
+      epsFy1: fy1?.epsAvg ?? null,
+      epsFy2: fy2?.epsAvg ?? null,
+      epsGrowthFy2: fy2?.epsGrowth ?? null,
+      revFy1M: fy1?.revenueAvgM ?? null,
+      revFy2M: fy2?.revenueAvgM ?? null,
+      revGrowthFy2: fy2?.revenueGrowth ?? null,
+      epsRevision30dPct: fy1?.epsRevision30dPct ?? null,
+      epsRevision90dPct: fy1?.epsRevision90dPct ?? null,
+      targetMeanPrice: consensus?.targetMeanPrice ?? null,
+      targetUpsidePct: consensus?.targetUpsidePct ?? null,
+      analysts: consensus?.numberOfAnalysts ?? fy1?.epsAnalysts ?? null,
+      recommendationKey: consensus?.recommendationKey ?? null,
+      nextEarningsDate: consensus?.nextEarningsDate ?? null,
     };
   }
 

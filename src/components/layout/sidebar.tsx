@@ -20,7 +20,8 @@ import { cn } from "@/lib/utils";
 
 const primaryNav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, match: "/dashboard" },
-  { href: "/company/NOVA", label: "Empresas", icon: Building2, match: "/company" },
+  { href: "/company/GOOGL", label: "Empresas", icon: Building2, match: "/company" },
+  { href: "/estimates", label: "Estimaciones S&P", icon: TrendingUp, match: "/estimates" },
   { href: "/compare", label: "Comparador", icon: GitCompareArrows, match: "/compare" },
 ];
 

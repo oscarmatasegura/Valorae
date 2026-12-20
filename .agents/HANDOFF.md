@@ -4,6 +4,12 @@ Añadir nuevas entradas **arriba** (máx. 6 líneas por entrada). Eliminar la 6�
 
 ---
 
+## 2026-12-20 · antigravity · Consenso Yahoo + S&P 500 + Dashboard real + Rate Limit + README
+- Hecho: Añadido `yahoo-estimates.ts` (sesión/crumb + `detectEpsFxDivisor` para ADRs USD/CNY), pestaña **Estimaciones** en ficha de empresa y `consensus` en dossiers Gemini. Creado explorador `/estimates` para las 503 empresas del S&P 500 (`/api/estimates/batch`). `/dashboard` ahora arranca con toggle **Cotizadas reales (9) / Demo (5)**. Añadido rate limiter por IP/día en rutas IA, `package.json` (`valorae`, `next build --webpack`) y `README.md` de portfolio con diagrama Mermaid y guía Vercel.
+- Verificado: `tsc 0` · `eslint 0` · `vitest 13/13 (53 tests)` · `next build --webpack 21/21` · live `TSM`/`BABA`/S&P 500/dashboard (`HTTP 200`).
+- Bloqueos / Notas: Eliminado BOM UTF-8 en `src/lib/data/sp500.json`. `.env` excluido de git.
+- Siguiente paso: Auditoría completa del repositorio y/o despliegue en Vercel.
+
 ## 2026-12-20 · antigravity · Yahoo fundamentals-timeseries + FX vivo (Fix TSM 2024)
 - Hecho: Creado `src/lib/providers/live/yahoo-fundamentals.ts` (`normalizeYahooTimeseries`, `mergeSecAndYahooPeriods` con ventana ±10d para calendarios de 52 semanas) e integrado en `SecYahooFinancialDataProvider` con FX en vivo (`TWD=X`, `CNY=X`). Resuelve el desfase de SEC `companyfacts` IFRS 2025/2026 (`TSM`) y la falta de XBRL (`BABA`).
 - Verificado: `tsc 0` · `eslint 0` · `vitest 11/11 (49 tests)` · `next build --webpack 18/18` · live `TSM` (`P/E 24.1x`, `TTM 2026-09-30`, `ROIC 33.1%`, `QS 88`), `BABA` (`P/E 11.9x`), `NVDA` (`P/E 28.4x`), `ORCL` (`P/E 21.8x`).
@@ -26,10 +32,4 @@ Añadir nuevas entradas **arriba** (máx. 6 líneas por entrada). Eliminar la 6�
 - Hecho: Actualizados defaults y presets de `/settings` y API routes a `gemini-3.5-flash-lite` (migración automática desde `2.x` en `user-workspace.ts`). Añadido `extractGeminiJsonText` en `thesis-audit.ts` para filtrar partes `thought: true` y *code fences*, relajados límites Zod y mejorado el diagnóstico de errores HTTP sin exponer la API key.
 - Verificado: `tsc 0` · `eslint 0` · `vitest 9/9 (43 tests)` · `next build 16/16` · live `/api/assistant/status` + `POST /api/assistant/thesis-review` (HTTP `200`, detectó contradicción de deuda neta en `NOVA`).
 - Bloqueos / Notas: `.env` ignorado por `.gitignore`. Dev server reiniciado con `.env` cargado.
-- Siguiente paso: Conectar sync opcional PostgreSQL (`T-201`), KPIs sectoriales (`T-204`) o importador CSV (`T-301`).
-
-## 2026-12-20 · antigravity · Perfil + Settings + Auditor Gemini
-- Hecho: Rediseñado `/portfolio` (KPIs ponderados + Donut Empresa/Sector/Tipo a la izq., Posiciones con peso/retorno a la dcha., pestañas Fair Values y MoS / Movimientos / Tesis). Creado `/settings` (objetivo anual, WACC, MoS, horizonte, etiquetas, privacidad, pesos Scorecard con 4 presets, modelo IA y backup JSON) conectado en tiempo real. Implementado **Auditor IA de Tesis con Gemini** (`src/lib/ai/thesis-audit.ts`, `/api/assistant/{status,thesis-review}`, UI en `ThesisEditor`).
-- Verificado: `tsc 0` · `eslint 0` · `vitest 9/9 (42 tests)` · `next build 16/16 rutas`.
-- Bloqueos / Notas: Añadir `GEMINI_API_KEY` (y opcionalmente `GEMINI_MODEL`) en `.env` local para probar el auditor en vivo.
 - Siguiente paso: Conectar sync opcional PostgreSQL (`T-201`), KPIs sectoriales (`T-204`) o importador CSV (`T-301`).

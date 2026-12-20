@@ -9,6 +9,7 @@ import {
   portfolioAuditRequestSchema,
   portfolioAuditResponseSchema,
 } from "@/lib/ai/portfolio-audit";
+import { checkAiRateLimit, extractClientIp } from "@/lib/server/rate-limit";
 import type { CompanyDataset } from "@/types/financial";
 
 export async function POST(request: NextRequest) {
@@ -17,6 +18,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "Falta GEMINI_API_KEY en el archivo .env del servidor. Añádela y reinicia el servidor." },
       { status: 503 },
+    );
+  }
+
+  const rate = checkAiRateLimit(extractClientIp(request.headers));
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: rate.reason ?? "Límite de auditorías IA alcanzado." },
+      {
+        status: 429,
+        headers: rate.retryAfterSec ? { "Retry-After": String(rate.retryAfterSec) } : undefined,
+      },
     );
   }
 

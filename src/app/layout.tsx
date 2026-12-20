@@ -1,3 +1,5 @@
+import { LanguageProvider } from "@/lib/i18n/language";
+import { getLanguage } from "@/lib/i18n/server";
 import type { Metadata } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
@@ -16,10 +18,13 @@ const mono = JetBrains_Mono({
   weight: ["400", "500", "600", "700"],
 });
 
-export const metadata: Metadata = {
-  title: { default: "Valorae", template: "%s · Valorae" },
-  description: "Plataforma visual de análisis fundamental, valoración y retorno esperado",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const english = (await getLanguage()) === "en";
+  return {
+    title: { default: "Valorae", template: "%s · Valorae" },
+    description: english ? "Fundamental research, valuation and expected returns" : "Plataforma visual de análisis fundamental, valoración y retorno esperado",
+  };
+}
 
 const themeInitScript = `
 try {
@@ -35,20 +40,23 @@ try {
 } catch (e) {}
 `;
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const language = await getLanguage();
   return (
-    <html lang="es" className={`dark ${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang={language} className={`dark ${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body>
-        <div className="app-shell">
-          <Sidebar />
-          <main className="main-content">
-            <Topbar />
-            {children}
-          </main>
-        </div>
+        <LanguageProvider language={language}>
+          <div className="app-shell">
+            <Sidebar />
+            <main className="main-content">
+              <Topbar />
+              {children}
+            </main>
+          </div>
+        </LanguageProvider>
       </body>
     </html>
   );

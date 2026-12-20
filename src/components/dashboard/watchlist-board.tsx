@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpDown, Calculator, GitCompareArrows, TrendingUp } from "lucide-react";
@@ -50,6 +51,7 @@ function scoreColor(score: number | null) {
 }
 
 export function WatchlistBoard({ rows }: { rows: WatchlistRow[] }) {
+  const tr = useTranslate();
   const workspace = useUserWorkspace();
   const [sortBy, setSortBy] = useState<SortKey>("qualityScore");
   const [sortDesc, setSortDesc] = useState(true);
@@ -89,7 +91,7 @@ export function WatchlistBoard({ rows }: { rows: WatchlistRow[] }) {
           sortBy === key ? "text-[var(--brand)]" : "text-[var(--muted)]",
         )}
       >
-        {label}
+        {tr(label)}
         <ArrowUpDown size={11} />
       </button>
     </th>
@@ -99,14 +101,14 @@ export function WatchlistBoard({ rows }: { rows: WatchlistRow[] }) {
     <section className="panel overflow-hidden">
       <div className="flex flex-col gap-3 border-b border-[var(--line)] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="eyebrow">Watchlist inteligente</p>
-          <h2 className="mt-0.5 text-sm font-bold">Ranking por calidad, valoración y Reverse DCF</h2>
+          <p className="eyebrow">{tr("Watchlist inteligente")}</p>
+          <h2 className="mt-0.5 text-sm font-bold">{tr("Ranking por calidad, valoración y Reverse DCF")}</h2>
         </div>
         <div className="flex items-center gap-2">
           <input
             value={filterText}
             onChange={(e) => setFilterText(e.target.value)}
-            placeholder="Filtrar ticker o arquetipo…"
+            placeholder={tr("Filtrar ticker o arquetipo…")}
             className="focus-ring h-8 rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-3 text-xs placeholder:text-[var(--muted)]"
           />
           <Link
@@ -114,7 +116,7 @@ export function WatchlistBoard({ rows }: { rows: WatchlistRow[] }) {
             className="focus-ring inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface-raised)] px-2.5 text-[11px] font-bold hover:border-[var(--brand)]"
           >
             <GitCompareArrows size={13} />
-            Comparar
+            {tr("Comparar")}
           </Link>
         </div>
       </div>
@@ -124,24 +126,24 @@ export function WatchlistBoard({ rows }: { rows: WatchlistRow[] }) {
           <thead>
             <tr className="border-b border-[var(--line)] bg-[var(--surface-muted)]/70">
               <th className="px-4 py-2.5 text-left text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Empresa
+                {tr("Empresa")}
               </th>
               <th className="px-3 py-2.5 text-right text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Precio
+                {tr("Precio")}
               </th>
               <th className="px-3 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Tendencia 3A
+                {tr("Tendencia 3A")}
               </th>
               {sortHeader("Calidad", "qualityScore", "text-left")}
               {sortHeader("ROIC", "roic")}
               {sortHeader("FCF Yield", "fcfYield")}
               <th className="px-3 py-2.5 text-right text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                P/E
+                {tr("P/E")}
               </th>
               {sortHeader("Ing. 25–28E", "expectedRevCagr")}
               {sortHeader("FCF impl. (Rev.)", "impliedFcfCagr")}
               <th className="px-4 py-2.5 text-right text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Acciones
+                {tr("Acciones de empresa")}
               </th>
             </tr>
           </thead>
@@ -161,17 +163,17 @@ export function WatchlistBoard({ rows }: { rows: WatchlistRow[] }) {
                         style={{ background: row.accent }}
                         className="grid size-9 shrink-0 place-items-center rounded-lg text-[11px] font-extrabold text-white shadow-sm"
                       >
-                        {row.ticker.slice(0, 2)}
+                        {tr(row.ticker.slice(0, 2))}
                       </span>
                       <span className="min-w-0">
                         <span className="flex items-center gap-2">
                           <strong className="num text-sm group-hover:text-[var(--brand)]">{row.ticker}</strong>
                           <span className={cn("rounded-full px-1.5 py-0.5 text-[9px] font-bold", toneClasses[row.archetypeTone])}>
-                            {row.archetypeLabel}
+                            {tr(row.archetypeLabel)}
                           </span>
                           {inBuyZone && (
                             <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-bold text-[var(--positive)] ring-1 ring-emerald-500/35">
-                              Bajo tu FV
+                              {tr("Bajo tu FV")}
                             </span>
                           )}
                         </span>
@@ -202,7 +204,7 @@ export function WatchlistBoard({ rows }: { rows: WatchlistRow[] }) {
 
                   <td className="px-3 py-3">
                     <div className="flex items-center gap-2">
-                      <span className="num w-7 text-xs font-extrabold">{row.qualityScore ?? "—"}</span>
+                      <span className="num w-7 text-xs font-extrabold">{tr(row.qualityScore ?? "—")}</span>
                       <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--line)]">
                         <div
                           className={cn("h-full rounded-full", scoreColor(row.qualityScore))}
@@ -210,7 +212,7 @@ export function WatchlistBoard({ rows }: { rows: WatchlistRow[] }) {
                         />
                       </div>
                       <span className="rounded bg-[var(--surface-muted)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--muted)]">
-                        {row.qualityGrade}
+                        {tr(row.qualityGrade)}
                       </span>
                     </div>
                   </td>
@@ -235,7 +237,7 @@ export function WatchlistBoard({ rows }: { rows: WatchlistRow[] }) {
 
                   <td className="num px-3 py-3 text-right">
                     <span
-                      title="Crecimiento anual del FCF implícito en el precio actual (WACC 10%, g terminal 3%)"
+                      title={tr("Crecimiento anual del FCF implícito en el precio actual (WACC 10%, g terminal 3%)")}
                       className={cn(
                         "inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold",
                         row.impliedFcfCagr === null
@@ -253,14 +255,14 @@ export function WatchlistBoard({ rows }: { rows: WatchlistRow[] }) {
                     <div className="flex items-center justify-end gap-1.5">
                       <Link
                         href={`/calculators/eps-return?ticker=${row.ticker}`}
-                        title="Modelar retorno EPS"
+                        title={tr("Modelar retorno EPS")}
                         className="focus-ring grid size-7 place-items-center rounded-md border border-[var(--line)] text-[var(--muted)] transition-colors hover:border-[var(--brand)] hover:text-[var(--brand)]"
                       >
                         <Calculator size={13} />
                       </Link>
                       <Link
                         href={`/calculators/dcf?ticker=${row.ticker}`}
-                        title="Abrir DCF / Reverse DCF"
+                        title={tr("Abrir DCF / Reverse DCF")}
                         className="focus-ring grid size-7 place-items-center rounded-md border border-[var(--line)] text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
                       >
                         <TrendingUp size={13} />

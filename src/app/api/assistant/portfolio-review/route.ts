@@ -9,10 +9,14 @@ import {
   portfolioAuditRequestSchema,
   portfolioAuditResponseSchema,
 } from "@/lib/ai/portfolio-audit";
+import { createRequestId, recordAiExecution } from "@/lib/server/observability";
 import { checkAiRateLimit, extractClientIp } from "@/lib/server/rate-limit";
 import type { CompanyDataset } from "@/types/financial";
 
 export async function POST(request: NextRequest) {
+  const start = Date.now();
+  const requestId = createRequestId("prt");
+  const english = request.cookies.get("valorae-lang")?.value === "en";
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return NextResponse.json(
@@ -65,7 +69,7 @@ export async function POST(request: NextRequest) {
   }
 
   const dossier = buildPortfolioDossier(parsed.data, resolvedCompanies);
-  const prompt = buildPortfolioAuditPrompt(dossier, parsed.data.tone);
+  const prompt = buildPortfolioAuditPrompt(dossier, parsed.data.tone).replace("ÚNICAMENTE en español", english ? "ÚNICAMENTE en inglés" : "ÚNICAMENTE en español");
 
   try {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
@@ -94,7 +98,7 @@ export async function POST(request: NextRequest) {
       }
       if (geminiRes.status === 404) {
         return NextResponse.json(
-          { error: `El modelo «${model}» no está disponible en tu clave de Gemini. Revisa el ID exacto en /settings.` },
+          { error: "El servicio de IA configurado no está disponible temporalmente." },
           { status: 404 },
         );
       }
@@ -113,6 +117,7 @@ export async function POST(request: NextRequest) {
 
     const data = await geminiRes.json() as {
       candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
+      usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
     };
     const text = extractGeminiJsonText(data.candidates?.[0]?.content?.parts);
     if (!text) {
@@ -121,11 +126,33 @@ export async function POST(request: NextRequest) {
 
     const validated = portfolioAuditResponseSchema.safeParse(JSON.parse(text));
     if (!validated.success) {
+      recordAiExecution({
+        requestId,
+        operation: "portfolio_audit",
+        model,
+        mode: "gemini_schema",
+        latencyMs: Date.now() - start,
+        inputTokens: data.usageMetadata?.promptTokenCount ?? null,
+        outputTokens: data.usageMetadata?.candidatesTokenCount ?? null,
+        validationPassed: false,
+        errorCode: "SCHEMA_INVALID",
+      });
       return NextResponse.json(
         { error: "La respuesta de Gemini no cumplió el esquema esperado para la auditoría de cartera." },
         { status: 502 },
       );
     }
+
+    recordAiExecution({
+      requestId,
+      operation: "portfolio_audit",
+      model,
+      mode: "gemini_schema",
+      latencyMs: Date.now() - start,
+      inputTokens: data.usageMetadata?.promptTokenCount ?? null,
+      outputTokens: data.usageMetadata?.candidatesTokenCount ?? null,
+      validationPassed: true,
+    });
 
     return NextResponse.json({
       ...validated.data,

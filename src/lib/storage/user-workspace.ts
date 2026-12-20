@@ -7,6 +7,8 @@ import type {
   PortfolioAuditResult,
   PortfolioTransaction,
   ThesisAuditResult,
+  ThesisCondition,
+  ThesisHealthReport,
   UserSettings,
 } from "@/lib/financial/portfolio";
 
@@ -39,6 +41,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   },
   aiModel: "gemini-3.5-flash-lite",
   aiTone: "critical",
+  developerMode: false,
 };
 
 const SAMPLE_WORKSPACE: UserWorkspace = {
@@ -71,6 +74,11 @@ const SAMPLE_WORKSPACE: UserWorkspace = {
       redLines: "Dos trimestres consecutivos con margen FCF < 22% o crecimiento de ingresos < 10% YoY.",
       preEarnings: "Vigilar crecimiento orgánico, expansión de margen operativo y evolución real de acciones diluidas.",
       postEarnings: "Último trimestre sólido con retención neta estable y guía conservadora.",
+      conditions: [
+        { id: "c-nova-1", metric: "fcfMargin", label: "Margen FCF", operator: "gte", threshold: 0.22, unit: "pct", tolerancePct: 0.1, severity: "alta", source: "manual", active: true },
+        { id: "c-nova-2", metric: "revenueCagr3y", label: "CAGR Ingresos 3A", operator: "gte", threshold: 0.10, unit: "pct", tolerancePct: 0.1, severity: "alta", source: "manual", active: true },
+        { id: "c-nova-3", metric: "roicMedian5y", label: "ROIC mediana 5A", operator: "gte", threshold: 0.15, unit: "pct", tolerancePct: 0.1, severity: "media", source: "manual", active: true },
+      ],
       updatedAt: "2026-12-18",
       versions: [
         {
@@ -143,6 +151,10 @@ export const REAL_SAMPLE_WORKSPACE: Pick<UserWorkspace, "transactions" | "fairVa
       catalysts: "Monetización de IA en Search, expansión de márgenes en Cloud y crecimiento de YouTube.",
       risks: "Disrupción de búsquedas por IA, presión regulatoria antimonopolio y fuerte aumento de CapEx.",
       redLines: "Pérdida sostenida de cuota en búsquedas o deterioro estructural del margen operativo por debajo del 24%.",
+      conditions: [
+        { id: "c-googl-1", metric: "operatingMargin", label: "Margen operativo", operator: "gte", threshold: 0.24, unit: "pct", tolerancePct: 0.1, severity: "alta", source: "manual", active: true },
+        { id: "c-googl-2", metric: "roicMedian5y", label: "ROIC mediana 5A", operator: "gte", threshold: 0.18, unit: "pct", tolerancePct: 0.1, severity: "media", source: "manual", active: true },
+      ],
       updatedAt: "2026-12-20",
       versions: [
         { id: "v-googl-1", date: "2026-12-20", summary: "Tesis inicial en Alphabet.", moatTrend: "stable", status: "holding", note: "Carga ejemplo real" },
@@ -157,6 +169,9 @@ export const REAL_SAMPLE_WORKSPACE: Pick<UserWorkspace, "transactions" | "fairVa
       catalysts: "Monetización de WhatsApp Business, mejora de ROAS con IA y expansión de Reels.",
       risks: "Gasto elevado en Reality Labs/IA, ciclicidad publicitaria y regulación de privacidad.",
       redLines: "Desaceleración de ingresos publicitarios acompañada de caída de margen FCF bajo el 20%.",
+      conditions: [
+        { id: "c-meta-1", metric: "fcfMargin", label: "Margen FCF", operator: "gte", threshold: 0.20, unit: "pct", tolerancePct: 0.1, severity: "alta", source: "manual", active: true },
+      ],
       updatedAt: "2026-12-20",
       versions: [
         { id: "v-meta-1", date: "2026-12-20", summary: "Tesis inicial en Meta Platforms.", moatTrend: "widening", status: "holding", note: "Carga ejemplo real" },
@@ -171,6 +186,9 @@ export const REAL_SAMPLE_WORKSPACE: Pick<UserWorkspace, "transactions" | "fairVa
       catalysts: "Adopción de inferencia empresarial, nuevas arquitecturas de datacenter y software recurrente.",
       risks: "Ciclicidad del CapEx de hyperscalers, competencia de chips ASIC propios y restricciones de exportación.",
       redLines: "Compresión sostenida de margen bruto por debajo del 65% o pérdida clara de tracción de CUDA.",
+      conditions: [
+        { id: "c-nvda-1", metric: "grossMargin", label: "Margen bruto", operator: "gte", threshold: 0.65, unit: "pct", tolerancePct: 0.1, severity: "alta", source: "manual", active: true },
+      ],
       updatedAt: "2026-12-20",
       versions: [
         { id: "v-nvda-1", date: "2026-12-20", summary: "Tesis inicial en NVIDIA.", moatTrend: "widening", status: "holding", note: "Carga ejemplo real" },
@@ -401,6 +419,74 @@ export const workspaceActions = {
     persist({
       ...current,
       lastPortfolioAudit: audit,
+    });
+  },
+
+  saveThesisConditions(ticker: string, conditions: ThesisCondition[]) {
+    const clean = ticker.trim().toUpperCase();
+    const current = readSnapshot();
+    const existing = current.theses[clean];
+    if (!existing) return;
+    persist({
+      ...current,
+      theses: {
+        ...current.theses,
+        [clean]: {
+          ...existing,
+          conditions,
+          updatedAt: new Date().toISOString().slice(0, 10),
+        },
+      },
+    });
+  },
+
+  saveThesisHealthReport(ticker: string, report: ThesisHealthReport) {
+    const clean = ticker.trim().toUpperCase();
+    const current = readSnapshot();
+    const existing = current.theses[clean];
+    if (!existing) return;
+    const prevHistory = existing.healthHistory ?? [];
+    const nextHistory = [
+      ...prevHistory,
+      {
+        evaluatedAt: report.evaluatedAt,
+        overallStatus: report.overallStatus,
+        breachedCount: report.counts.incumplida,
+        watchCount: report.counts.en_vigilancia,
+      },
+    ].slice(-20);
+    persist({
+      ...current,
+      theses: {
+        ...current.theses,
+        [clean]: {
+          ...existing,
+          lastHealthReport: report,
+          healthHistory: nextHistory,
+        },
+      },
+    });
+  },
+
+  acknowledgeThesisAlert(ticker: string, alertId: string) {
+    const clean = ticker.trim().toUpperCase();
+    const current = readSnapshot();
+    const existing = current.theses[clean];
+    if (!existing?.lastHealthReport) return;
+    persist({
+      ...current,
+      theses: {
+        ...current.theses,
+        [clean]: {
+          ...existing,
+          lastHealthReport: {
+            ...existing.lastHealthReport,
+            alerts: existing.lastHealthReport.alerts.map((a) =>
+              a.id === alertId ? { ...a, acknowledged: true } : a,
+            ),
+          },
+        },
+      },
     });
   },
 

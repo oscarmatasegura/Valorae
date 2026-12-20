@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -50,11 +51,12 @@ function SliderInput({
   step: number;
   display: string;
 }) {
+  const tr = useTranslate();
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-[var(--muted)]">{label}</span>
-        <span className="num rounded-md bg-[var(--surface-muted)] px-2 py-0.5 text-xs font-extrabold">{display}</span>
+        <span className="text-xs font-semibold text-[var(--muted)]">{tr(label)}</span>
+        <span className="num rounded-md bg-[var(--surface-muted)] px-2 py-0.5 text-xs font-extrabold">{tr(display)}</span>
       </div>
       <input
         type="range"
@@ -82,9 +84,10 @@ function NumInput({
   suffix?: string;
   step?: number;
 }) {
+  const tr = useTranslate();
   return (
     <label className="block">
-      <span className="mb-1 block text-[10.5px] font-semibold text-[var(--muted)]">{label}</span>
+      <span className="mb-1 block text-[10.5px] font-semibold text-[var(--muted)]">{tr(label)}</span>
       <span className="relative block">
         <input
           type="number"
@@ -95,7 +98,7 @@ function NumInput({
         />
         {suffix && (
           <span className="pointer-events-none absolute right-2.5 top-2.5 text-[10px] font-bold text-[var(--muted)]">
-            {suffix}
+            {tr(suffix)}
           </span>
         )}
       </span>
@@ -104,6 +107,7 @@ function NumInput({
 }
 
 export function DcfCalculator() {
+  const tr = useTranslate();
   const workspace = useUserWorkspace();
   const searchParams = useSearchParams();
   const initialTicker = searchParams.get("ticker")?.trim().toUpperCase() ?? "GOOGL";
@@ -306,12 +310,12 @@ export function DcfCalculator() {
     <div className="page">
       <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <p className="eyebrow">Valoración intrínseca</p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">DCF y Reverse DCF</h1>
+          <p className="eyebrow">{tr("Valoración intrínseca")}</p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">{tr("DCF y Reverse DCF")}</h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            {isAdvanced
+            {tr(isAdvanced
               ? "Modelo completo con proyección año por año, balance y valor terminal dual."
-              : "Estima valor intrínseco en segundos y descubre qué crecimiento exige el precio actual."}
+              : "Estima valor intrínseco en segundos y descubre qué crecimiento exige el precio actual.")}
           </p>
         </div>
 
@@ -322,7 +326,7 @@ export function DcfCalculator() {
             className={cn("focus-ring inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold", !isAdvanced ? "bg-[var(--brand)] text-white" : "text-[var(--muted)]")}
           >
             <Sparkles size={13} />
-            Simple
+            {tr("Simple")}
           </button>
           <button
             type="button"
@@ -330,7 +334,7 @@ export function DcfCalculator() {
             className={cn("focus-ring inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold", isAdvanced ? "bg-gradient-to-r from-[#3b82f6] to-[#06b6d4] text-white" : "text-[var(--muted)]")}
           >
             <SlidersHorizontal size={13} />
-            Avanzado
+            {tr("Avanzado")}
           </button>
         </div>
       </div>
@@ -342,7 +346,7 @@ export function DcfCalculator() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar empresa (GOOGL, NVDA, TSM…)"
+              placeholder={tr("Buscar empresa (GOOGL, NVDA, TSM…)")}
               className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] pl-9 pr-8 text-xs font-medium"
             />
             {loading && <LoaderCircle className="absolute right-2.5 top-2.5 animate-spin text-[var(--brand)]" size={14} />}
@@ -374,7 +378,7 @@ export function DcfCalculator() {
                   selected?.ticker === t ? "bg-[var(--brand)] text-white" : "bg-[var(--surface-muted)] text-[var(--muted)] hover:text-[var(--foreground)]",
                 )}
               >
-                {t}
+                {tr(t)}
               </button>
             ))}
           </div>
@@ -414,7 +418,7 @@ export function DcfCalculator() {
               />
 
               <div className="rounded-xl bg-[var(--surface-muted)]/70 p-3 text-[11px] text-[var(--muted)]">
-                Caja ({formatMillions(cash)}), deuda ({formatMillions(debt)}) y acciones ({shares.toFixed(0)} M) cargadas automáticamente. Edítalas en <strong className="text-[var(--brand)]">Avanzado</strong>.
+                {tr("Caja (")}{formatMillions(cash)}{tr("), deuda (")}{formatMillions(debt)}{tr(") y acciones (")}{shares.toFixed(0)} {tr("M) cargadas automáticamente. Edítalas en")} <strong className="text-[var(--brand)]">{tr("Avanzado")}</strong>.
               </div>
             </div>
           ) : (
@@ -430,7 +434,7 @@ export function DcfCalculator() {
                     onClick={() => setTerminalMethod(key)}
                     className={cn("rounded-md py-1.5 text-[11px] font-bold", terminalMethod === key ? "bg-[var(--brand)] text-white" : "text-[var(--muted)]")}
                   >
-                    {label}
+                    {tr(label)}
                   </button>
                 ))}
               </div>
@@ -452,17 +456,17 @@ export function DcfCalculator() {
 
               <div className="border-t border-[var(--line)] pt-3">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--muted)]">FCF año por año</span>
+                  <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("FCF año por año")}</span>
                   <select value={safeYears} onChange={(e) => setYears(Number(e.target.value))} className="rounded border border-[var(--line)] bg-[var(--surface-muted)] px-2 py-0.5 text-[11px] font-bold">
-                    <option value={5}>5 años</option>
-                    <option value={7}>7 años</option>
-                    <option value={10}>10 años</option>
+                    <option value={5}>{tr("5 años")}</option>
+                    <option value={7}>{tr("7 años")}</option>
+                    <option value={10}>{tr("10 años")}</option>
                   </select>
                 </div>
                 <div className="grid grid-cols-5 gap-1.5">
                   {activeRates.map((rate, i) => (
                     <label key={i} className="block text-center">
-                      <span className="text-[9px] text-[var(--muted)]">A{i + 1}</span>
+                      <span className="text-[9px] text-[var(--muted)]">{tr("A")}{tr(i + 1)}</span>
                       <input
                         type="number"
                         step="1"
@@ -488,23 +492,23 @@ export function DcfCalculator() {
           {dcfResult.error ? (
             <div className="panel flex items-center gap-2 border-rose-500/30 p-6 text-sm text-[var(--negative)]">
               <AlertTriangle size={18} />
-              {dcfResult.error}
+              {tr(dcfResult.error)}
             </div>
           ) : (
             <section className="panel-hero p-6">
               <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                 <div>
-                  <span className="eyebrow">{selected ? `${selected.ticker} · ${selected.name}` : "DCF"}</span>
+                  <span className="eyebrow">{tr(selected ? `${selected.ticker} · ${selected.name}` : "DCF")}</span>
                   <div className="mt-2 flex flex-wrap items-baseline gap-4">
                     <strong className="num text-5xl font-extrabold tracking-tight">
                       {formatCurrency(fair, currency)}
                     </strong>
                     <span className={cn("num rounded-full px-3 py-1 text-xs font-extrabold", (dcfResult.data?.impliedUpside ?? 0) >= 0 ? "bg-emerald-500/15 text-[var(--positive)]" : "bg-rose-500/15 text-[var(--negative)]")}>
-                      {formatSignedPercent(dcfResult.data?.impliedUpside)} potencial
+                      {formatSignedPercent(dcfResult.data?.impliedUpside)} {tr("potencial")}
                     </span>
                   </div>
                   <p className="mt-1.5 text-xs text-[var(--muted)]">
-                    Precio actual: <strong className="num text-[var(--foreground)]">{formatCurrency(currentPrice, currency)}</strong> · Compra con MoS ({formatPercent(marginOfSafety, 0)}):{" "}
+                    {tr("Precio actual:")} <strong className="num text-[var(--foreground)]">{formatCurrency(currentPrice, currency)}</strong> {tr("· Compra con MoS (")}{formatPercent(marginOfSafety, 0)}):{tr(" ")}
                     <strong className="num text-[var(--positive)]">{formatCurrency(buyPrice, currency)}</strong>
                   </p>
                 </div>
@@ -521,7 +525,7 @@ export function DcfCalculator() {
                     )}
                   >
                     {savedFv ? <Check size={15} /> : <BookmarkCheck size={15} />}
-                    {savedFv ? "Guardado en tu Cartera" : "Guardar como mi Fair Value"}
+                    {tr(savedFv ? "Guardado en tu Cartera" : "Guardar como mi Fair Value")}
                   </button>
                 )}
               </div>
@@ -530,25 +534,25 @@ export function DcfCalculator() {
               <div className="mt-6">
                 <div className="relative h-3.5 rounded-full bg-gradient-to-r from-emerald-500/30 via-amber-500/25 to-rose-500/30">
                   <div
-                    title={`Precio compra MoS: ${formatCurrency(buyPrice, currency)}`}
+                    title={tr(`Precio compra MoS: ${formatCurrency(buyPrice, currency)}`)}
                     className="absolute top-1/2 h-5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--positive)]"
                     style={{ left: `${pctFor(buyPrice)}%` }}
                   />
                   <div
-                    title={`Valor intrínseco: ${formatCurrency(fair, currency)}`}
+                    title={tr(`Valor intrínseco: ${formatCurrency(fair, currency)}`)}
                     className="absolute top-1/2 h-5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--brand)]"
                     style={{ left: `${pctFor(fair)}%` }}
                   />
                   <div
-                    title={`Precio actual: ${formatCurrency(currentPrice, currency)}`}
+                    title={tr(`Precio actual: ${formatCurrency(currentPrice, currency)}`)}
                     className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--surface)] bg-white shadow-lg"
                     style={{ left: `${pctFor(currentPrice)}%` }}
                   />
                 </div>
                 <div className="mt-2 flex flex-wrap justify-between gap-2 text-[10.5px] font-bold">
-                  <span className="text-[var(--positive)]">● Compra MoS {formatCurrency(buyPrice, currency)}</span>
-                  <span className="text-[var(--foreground)]">● Precio actual {formatCurrency(currentPrice, currency)}</span>
-                  <span className="text-[var(--brand)]">● Valor intrínseco {formatCurrency(fair, currency)}</span>
+                  <span className="text-[var(--positive)]">{tr("● Compra MoS")} {formatCurrency(buyPrice, currency)}</span>
+                  <span className="text-[var(--foreground)]">{tr("● Precio actual")} {formatCurrency(currentPrice, currency)}</span>
+                  <span className="text-[var(--brand)]">{tr("● Valor intrínseco")} {formatCurrency(fair, currency)}</span>
                 </div>
               </div>
             </section>
@@ -572,7 +576,7 @@ export function DcfCalculator() {
                     : "border-transparent text-[var(--muted)] hover:text-[var(--foreground)]",
                 )}
               >
-                {label}
+                {tr(label)}
               </button>
             ))}
           </div>
@@ -582,19 +586,19 @@ export function DcfCalculator() {
               <div>
                 <p className="eyebrow flex items-center gap-1.5 text-[var(--accent)]">
                   <Target size={13} />
-                  Reverse DCF · Expectativa implícita
+                  {tr("Reverse DCF · Expectativa implícita")}
                 </p>
-                <h2 className="mt-1 text-base font-extrabold">¿Qué crecimiento exige el precio actual?</h2>
+                <h2 className="mt-1 text-base font-extrabold">{tr("¿Qué crecimiento exige el precio actual?")}</h2>
                 <p className="mt-1.5 text-xs leading-5 text-[var(--muted)]">
-                  Para justificar <strong className="num text-[var(--foreground)]">{formatCurrency(currentPrice, currency)}</strong> hoy con WACC {formatPercent(wacc)}, el FCF tendría que crecer al ritmo de la derecha durante {safeYears} años.
+                  {tr("Para justificar")} <strong className="num text-[var(--foreground)]">{formatCurrency(currentPrice, currency)}</strong> {tr("hoy con WACC")} {formatPercent(wacc)}{tr(", el FCF tendría que crecer al ritmo de la derecha durante")} {tr(safeYears)} {tr("años.")}
                 </p>
                 {historicalBenchmark !== null && (
                   <p className="mt-3 text-xs">
-                    Crecimiento histórico de referencia:{" "}
-                    <strong className="num">{formatPercent(historicalBenchmark)}</strong>{" "}
+                    {tr("Crecimiento histórico de referencia:")}{tr(" ")}
+                    <strong className="num">{formatPercent(historicalBenchmark)}</strong>{tr(" ")}
                     {reverseSpread !== null && (
                       <span className={reverseSpread >= 0 ? "positive font-bold" : "warning font-bold"}>
-                        ({reverseSpread >= 0 ? `+${(reverseSpread * 100).toFixed(1)} pp de margen` : `${(reverseSpread * 100).toFixed(1)} pp exigente`})
+                        ({tr(reverseSpread >= 0 ? `+${(reverseSpread * 100).toFixed(1)} pp de margen` : `${(reverseSpread * 100).toFixed(1)} pp exigente`)})
                       </span>
                     )}
                   </p>
@@ -602,12 +606,12 @@ export function DcfCalculator() {
               </div>
 
               <div className="rounded-2xl border border-[var(--line-strong)] bg-[var(--surface-muted)]/70 p-5 text-center">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">CAGR FCF implícito</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("CAGR FCF implícito")}</p>
                 <strong className="num mt-1 block text-4xl font-extrabold text-[var(--accent)]">
                   {formatPercent(reverseDcf.impliedFcfCagr)}
                 </strong>
                 {!reverseDcf.reachable && (
-                  <p className="mt-1 text-[10px] text-[var(--warning)]">Fuera de rango estándar</p>
+                  <p className="mt-1 text-[10px] text-[var(--warning)]">{tr("Fuera de rango estándar")}</p>
                 )}
               </div>
             </section>
@@ -615,13 +619,13 @@ export function DcfCalculator() {
 
           {outputTab === "flows" && dcfResult.data && (
             <section className="panel p-5">
-              <p className="eyebrow">Descuento de flujos</p>
-              <h2 className="mt-0.5 mb-3 text-sm font-bold">FCF proyectado vs Valor presente (M)</h2>
+              <p className="eyebrow">{tr("Descuento de flujos")}</p>
+              <h2 className="mt-0.5 mb-3 text-sm font-bold">{tr("FCF proyectado vs Valor presente (M)")}</h2>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={dcfResult.data.projectedFcfs} margin={{ left: -12, right: 8 }}>
                     <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="year" tickFormatter={(v: number) => `Año ${v}`} axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
+                    <XAxis dataKey="year" tickFormatter={(v: number) => `${tr("Año")} ${v}`} axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
                     <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
                     <Tooltip contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--line-strong)", borderRadius: 10, fontSize: 12 }} formatter={(v, name) => [formatMillions(Number(v)), name === "fcf" ? "FCF nominal" : "Valor presente"]} />
                     <Bar dataKey="fcf" fill="#3b82f6" radius={[5, 5, 0, 0]} maxBarSize={32} />
@@ -636,23 +640,23 @@ export function DcfCalculator() {
             <section className="panel overflow-hidden">
               <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-3.5">
                 <div>
-                  <p className="eyebrow">Sensibilidad DCF</p>
+                  <p className="eyebrow">{tr("Sensibilidad DCF")}</p>
                   <h2 className="mt-0.5 text-sm font-bold">
-                    WACC vs {activeMethod === "perpetuity" ? "Crecimiento terminal" : "EV/FCF de salida"}
+                    {tr("WACC vs")} {tr(activeMethod === "perpetuity" ? "Crecimiento terminal" : "EV/FCF de salida")}
                   </h2>
                 </div>
                 <Button onClick={exportCsv}>
                   <Download size={13} />
-                  CSV
+                  {tr("CSV")}
                 </Button>
               </div>
               <div className="overflow-x-auto p-5 scrollbar-thin">
                 <table className="w-full min-w-[520px] text-xs">
                   <thead>
                     <tr>
-                      <th className="p-2.5 text-left text-[var(--muted)]">WACC ↓ / {activeMethod === "perpetuity" ? "g term." : "EV/FCF"} →</th>
+                      <th className="p-2.5 text-left text-[var(--muted)]">{tr("WACC ↓ /")} {tr(activeMethod === "perpetuity" ? "g term." : "EV/FCF")} →</th>
                       {termSteps.map((s) => (
-                        <th key={s} className="num p-2.5 text-right">{activeMethod === "perpetuity" ? formatPercent(s) : `${s.toFixed(1)}x`}</th>
+                        <th key={s} className="num p-2.5 text-right">{tr(activeMethod === "perpetuity" ? formatPercent(s) : `${s.toFixed(1)}x`)}</th>
                       ))}
                     </tr>
                   </thead>
@@ -670,7 +674,7 @@ export function DcfCalculator() {
                               rowIndex === 2 && colIndex === 2 && "outline outline-2 outline-[var(--brand)]",
                             )}
                           >
-                            {cell !== null ? formatCurrency(cell, currency) : "N/M"}
+                            {tr(cell !== null ? formatCurrency(cell, currency) : "N/M")}
                           </td>
                         ))}
                       </tr>

@@ -10,3 +10,6 @@ test-results
 *.tsbuildinfo
 prisma/dev.db
 prisma/dev.db-journal
+
+# Local RAG index cache
+.valorae-cache/

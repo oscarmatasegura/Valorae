@@ -1,7 +1,8 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useMemo, useState } from "react";
-import { BarChart3, BookOpen, Camera, FileSpreadsheet, Layers, ShieldAlert, TrendingUp } from "lucide-react";
+import { BarChart3, BookOpen, Camera, Database, FileSpreadsheet, Layers, ShieldAlert, TrendingUp } from "lucide-react";
 import type { CompanyDataset, FinancialPeriod, PeriodView } from "@/types/financial";
 import type { CompanyAnalysisSummary } from "@/lib/financial/insights";
 import { ChartWall } from "@/components/charts/chart-wall";
@@ -11,6 +12,8 @@ import { EstimatesPanel } from "@/components/financials/estimates-panel";
 import { FinancialTable } from "@/components/financials/financial-table";
 import { MetricCard } from "@/components/financials/metric-card";
 import { ThesisEditor } from "@/components/thesis/thesis-editor";
+import { EvidenceDrawer } from "@/components/trust/evidence-drawer";
+import { buildCompanyEvidenceRegistry } from "@/lib/trust/evidence";
 import { downloadBlob, exportCompanySnapshotPng } from "@/lib/export/chart-png";
 import { useUserWorkspace } from "@/lib/storage/user-workspace";
 import { calculateTtm } from "@/lib/financial/ttm";
@@ -35,11 +38,18 @@ export function CompanyExplorer({
   company: CompanyDataset;
   analysis: CompanyAnalysisSummary;
 }) {
+  const tr = useTranslate();
   const workspace = useUserWorkspace();
   const [section, setSection] = useState<SectionTab>("overview");
   const [view, setView] = useState<PeriodView>("annual");
   const [snapshotting, setSnapshotting] = useState(false);
+  const [evidenceOpen, setEvidenceOpen] = useState(false);
+  const [evidenceMetric, setEvidenceMetric] = useState<string | null>(null);
   const ttm = useMemo(() => company.ttm ?? calculateTtm(company.quarterly), [company]);
+  const evidenceRegistry = useMemo(
+    () => buildCompanyEvidenceRegistry({ ...company, ttm }, analysis),
+    [company, ttm, analysis],
+  );
   const savedFv = workspace.fairValues[company.profile.ticker];
 
   async function handleSnapshot() {
@@ -81,10 +91,10 @@ export function CompanyExplorer({
           demo={profile.demo}
         />
         <section className="panel p-6">
-          <p className="eyebrow">Disponibilidad de datos</p>
-          <h2 className="mt-2 text-lg font-bold">No se encontraron estados SEC normalizados</h2>
+          <p className="eyebrow">{tr("Disponibilidad de datos")}</p>
+          <h2 className="mt-2 text-lg font-bold">{tr("No se encontraron estados SEC normalizados")}</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-            El perfil y el histórico proceden del proveedor de mercado, pero no existe una respuesta US-GAAP compatible en SEC EDGAR o el endpoint no respondió. No se han inventado cifras financieras.
+            {tr("El perfil y el histórico proceden del proveedor de mercado, pero no existe una respuesta US-GAAP compatible en SEC EDGAR o el endpoint no respondió. No se han inventado cifras financieras.")}
           </p>
         </section>
       </>
@@ -159,7 +169,7 @@ export function CompanyExplorer({
               )}
             >
               <Icon size={14} />
-              {label}
+              {tr(label)}
             </button>
           ))}
         </nav>
@@ -167,9 +177,20 @@ export function CompanyExplorer({
         <div className="mb-2 flex items-center gap-2">
           {savedFv && (
             <span className="num rounded-full bg-[var(--brand-soft)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--brand)]">
-              Tu FV: {savedFv.fairValue.toFixed(2)} {profile.currency}
+              {tr("Tu FV:")} {savedFv.fairValue.toFixed(2)} {profile.currency}
             </span>
           )}
+          <button
+            type="button"
+            onClick={() => {
+              setEvidenceMetric("revenue");
+              setEvidenceOpen(true);
+            }}
+            className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 text-[11px] font-bold hover:border-[var(--brand)] hover:text-[var(--brand)]"
+          >
+            <Database size={13} />
+            {tr("Ver origen")}
+          </button>
           <button
             type="button"
             disabled={snapshotting}
@@ -177,7 +198,7 @@ export function CompanyExplorer({
             className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 text-[11px] font-bold hover:border-[var(--brand)] hover:text-[var(--brand)] disabled:opacity-60"
           >
             <Camera size={13} />
-            {snapshotting ? "Generando…" : "Foto Ficha"}
+            {tr(snapshotting ? "Generando…" : "Foto Ficha")}
           </button>
           {section === "statements" && (
             <div className="flex rounded-lg border border-[var(--line)] bg-[var(--surface)] p-0.5">
@@ -197,7 +218,7 @@ export function CompanyExplorer({
                       : "text-[var(--muted)] hover:text-[var(--foreground)]",
                   )}
                 >
-                  {label}
+                  {tr(label)}
                 </button>
               ))}
             </div>
@@ -249,8 +270,8 @@ export function CompanyExplorer({
         <section className="panel space-y-4 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="eyebrow">Procedencia y auditoría</p>
-              <h2 className="mt-0.5 text-base font-bold">Calidad de datos de {profile.ticker}</h2>
+              <p className="eyebrow">{tr("Procedencia y auditoría")}</p>
+              <h2 className="mt-0.5 text-base font-bold">{tr("Calidad de datos de")} {profile.ticker}</h2>
             </div>
             <span
               className={cn(
@@ -260,45 +281,51 @@ export function CompanyExplorer({
                   : "border-emerald-500/30 bg-emerald-500/10 text-[var(--positive)]",
               )}
             >
-              {profile.demo ? "Fuente demo sintética" : "SEC EDGAR + Yahoo Finance"}
+              {profile.demo ? tr("Fuente demo sintética") : "SEC EDGAR + Yahoo Finance"}
             </span>
           </div>
 
           <div className="grid gap-3 md:grid-cols-3">
             <div className="rounded-lg border border-[var(--line)] bg-[var(--surface-muted)]/60 p-4">
-              <p className="eyebrow">Periodos históricos</p>
+              <p className="eyebrow">{tr("Periodos históricos")}</p>
               <strong className="num mt-1 block text-lg font-extrabold">
-                {company.annual.length} anuales · {company.quarterly.length} trim.
+                {company.annual.length} {tr("anuales ·")} {company.quarterly.length} {tr("trim.")}
               </strong>
               <p className="mt-1 text-[11px] text-[var(--muted)]">
-                TTM calculado: {ttm ? "Sí (4 trimestres completos)" : "No disponible"}
+                {tr("TTM calculado:")} {ttm ? "Sí (4 trimestres completos)" : "No disponible"}
               </p>
             </div>
             <div className="rounded-lg border border-[var(--line)] bg-[var(--surface-muted)]/60 p-4">
-              <p className="eyebrow">Última actualización</p>
+              <p className="eyebrow">{tr("Última actualización")}</p>
               <strong className="num mt-1 block text-lg font-extrabold">
-                {new Date(profile.updatedAt).toLocaleDateString("es-ES")}
+                {new Date(profile.updatedAt).toLocaleDateString(tr("es-ES"))}
               </strong>
               <p className="mt-1 text-[11px] text-[var(--muted)]">
-                Moneda de reporte: {profile.currency}
+                {tr("Moneda de reporte:")} {profile.currency}
               </p>
             </div>
             <div className="rounded-lg border border-[var(--line)] bg-[var(--surface-muted)]/60 p-4">
-              <p className="eyebrow">Política de nulos</p>
-              <strong className="mt-1 block text-lg font-extrabold">Estricta (null ≠ 0)</strong>
+              <p className="eyebrow">{tr("Política de nulos")}</p>
+              <strong className="mt-1 block text-lg font-extrabold">{tr("Estricta (null ≠ 0)")}</strong>
               <p className="mt-1 text-[11px] text-[var(--muted)]">
-                Nunca se fabrican estimaciones ni balances inexistentes.
+                {tr("Nunca se fabrican estimaciones ni balances inexistentes.")}
               </p>
             </div>
           </div>
 
           <p className="text-xs leading-5 text-[var(--muted)]">
-            {profile.demo
+            {tr(profile.demo
               ? "Este dataset contiene 10 años de estados financieros sintéticos diseñados para probar las visualizaciones, el Quality Scorecard, el Reverse DCF y las calculadoras sin necesidad de API key."
-              : "Los estados financieros se normalizan desde SEC EDGAR Company Facts (US-GAAP / IFRS 20-F con ajuste ADR) complementados con Yahoo Finance fundamentals-timeseries (con FX en vivo) para cubrir desfases recientes y emisores extranjeros. Las estimaciones de consenso (FY1, FY2, revisiones 30d/90d y precio objetivo) provienen en vivo de Yahoo Finance. Nunca se inventan datos faltantes."}
+              : "Los estados financieros se normalizan desde SEC EDGAR Company Facts (US-GAAP / IFRS 20-F con ajuste ADR) complementados con Yahoo Finance fundamentals-timeseries (con FX en vivo) para cubrir desfases recientes y emisores extranjeros. Las estimaciones de consenso (FY1, FY2, revisiones 30d/90d y precio objetivo) provienen en vivo de Yahoo Finance. Nunca se inventan datos faltantes.")}
           </p>
         </section>
       )}
+      <EvidenceDrawer
+        open={evidenceOpen}
+        onClose={() => setEvidenceOpen(false)}
+        registry={evidenceRegistry}
+        initialMetric={evidenceMetric}
+      />
     </>
   );
 }

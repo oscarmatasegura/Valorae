@@ -75,6 +75,9 @@ export function calculateReturnScenario(input: ReturnScenarioInput): ReturnScena
   if (input.totalMetricMode && (!input.currentCompanyShares || input.currentCompanyShares <= 0)) {
     throw new Error("Current company shares are required in total metric mode");
   }
+  if ((input.annualShareChange ?? 0) <= -1) {
+    throw new Error("Annual share change must be greater than -100%");
+  }
 
   const projectedMetrics: number[] = [];
   for (let yearIndex = 0; yearIndex < years; yearIndex += 1) {
@@ -83,6 +86,9 @@ export function calculateReturnScenario(input: ReturnScenarioInput): ReturnScena
     if (sharesCursor) {
       sharesCursor = sharesCursor.times(new Decimal(1).plus(input.annualShareChange ?? 0));
       projectedMetrics.push(n(metricCursor.div(sharesCursor)));
+    } else if (input.applyShareChangeInPerShareMode && input.annualShareChange) {
+      const shareFactor = new Decimal(1).plus(input.annualShareChange).pow(yearIndex + 1);
+      projectedMetrics.push(n(metricCursor.div(shareFactor)));
     } else {
       projectedMetrics.push(n(metricCursor));
     }

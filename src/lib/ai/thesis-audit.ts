@@ -37,6 +37,7 @@ export const thesisAuditResponseSchema = z.object({
     claim: z.string().max(350),
     status: z.enum(["respaldado", "contradicho", "no_verificable"]),
     evidence: z.string().max(550),
+    evidenceIds: z.array(z.string().max(120)).max(6).default([]),
   })).min(1).max(8),
   blindSpots: z.array(z.object({
     title: z.string().max(180),
@@ -83,8 +84,9 @@ export const GEMINI_RESPONSE_JSON_SCHEMA = {
           claim: { type: "STRING" },
           status: { type: "STRING", enum: ["respaldado", "contradicho", "no_verificable"] },
           evidence: { type: "STRING" },
+          evidenceIds: { type: "ARRAY", items: { type: "STRING" } },
         },
-        required: ["claim", "status", "evidence"],
+        required: ["claim", "status", "evidence", "evidenceIds"],
       },
     },
     blindSpots: {

@@ -1,0 +1,52 @@
+name: Valorae CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      FINANCIAL_DATA_PROVIDER: mock
+      NODE_ENV: test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Unit & Integration Tests
+        run: pnpm test
+
+      - name: Offline AI Verifier Evaluation
+        run: pnpm eval:offline
+
+      - name: Deterministic RAG IR Evaluation
+        run: pnpm eval:rag
+
+      - name: Production Build (Webpack)
+        env:
+          NODE_ENV: production
+        run: pnpm build

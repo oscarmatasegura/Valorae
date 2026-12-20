@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useMemo, useRef, useState } from "react";
 import {
   Area,
@@ -82,6 +83,7 @@ export function ChartStudio({
   periodsForHorizon: (h: ChartHorizon) => FinancialPeriod[];
   defaultHorizon?: ChartHorizon;
 }) {
+  const tr = useTranslate();
   const chartWrapRef = useRef<HTMLDivElement>(null);
   const [horizon, setHorizon] = useState<ChartHorizon>(defaultHorizon);
   const [title, setTitle] = useState(`${ticker} · Comparativa personalizada`);
@@ -155,17 +157,17 @@ export function ChartStudio({
     <section className="panel overflow-hidden p-5">
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex-1 space-y-1.5">
-          <p className="eyebrow text-[var(--accent)]">Chart Studio · Combinador libre</p>
+          <p className="eyebrow text-[var(--accent)]">{tr("Chart Studio · Combinador libre")}</p>
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            aria-label="Título del gráfico personalizado"
+            aria-label={tr("Título del gráfico personalizado")}
             className="focus-ring w-full max-w-xl rounded-lg border border-transparent bg-transparent px-1 text-lg font-extrabold tracking-tight hover:border-[var(--line)] focus:border-[var(--brand)] focus:bg-[var(--surface-muted)]"
           />
           <input
             value={subtitle}
             onChange={(e) => setSubtitle(e.target.value)}
-            aria-label="Leyenda del gráfico personalizado"
+            aria-label={tr("Leyenda del gráfico personalizado")}
             className="focus-ring w-full max-w-xl rounded-lg border border-transparent bg-transparent px-1 text-xs text-[var(--muted)] hover:border-[var(--line)] focus:border-[var(--brand)] focus:bg-[var(--surface-muted)]"
           />
         </div>
@@ -187,7 +189,7 @@ export function ChartStudio({
                   horizon === key ? "bg-[var(--brand)] text-white" : "text-[var(--muted)]",
                 )}
               >
-                {label}
+                {tr(label)}
               </button>
             ))}
           </div>
@@ -199,7 +201,7 @@ export function ChartStudio({
             className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--brand)] px-3 text-xs font-bold text-white transition-opacity hover:opacity-90"
           >
             <Camera size={14} />
-            {exporting ? "Generando…" : "Foto PNG"}
+            {tr(exporting ? "Generando…" : "Foto PNG")}
           </button>
         </div>
       </div>
@@ -218,13 +220,13 @@ export function ChartStudio({
                 className="focus-ring flex-1 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-bold"
               >
                 {CATALOG.map((c) => (
-                  <option key={c.id} value={c.id}>{c.label}</option>
+                  <option key={c.id} value={c.id}>{tr(c.label)}</option>
                 ))}
               </select>
               {series.length > 1 && (
                 <button
                   type="button"
-                  aria-label="Eliminar serie"
+                  aria-label={tr("Eliminar serie")}
                   onClick={() => setSeries((prev) => prev.filter((_, i) => i !== idx))}
                   className="grid size-7 place-items-center rounded-md text-[var(--muted)] hover:bg-rose-500/15 hover:text-[var(--negative)]"
                 >
@@ -245,7 +247,7 @@ export function ChartStudio({
                       item.type === t ? "bg-[var(--foreground)] text-[var(--surface)]" : "text-[var(--muted)]",
                     )}
                   >
-                    {t === "bar" ? "Barras" : t === "line" ? "Línea" : "Área"}
+                    {tr(t === "bar" ? "Barras" : t === "line" ? "Línea" : "Área")}
                   </button>
                 ))}
               </div>
@@ -254,7 +256,7 @@ export function ChartStudio({
                   <button
                     key={swatch}
                     type="button"
-                    aria-label={`Color ${swatch}`}
+                    aria-label={tr(`Color ${swatch}`)}
                     onClick={() => setSeries((prev) => prev.map((s, i) => (i === idx ? { ...s, color: swatch } : s)))}
                     className={cn("size-4 rounded-full transition-transform", item.color === swatch && "scale-125 ring-2 ring-white")}
                     style={{ background: swatch }}
@@ -272,7 +274,7 @@ export function ChartStudio({
             className="focus-ring flex min-h-[78px] items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--line-strong)] bg-[var(--surface-muted)]/30 text-xs font-bold text-[var(--muted)] transition-colors hover:border-[var(--brand)] hover:text-[var(--brand)]"
           >
             <Plus size={15} />
-            Añadir métrica ({series.length}/3)
+            {tr("Añadir métrica (")}{series.length}/3)
           </button>
         )}
       </div>

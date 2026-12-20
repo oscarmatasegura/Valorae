@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useState } from "react";
 import {
   Area,
@@ -25,6 +26,7 @@ export function PriceChart({
   currency: string;
   ticker?: string;
 }) {
+  const tr = useTranslate();
   const [exportOpen, setExportOpen] = useState(false);
   const first = data[0]?.price;
   const last = data.at(-1)?.price;
@@ -93,12 +95,12 @@ export function PriceChart({
             <div className="flex items-center gap-2">
               <span className="size-2 rounded-full" style={{ background: stroke }} />
               <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Precio de la acción
+                {tr("Precio de la acción")}
               </p>
             </div>
             <div className="mt-1 flex items-baseline gap-2">
               <strong className="num text-xl font-extrabold">
-                {last !== undefined ? formatCurrency(last, currency) : "—"}
+                {tr(last !== undefined ? formatCurrency(last, currency) : "—")}
               </strong>
               {periodReturn !== null && (
                 <span
@@ -114,15 +116,15 @@ export function PriceChart({
           </div>
           <button
             type="button"
-            aria-label="Exportar gráfico de precio"
+            aria-label={tr("Exportar gráfico de precio")}
             onClick={() => setExportOpen(true)}
             className="focus-ring grid size-7 place-items-center rounded-lg text-[var(--muted)] transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
           >
             <Camera size={13} />
           </button>
         </div>
-        {renderArea("h-52")}
-        <p className="mt-2 text-[10px] text-[var(--muted)]">Histórico disponible · {data.length} meses</p>
+        {tr(renderArea("h-52"))}
+        <p className="mt-2 text-[10px] text-[var(--muted)]">{tr("Histórico disponible ·")} {data.length} {tr("meses")}</p>
       </section>
 
       <ChartExportModal

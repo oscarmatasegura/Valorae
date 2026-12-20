@@ -1,19 +1,22 @@
 services:
   postgres:
-    image: postgres:17-alpine
+    image: pgvector/pgvector:pg16
+    container_name: valorae-postgres
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: finscope
-      POSTGRES_PASSWORD: finscope
-      POSTGRES_DB: finscope
+      POSTGRES_USER: ${POSTGRES_USER:-valorae}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-valorae_local_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-valorae}
     ports:
       - "5432:5432"
     volumes:
-      - finscope_pgdata:/var/lib/postgresql/data
+      - valorae_pgdata:/var/lib/postgresql/data
+      - ./prisma/init-pgvector.sql:/docker-entrypoint-initdb.d/01-pgvector.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U finscope -d finscope"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-valorae} -d ${POSTGRES_DB:-valorae}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
 volumes:
-  finscope_pgdata:
+  valorae_pgdata:

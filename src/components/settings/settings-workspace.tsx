@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useEffect, useRef, useState } from "react";
 import {
   Check,
@@ -26,6 +27,7 @@ const WEIGHT_PRESETS: { label: string; weights: QualityWeights }[] = [
 ];
 
 export function SettingsWorkspace() {
+  const tr = useTranslate();
   const workspace = useUserWorkspace();
   const s = workspace.settings;
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -101,16 +103,16 @@ export function SettingsWorkspace() {
     <div className="page max-w-5xl">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="eyebrow">Personalización</p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Configuración</h1>
+          <p className="eyebrow">{tr("Personalización")}</p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">{tr("Configuración")}</h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Ajusta Valorae a tu estilo de inversión. Todos los cambios se aplican al instante.
+            {tr("Ajusta Valorae a tu estilo de inversión. Todos los cambios se aplican al instante.")}
           </p>
         </div>
         {savedNotice && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-[var(--positive)]">
             <Check size={13} />
-            Guardado
+            {tr("Guardado")}
           </span>
         )}
       </div>
@@ -120,11 +122,11 @@ export function SettingsWorkspace() {
         <section className="panel p-5">
           <p className="eyebrow mb-3 flex items-center gap-1.5">
             <SlidersHorizontal size={12} className="text-[var(--brand)]" />
-            Perfil y parámetros por defecto
+            {tr("Perfil y parámetros por defecto")}
           </p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-[var(--muted)]">Nombre del perfil</span>
+              <span className="mb-1 block text-xs font-semibold text-[var(--muted)]">{tr("Nombre del perfil")}</span>
               <input
                 value={s.profileName}
                 onChange={(e) => update({ profileName: e.target.value })}
@@ -132,18 +134,18 @@ export function SettingsWorkspace() {
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-[var(--muted)]">Divisa base</span>
+              <span className="mb-1 block text-xs font-semibold text-[var(--muted)]">{tr("Divisa base")}</span>
               <select
                 value={s.baseCurrency}
                 onChange={(e) => update({ baseCurrency: e.target.value as "EUR" | "USD" })}
                 className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-3 text-xs font-bold"
               >
-                <option value="EUR">EUR (€)</option>
-                <option value="USD">USD ($)</option>
+                <option value="EUR">{tr("EUR (€)")}</option>
+                <option value="USD">{tr("USD ($)")}</option>
               </select>
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-[var(--muted)]">Objetivo anual (Hurdle)</span>
+              <span className="mb-1 block text-xs font-semibold text-[var(--muted)]">{tr("Objetivo anual (Hurdle)")}</span>
               <div className="relative">
                 <input
                   type="number"
@@ -158,7 +160,7 @@ export function SettingsWorkspace() {
               </div>
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-[var(--muted)]">WACC por defecto</span>
+              <span className="mb-1 block text-xs font-semibold text-[var(--muted)]">{tr("WACC por defecto")}</span>
               <div className="relative">
                 <input
                   type="number"
@@ -173,7 +175,7 @@ export function SettingsWorkspace() {
               </div>
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-[var(--muted)]">Margen de seguridad (MoS)</span>
+              <span className="mb-1 block text-xs font-semibold text-[var(--muted)]">{tr("Margen de seguridad (MoS)")}</span>
               <div className="relative">
                 <input
                   type="number"
@@ -188,14 +190,14 @@ export function SettingsWorkspace() {
               </div>
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-[var(--muted)]">Calculadoras al abrir</span>
+              <span className="mb-1 block text-xs font-semibold text-[var(--muted)]">{tr("Calculadoras al abrir")}</span>
               <select
                 value={s.defaultCalculatorMode}
                 onChange={(e) => update({ defaultCalculatorMode: e.target.value as "simple" | "advanced" })}
                 className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-3 text-xs font-bold"
               >
-                <option value="simple">Modo Simple</option>
-                <option value="advanced">Modo Avanzado</option>
+                <option value="simple">{tr("Modo Simple")}</option>
+                <option value="advanced">{tr("Modo Avanzado")}</option>
               </select>
             </label>
           </div>
@@ -203,36 +205,36 @@ export function SettingsWorkspace() {
 
         {/* 2. Visual Preferences */}
         <section className="panel p-5">
-          <p className="eyebrow mb-3">Preferencias visuales</p>
+          <p className="eyebrow mb-3">{tr("Preferencias visuales")}</p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <span className="mb-1.5 block text-xs font-semibold text-[var(--muted)]">Tema</span>
+              <span className="mb-1.5 block text-xs font-semibold text-[var(--muted)]">{tr("Tema")}</span>
               <div className="grid grid-cols-2 gap-1.5">
                 <button type="button" onClick={() => setTheme("dark")} className="focus-ring inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface-muted)] text-xs font-bold hover:border-[var(--brand)]">
-                  <Moon size={13} /> Oscuro
+                  <Moon size={13} /> {tr("Oscuro")}
                 </button>
                 <button type="button" onClick={() => setTheme("light")} className="focus-ring inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface-muted)] text-xs font-bold hover:border-[var(--brand)]">
-                  <Sun size={13} /> Claro
+                  <Sun size={13} /> {tr("Claro")}
                 </button>
               </div>
             </div>
 
             <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold text-[var(--muted)]">Horizonte por defecto</span>
+              <span className="mb-1.5 block text-xs font-semibold text-[var(--muted)]">{tr("Horizonte por defecto")}</span>
               <select
                 value={s.defaultChartHorizon}
                 onChange={(e) => update({ defaultChartHorizon: e.target.value as "3y" | "5y" | "10y" | "quarterly" })}
                 className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-3 text-xs font-bold"
               >
-                <option value="3y">3 años</option>
-                <option value="5y">5 años</option>
-                <option value="10y">10 años</option>
-                <option value="quarterly">Trimestral</option>
+                <option value="3y">{tr("3 años")}</option>
+                <option value="5y">{tr("5 años")}</option>
+                <option value="10y">{tr("10 años")}</option>
+                <option value="quarterly">{tr("Trimestral")}</option>
               </select>
             </label>
 
             <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/60 px-3.5 py-2">
-              <span className="text-xs font-semibold">Etiquetas sobre barras</span>
+              <span className="text-xs font-semibold">{tr("Etiquetas sobre barras")}</span>
               <input
                 type="checkbox"
                 checked={s.showBarLabels}
@@ -242,11 +244,27 @@ export function SettingsWorkspace() {
             </label>
 
             <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/60 px-3.5 py-2">
-              <span className="text-xs font-semibold">Privacidad por defecto</span>
+              <span className="text-xs font-semibold">{tr("Privacidad por defecto")}</span>
               <input
                 type="checkbox"
                 checked={s.privacyByDefault}
                 onChange={(e) => update({ privacyByDefault: e.target.checked })}
+                className="accent-[var(--brand)]"
+              />
+            </label>
+          </div>
+          <div className="mt-3">
+            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/40 px-3.5 py-2.5 sm:max-w-md">
+              <div>
+                <span className="block text-xs font-bold">{tr("Modo desarrollador (Laboratorio de IA)")}</span>
+                <span className="text-[10.5px] text-[var(--muted)]">
+                  {tr("Muestra /lab en el menú lateral con métricas de evaluación, RAG y observabilidad.")}
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={Boolean(s.developerMode)}
+                onChange={(e) => update({ developerMode: e.target.checked })}
                 className="accent-[var(--brand)]"
               />
             </label>
@@ -259,10 +277,10 @@ export function SettingsWorkspace() {
             <div>
               <p className="eyebrow flex items-center gap-1.5">
                 <ShieldCheck size={12} className="text-[var(--positive)]" />
-                Pesos del Quality Scorecard
+                {tr("Pesos del Quality Scorecard")}
               </p>
               <p className="mt-0.5 text-xs text-[var(--muted)]">
-                Suma actual: <strong className={cn("num", weightSum === 100 ? "positive" : "warning")}>{weightSum}%</strong> (se normaliza automáticamente al calcular).
+                {tr("Suma actual:")} <strong className={cn("num", weightSum === 100 ? "positive" : "warning")}>{tr(weightSum)}%</strong> {tr("(se normaliza automáticamente al calcular).")}
               </p>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -273,7 +291,7 @@ export function SettingsWorkspace() {
                   onClick={() => update({ qualityWeights: preset.weights })}
                   className="rounded-full border border-[var(--line-strong)] bg-[var(--surface-muted)] px-2.5 py-1 text-[10.5px] font-bold hover:border-[var(--brand)] hover:text-[var(--brand)]"
                 >
-                  {preset.label}
+                  {tr(preset.label)}
                 </button>
               ))}
             </div>
@@ -288,8 +306,8 @@ export function SettingsWorkspace() {
             ] as [keyof QualityWeights, string][]).map(([key, label]) => (
               <div key={key} className="space-y-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/40 p-3">
                 <div className="flex justify-between text-xs font-bold">
-                  <span>{label}</span>
-                  <span className="num text-[var(--brand)]">{s.qualityWeights[key]}%</span>
+                  <span>{tr(label)}</span>
+                  <span className="num text-[var(--brand)]">{tr(s.qualityWeights[key])}%</span>
                 </div>
                 <input
                   type="range"
@@ -315,7 +333,7 @@ export function SettingsWorkspace() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <p className="eyebrow flex items-center gap-1.5 text-[var(--accent)]">
               <Sparkles size={12} />
-              Auditor IA
+              {tr("Auditor IA")}
             </p>
             <span
               className={cn(
@@ -325,33 +343,33 @@ export function SettingsWorkspace() {
                   : "bg-amber-500/15 text-[var(--warning)]",
               )}
             >
-              {aiStatus === null
+              {tr(aiStatus === null
                 ? "Comprobando…"
                 : aiStatus.configured
                   ? "Asistente IA activo"
-                  : "Asistente IA inactivo"}
+                  : "Asistente IA inactivo")}
             </span>
           </div>
 
           <div className="max-w-sm">
             <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-[var(--muted)]">Estilo del analista</span>
+              <span className="mb-1 block text-xs font-semibold text-[var(--muted)]">{tr("Estilo del analista")}</span>
               <select
                 value={s.aiTone}
                 onChange={(e) => update({ aiTone: e.target.value as "critical" | "balanced" })}
                 className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-3 text-xs font-bold"
               >
-                <option value="critical">Abogado del diablo (más crítico)</option>
-                <option value="balanced">Equilibrado (alcista y bajista)</option>
+                <option value="critical">{tr("Abogado del diablo (más crítico)")}</option>
+                <option value="balanced">{tr("Equilibrado (alcista y bajista)")}</option>
               </select>
             </label>
           </div>
           <p className="mt-2.5 text-[11px] leading-4 text-[var(--muted)]">
-            La clave se lee exclusivamente en el servidor desde <code className="num text-[var(--foreground)]">.env</code> y nunca se envía al navegador.
+            {tr("La clave se lee exclusivamente en el servidor desde")} <code className="num text-[var(--foreground)]">{tr(".env")}</code> {tr("y nunca se envía al navegador.")}
             {aiStatus?.rateLimit && (
               <>
-                {" "}Límite activo: <strong className="num text-[var(--foreground)]">{aiStatus.rateLimit.perHour}/h por IP</strong> ·{" "}
-                <strong className="num text-[var(--foreground)]">{aiStatus.rateLimit.dailyGlobal}/día global</strong>.
+                {tr(" ")}{tr("Límite activo:")} <strong className="num text-[var(--foreground)]">{tr(aiStatus.rateLimit.perHour)}{tr("/h por IP")}</strong> ·{tr(" ")}
+                <strong className="num text-[var(--foreground)]">{tr(aiStatus.rateLimit.dailyGlobal)}{tr("/día global")}</strong>.
               </>
             )}
           </p>
@@ -359,26 +377,26 @@ export function SettingsWorkspace() {
 
         {/* 5. Data & Backup */}
         <section className="panel p-5">
-          <p className="eyebrow mb-3">Datos y copias de seguridad</p>
+          <p className="eyebrow mb-3">{tr("Datos y copias de seguridad")}</p>
           <div className="flex flex-wrap gap-2">
             <Button onClick={exportJson}>
-              <Download size={13} /> Exportar Backup JSON
+              <Download size={13} /> {tr("Exportar Backup JSON")}
             </Button>
             <Button onClick={() => fileInputRef.current?.click()}>
-              <Upload size={13} /> Importar Backup JSON
+              <Upload size={13} /> {tr("Importar Backup JSON")}
             </Button>
             <input ref={fileInputRef} type="file" accept="application/json" className="hidden" onChange={handleImport} />
             <Button onClick={() => { workspaceActions.loadRealSamplePortfolio(); flashSaved(); }}>
-              <RotateCcw size={13} /> Cargar ejemplo real (6 cotizadas)
+              <RotateCcw size={13} /> {tr("Cargar ejemplo real (6 cotizadas)")}
             </Button>
             <Button onClick={() => { workspaceActions.restoreSampleWorkspace(); flashSaved(); }}>
-              <RotateCcw size={13} /> Restaurar demo offline
+              <RotateCcw size={13} /> {tr("Restaurar demo offline")}
             </Button>
             <Button onClick={() => { workspaceActions.resetSettings(); flashSaved(); }}>
-              Restablecer ajustes
+              {tr("Restablecer ajustes")}
             </Button>
             <Button onClick={() => { workspaceActions.clearWorkspace(); flashSaved(); }} className="text-[var(--negative)] hover:border-[var(--negative)]">
-              <Trash2 size={13} /> Vaciar cartera y tesis
+              <Trash2 size={13} /> {tr("Vaciar cartera y tesis")}
             </Button>
           </div>
         </section>

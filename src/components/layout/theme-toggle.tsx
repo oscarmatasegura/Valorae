@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 
@@ -19,6 +20,7 @@ function getServerSnapshot() {
 }
 
 export function ThemeToggle() {
+  const tr = useTranslate();
   const dark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   function toggle() {
@@ -40,8 +42,8 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-      title={dark ? "Modo claro" : "Modo oscuro"}
+      aria-label={tr(dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro")}
+      title={tr(dark ? "Modo claro" : "Modo oscuro")}
       className="focus-ring grid size-9 shrink-0 place-items-center rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--foreground)]"
     >
       {dark ? <Sun size={15} /> : <Moon size={15} />}

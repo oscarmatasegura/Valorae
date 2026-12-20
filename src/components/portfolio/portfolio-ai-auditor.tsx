@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -7,6 +8,7 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  Eye,
   LoaderCircle,
   ShieldCheck,
   Sparkles,
@@ -62,12 +64,27 @@ export function PortfolioAiAuditor({
   positions: OpenPosition[];
   autoRunSignal?: number;
 }) {
+  const tr = useTranslate();
   const workspace = useUserWorkspace();
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
   const lastHandledSignal = useRef(0);
 
   const audit = workspace.lastPortfolioAudit ?? null;
+  const previewPositions = positions
+    .filter((p) => (p.weight ?? 0) > 0)
+    .map((p) => {
+      const thesis = workspace.theses[p.ticker];
+      return {
+        ticker: p.ticker,
+        weightPct: `${((p.weight ?? 0) * 100).toFixed(1)}%`,
+        returnVsPurchasePct: p.unrealizedPnlPct !== null ? `${(p.unrealizedPnlPct * 100).toFixed(1)}%` : null,
+        fairValue: p.fairValue,
+        targetBuyPrice: p.targetBuyPrice,
+        hasThesis: Boolean(thesis && thesis.summary.trim().length > 0),
+      };
+    });
 
   async function runAudit() {
     if (positions.length === 0) {
@@ -141,37 +158,53 @@ export function PortfolioAiAuditor({
             <div className="flex flex-wrap items-center gap-2">
               <p className="eyebrow flex items-center gap-1.5 text-[var(--accent)]">
                 <Sparkles size={12} />
-                Auditor IA de Cartera · Gemini
+                {tr("Auditor IA de Cartera · Gemini")}
               </p>
             </div>
             <h2 className="text-lg font-extrabold tracking-tight">
-              Revisión global estilo comité de inversión
+              {tr("Revisión global estilo comité de inversión")}
             </h2>
             <p className="flex items-center gap-1.5 text-[11px] text-[var(--muted)]">
               <ShieldCheck size={13} className="shrink-0 text-[var(--positive)]" />
-              Privacidad activa: solo se envían pesos %, métricas calculadas y resúmenes de tesis (nunca importes ni nº de acciones).
+              {tr("Privacidad activa: solo se envían pesos %, métricas calculadas y resúmenes de tesis (nunca importes ni nº de acciones).")}
             </p>
           </div>
 
-          <button
-            type="button"
-            disabled={running || positions.length === 0}
-            onClick={() => void runAudit()}
-            className="focus-ring inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#3b82f6] to-[#06b6d4] px-4 text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60"
-          >
-            {running ? <LoaderCircle size={14} className="animate-spin" /> : <Sparkles size={14} />}
-            {running
-              ? "Auditando cartera…"
-              : audit
-                ? "Re-auditar cartera"
-                : "Auditar cartera con Gemini"}
-          </button>
+          <div className="flex shrink-0 flex-col items-stretch gap-1.5 sm:items-end">
+            <button
+              type="button"
+              disabled={running || positions.length === 0}
+              onClick={() => void runAudit()}
+              className="focus-ring inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#3b82f6] to-[#06b6d4] px-4 text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60"
+            >
+              {running ? <LoaderCircle size={14} className="animate-spin" /> : <Sparkles size={14} />}
+              {tr(running
+                ? "Auditando cartera…"
+                : audit
+                  ? "Re-auditar cartera"
+                  : "Auditar cartera con Gemini")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowPreview((v) => !v)}
+              className="inline-flex items-center justify-center gap-1.5 text-[10.5px] font-semibold text-[var(--muted)] hover:text-[var(--foreground)]"
+            >
+              <Eye size={12} />
+              {tr(showPreview ? "Ocultar datos" : "Ver datos que se enviarán a la IA")}
+            </button>
+          </div>
         </div>
+
+        {showPreview && (
+          <pre className="num mt-3 max-h-48 overflow-auto rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-[10.5px] leading-4 text-[var(--muted)] scrollbar-thin">
+            {tr(JSON.stringify({ privacy: "Sin importes absolutos ni nº de acciones", positions: previewPositions }, null, 2))}
+          </pre>
+        )}
 
         {error && (
           <p className="mt-4 flex gap-2 rounded-lg bg-rose-500/10 p-3 text-xs leading-5 text-[var(--negative)]">
             <AlertTriangle size={15} className="mt-0.5 shrink-0" />
-            {error}
+            {tr(error)}
           </p>
         )}
 
@@ -184,8 +217,8 @@ export function PortfolioAiAuditor({
               { title: "Escenarios de estrés", desc: "Simula shocks concretos sobre tus posiciones actuales y preguntas clave." },
             ].map((item) => (
               <div key={item.title} className="rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/50 p-3.5">
-                <strong className="block text-xs font-bold">{item.title}</strong>
-                <p className="mt-1 text-[11px] leading-4 text-[var(--muted)]">{item.desc}</p>
+                <strong className="block text-xs font-bold">{tr(item.title)}</strong>
+                <p className="mt-1 text-[11px] leading-4 text-[var(--muted)]">{tr(item.desc)}</p>
               </div>
             ))}
           </div>
@@ -198,16 +231,16 @@ export function PortfolioAiAuditor({
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className={cn("rounded-full px-3 py-1 text-[11px] font-extrabold", VERDICT_META[audit.verdict].className)}>
-                    {VERDICT_META[audit.verdict].label}
+                    {tr(VERDICT_META[audit.verdict].label)}
                   </span>
                   <span className="num text-sm font-extrabold">
-                    Score de construcción: {audit.portfolioScore}/100
+                    {tr("Score de construcción:")} {tr(audit.portfolioScore)}/100
                   </span>
                 </div>
-                <p className="text-sm font-semibold leading-5">{audit.headline}</p>
+                <p className="text-sm font-semibold leading-5">{tr(audit.headline)}</p>
               </div>
               <span className="num shrink-0 text-[10.5px] text-[var(--muted)]">
-                Última auditoría: {audit.auditedAt}
+                {tr("Última auditoría:")} {tr(audit.auditedAt)}
               </span>
             </div>
 
@@ -221,13 +254,13 @@ export function PortfolioAiAuditor({
             {/* Strengths */}
             <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.04] p-4">
               <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-[var(--positive)]">
-                Fortalezas de la cartera
+                {tr("Fortalezas de la cartera")}
               </p>
               <ul className="space-y-1.5 text-xs">
                 {audit.strengths.map((s, idx) => (
                   <li key={idx} className="flex items-start gap-2">
                     <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-[var(--positive)]" />
-                    <span className="leading-5">{s}</span>
+                    <span className="leading-5">{tr(s)}</span>
                   </li>
                 ))}
               </ul>
@@ -236,20 +269,20 @@ export function PortfolioAiAuditor({
             {/* Findings */}
             <div>
               <p className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Hallazgos y riesgos ocultos
+                {tr("Hallazgos y riesgos ocultos")}
               </p>
               <div className="grid gap-3 md:grid-cols-2">
                 {audit.findings.map((f, idx) => (
                   <div key={idx} className="rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/50 p-3.5">
                     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                       <span className="rounded bg-[var(--surface)] px-2 py-0.5 text-[10px] font-bold text-[var(--muted)]">
-                        {CATEGORY_LABEL[f.category]}
+                        {tr(CATEGORY_LABEL[f.category])}
                       </span>
                       <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold", SEVERITY_META[f.severity].className)}>
-                        {SEVERITY_META[f.severity].label}
+                        {tr(SEVERITY_META[f.severity].label)}
                       </span>
                     </div>
-                    <strong className="block text-xs font-extrabold">{f.title}</strong>
+                    <strong className="block text-xs font-extrabold">{tr(f.title)}</strong>
                     <p className="mt-1 text-[11.5px] leading-4 text-[var(--muted)]">{f.evidence}</p>
                   </div>
                 ))}
@@ -259,7 +292,7 @@ export function PortfolioAiAuditor({
             {/* Position actions */}
             <div>
               <p className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Prioridades por posición
+                {tr("Prioridades por posición")}
               </p>
               <div className="grid gap-2.5 md:grid-cols-2 lg:grid-cols-3">
                 {audit.positionActions.map((pa, idx) => (
@@ -268,17 +301,17 @@ export function PortfolioAiAuditor({
                       <div className="mb-1.5 flex items-center justify-between gap-2">
                         <strong className="num text-sm font-extrabold">{pa.ticker}</strong>
                         <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold", ACTION_META[pa.action].className)}>
-                          {ACTION_META[pa.action].label}
+                          {tr(ACTION_META[pa.action].label)}
                         </span>
                       </div>
-                      <p className="text-[11.5px] leading-4 text-[var(--muted)]">{pa.reason}</p>
+                      <p className="text-[11.5px] leading-4 text-[var(--muted)]">{tr(pa.reason)}</p>
                     </div>
                     <div className="mt-3 flex items-center gap-3 border-t border-[var(--line)] pt-2.5 text-[11px] font-bold">
                       <Link href={`/company/${pa.ticker}`} className="inline-flex items-center gap-1 text-[var(--brand)] hover:underline">
-                        Ficha <ArrowRight size={11} />
+                        {tr("Ficha")} <ArrowRight size={11} />
                       </Link>
                       <Link href={`/theses?ticker=${pa.ticker}`} className="inline-flex items-center gap-1 text-[var(--muted)] hover:text-[var(--foreground)]">
-                        <BookOpen size={11} /> Tesis
+                        <BookOpen size={11} /> {tr("Tesis")}
                       </Link>
                     </div>
                   </div>
@@ -291,13 +324,13 @@ export function PortfolioAiAuditor({
               <div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.04] p-4">
                 <p className="mb-2.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--warning)]">
                   <Zap size={12} />
-                  Escenarios de estrés
+                  {tr("Escenarios de estrés")}
                 </p>
                 <div className="space-y-2.5">
                   {audit.stressScenarios.map((sc, idx) => (
                     <div key={idx} className="rounded-lg bg-[var(--surface)]/70 p-2.5">
-                      <strong className="block text-xs font-bold">{sc.scenario}</strong>
-                      <p className="mt-0.5 text-[11px] leading-4 text-[var(--muted)]">{sc.impact}</p>
+                      <strong className="block text-xs font-bold">{tr(sc.scenario)}</strong>
+                      <p className="mt-0.5 text-[11px] leading-4 text-[var(--muted)]">{tr(sc.impact)}</p>
                     </div>
                   ))}
                 </div>
@@ -305,11 +338,11 @@ export function PortfolioAiAuditor({
 
               <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/40 p-4">
                 <p className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                  Preguntas de comité de inversión
+                  {tr("Preguntas de comité de inversión")}
                 </p>
                 <ul className="list-disc space-y-2 pl-4 text-xs leading-5 text-[var(--foreground)]/90">
                   {audit.toughQuestions.map((q, idx) => (
-                    <li key={idx}>{q}</li>
+                    <li key={idx}>{tr(q)}</li>
                   ))}
                 </ul>
               </div>

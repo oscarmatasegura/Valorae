@@ -26,3 +26,26 @@ Estados: `TODO` | `IN_PROGRESS (<agente>)` | `REVIEW` | `DONE` | `BLOCKED (<moti
 | `T-302` | `TODO` | Data | Adaptador opcional (FMP / EODHD) detrás de `FinancialDataProvider` | `src/lib/providers/external/*` |
 - [x] `T-303` `DONE` (`antigravity`) **Auditor IA de Tesis (Gemini)** server-side (`POST /api/assistant/thesis-review` + `GET /api/assistant/status`), dossier verificado, Zod/JSON Schema y UI en `ThesisEditor`.
 - [x] `T-205` `DONE` (`antigravity`) **Perfil rediseñado (`/portfolio`)** (KPIs izq. + Posiciones dcha. + Fair Values/MoS + Movimientos + Tesis) y **`/settings`** (pesos Scorecard, objetivo, WACC, MoS, horizonte, modelo Gemini).
+
+## Valorae 2.0 — AI-Powered Equity Research Platform
+Estados extra: `IMPLEMENTED_PENDING_EXTERNAL_VALIDATION` | `PARTIAL`.
+
+| ID | Estado | Fase | Tarea |
+| :--- | :--- | :--- | :--- |
+| `V2-00` | `DONE` | Fase 0 | Auditoría financiera (look-ahead bias `valuation-history.ts`, consistencia `returns.ts`) y UI (favicon, dashboard) |
+| `V2-01` | `DONE` | Fase 1 | Financial Data Trust Layer (`FinancialEvidence`, linaje, diagnóstico determinista y drawer **Ver origen del dato**) |
+| `V2-02` | `DONE` | Fase 2 | Motor de IA verificable (`evidenceIds`, verificación semántica + 1 reintento, defensas prompt-injection/PII, preview datos) |
+| `V2-03` | `IMPLEMENTED_PENDING_EXTERNAL_VALIDATION` | Fase 3 | Persistencia PostgreSQL + Prisma + pgvector (`docker-compose.yml`, `PrismaDocumentStore` lazy, repositorios intercambiables) |
+| `V2-04` | `DONE` | Fase 4 | RAG sobre documentos SEC EDGAR (`10-K`/`10-Q`/`8-K`/`20-F`, chunking estructural, embeddings, búsqueda híbrida + RRF, `/research`) |
+| `V2-05` | `DONE` | Fase 5 | AI Financial Research Agent con **Function Calling nativo de Gemini**, 14 herramientas Zod y fallback determinista |
+| `V2-06` | `DONE` | Fase 6 | Seguimiento inteligente de tesis (**Salud de la tesis**, motor determinista `rules-engine.ts`, `/alerts` y aprobación explícita) |
+| `V2-07` | `DONE` | Fase 7 | AI Evaluation Lab (dataset 100 casos dev/eval, métricas IR/LLM, estrategias A–G, CLI `eval:*`, `/lab` con dev toggle) |
+| `V2-08` | `DONE` | Fase 8 | Observabilidad estructurada (`requestId`, latencia p50/p95, tokens, coste, `/api/observability/summary`, `RateLimitStore`) |
+| `V2-09` | `DONE` | Fase 9 | Product Design & Navegación (`Investigación IA` en ficha y `Ctrl+K`, `/alerts`, `/lab` dev toggle en `/settings`) |
+| `V2-10` | `DONE` | Fase 10 | Testing (24 suites / 87 tests incl. integración API + Prisma mock), `test:coverage` y CI `.github/workflows/ci.yml` |
+| `V2-11` | `DONE` | Fase 11 | Documentación (`README.md`/`README.es.md` ampliados, 8 guías en `docs/*.md`, guía privada entrevista + 3 CVs EN) |
+| `V2-12` | `DONE` | Fase 12 | Preparación despliegue (`/api/health` sin secretos, `env.ts` Zod, `.env.example` completo, `docs/deployment.md`) |
+| `V2-13` | `DONE` | Fase 13 | Auditoría final independiente: smoke test 13/13 HTTP 200, verificación completa y cierre sin `git push` |
+| `V2-11a` | `DONE` | Fase 11 | README visual bilingüe y capturas en docs/screenshots |
+| V2-11b | DONE | Fase 11 | Capturas de empresas reales |
+| I18N | DONE | UI | ES/EN solicitado, src y capturas docs |

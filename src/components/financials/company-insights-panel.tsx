@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Info, ShieldCheck, Tag } from "lucide-react";
 import { recalculateQualityScore, type CompanyAnalysisSummary, type HealthPillar } from "@/lib/financial/insights";
@@ -7,6 +8,7 @@ import { useUserWorkspace } from "@/lib/storage/user-workspace";
 import { cn } from "@/lib/utils";
 
 function ScoreRing({ score, grade }: { score: number | null; grade: string }) {
+  const tr = useTranslate();
   const radius = 40;
   const circumference = 2 * Math.PI * radius;
   const pct = score !== null ? Math.max(0, Math.min(100, score)) : 0;
@@ -38,9 +40,9 @@ function ScoreRing({ score, grade }: { score: number | null; grade: string }) {
         />
       </svg>
       <div className="absolute text-center">
-        <strong className="num block text-2xl font-extrabold leading-none">{score ?? "—"}</strong>
+        <strong className="num block text-2xl font-extrabold leading-none">{tr(score ?? "—")}</strong>
         <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
-          Grado {grade}
+          {tr("Grado")} {tr(grade)}
         </span>
       </div>
     </div>
@@ -64,6 +66,7 @@ function PillarRow({
   isOpen: boolean;
   onToggle: () => void;
 }) {
+  const tr = useTranslate();
   return (
     <div className="overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--surface-muted)]/35">
       <button
@@ -72,10 +75,10 @@ function PillarRow({
         className="focus-ring flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--surface-muted)]"
       >
         <span className="w-40 shrink-0 text-xs font-semibold">
-          {pillar.label}
+          {tr(pillar.label)}
           {pillar.weight !== undefined && (
             <span className="num ml-1.5 text-[10px] font-bold text-[var(--muted)]">
-              {pillar.weight}%
+              {tr(pillar.weight)}%
             </span>
           )}
         </span>
@@ -85,7 +88,7 @@ function PillarRow({
             style={{ width: `${pillar.score ?? 0}%` }}
           />
         </div>
-        <span className="num w-8 text-right text-xs font-extrabold">{pillar.score ?? "—"}</span>
+        <span className="num w-8 text-right text-xs font-extrabold">{tr(pillar.score ?? "—")}</span>
         {isOpen ? (
           <ChevronUp size={14} className="text-[var(--muted)]" />
         ) : (
@@ -98,13 +101,13 @@ function PillarRow({
             {pillar.metrics.map((metric) => (
               <div key={metric.label} className="flex items-start justify-between gap-2">
                 <div>
-                  <dt className="font-semibold text-[var(--foreground)]">{metric.label}</dt>
-                  <dd className="text-[10px] text-[var(--muted)]">{metric.formula}</dd>
+                  <dt className="font-semibold text-[var(--foreground)]">{tr(metric.label)}</dt>
+                  <dd className="text-[10px] text-[var(--muted)]">{tr(metric.formula)}</dd>
                 </div>
                 <div className="text-right">
-                  <span className="num block font-bold">{metric.value}</span>
+                  <span className="num block font-bold">{tr(metric.value)}</span>
                   <span className="num text-[9px] text-[var(--muted)]">
-                    {metric.score !== null ? `${metric.score}/100` : "—"}
+                    {tr(metric.score !== null ? `${metric.score}/100` : "—")}
                   </span>
                 </div>
               </div>
@@ -126,6 +129,7 @@ export function CompanyInsightsPanel({
   fiscalYearEnd: string;
   demo?: boolean;
 }) {
+  const tr = useTranslate();
   const workspace = useUserWorkspace();
   const [expandedPillar, setExpandedPillar] = useState<string | null>(null);
   const customQuality = recalculateQualityScore(
@@ -144,39 +148,39 @@ export function CompanyInsightsPanel({
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
             <p className="eyebrow flex items-center gap-1.5">
               <Info size={12} className="text-[var(--brand)]" />
-              Resumen del negocio · ¿De qué trata?
+              {tr("Resumen del negocio · ¿De qué trata?")}
             </p>
             <span className="text-[10px] font-semibold text-[var(--muted)]">
-              Moneda: {currency} · Cierre fiscal: {fiscalYearEnd}
+              {tr("Moneda:")} {tr(currency)} {tr("· Cierre fiscal:")} {tr(fiscalYearEnd)}
             </span>
           </div>
           <p className="text-[13.5px] leading-6 text-[var(--foreground)]/92">
-            {analysis.executiveSummary}
+            {tr(analysis.executiveSummary)}
           </p>
           <p className="mt-2.5 text-[11px] leading-4 text-[var(--muted)]">
-            {analysis.archetype.description}
+            {tr(analysis.archetype.description)}
           </p>
         </section>
 
         <section className="panel overflow-hidden">
           <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-3">
             <div>
-              <p className="eyebrow">Señales Valorae</p>
-              <h2 className="mt-0.5 text-sm font-bold">Lo más impactante de la empresa</h2>
+              <p className="eyebrow">{tr("Señales Valorae")}</p>
+              <h2 className="mt-0.5 text-sm font-bold">{tr("Lo más impactante de la empresa")}</h2>
             </div>
             <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--brand)]">
-              Análisis cuantitativo
+              {tr("Análisis cuantitativo")}
             </span>
           </div>
           <div className="grid divide-y divide-[var(--line)] md:grid-cols-2 md:divide-x md:divide-y-0">
             <div className="p-4">
               <p className="mb-3 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--positive)]">
                 <CheckCircle2 size={14} />
-                Fortalezas clave ({strengths.length})
+                {tr("Fortalezas clave (")}{strengths.length})
               </p>
               {strengths.length === 0 ? (
                 <p className="text-xs text-[var(--muted)]">
-                  No se detectan fortalezas cuantitativas destacadas con los datos disponibles.
+                  {tr("No se detectan fortalezas cuantitativas destacadas con los datos disponibles.")}
                 </p>
               ) : (
                 <ul className="space-y-2.5">
@@ -186,12 +190,12 @@ export function CompanyInsightsPanel({
                       className="rounded-lg border border-emerald-500/20 bg-emerald-500/[0.05] p-2.5"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <strong className="text-xs leading-snug">{item.title}</strong>
+                        <strong className="text-xs leading-snug">{tr(item.title)}</strong>
                         <span className="num shrink-0 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-[var(--positive)]">
-                          {item.metric}
+                          {tr(item.metric)}
                         </span>
                       </div>
-                      <p className="mt-1 text-[11px] leading-4 text-[var(--muted)]">{item.detail}</p>
+                      <p className="mt-1 text-[11px] leading-4 text-[var(--muted)]">{tr(item.detail)}</p>
                     </li>
                   ))}
                 </ul>
@@ -201,11 +205,11 @@ export function CompanyInsightsPanel({
             <div className="p-4">
               <p className="mb-3 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--warning)]">
                 <AlertTriangle size={14} />
-                Alertas y riesgos ({risks.length})
+                {tr("Alertas y riesgos (")}{risks.length})
               </p>
               {risks.length === 0 ? (
                 <p className="text-xs text-[var(--muted)]">
-                  Sin alertas cuantitativas críticas detectadas. Revisa riesgos cualitativos y competencia.
+                  {tr("Sin alertas cuantitativas críticas detectadas. Revisa riesgos cualitativos y competencia.")}
                 </p>
               ) : (
                 <ul className="space-y-2.5">
@@ -215,12 +219,12 @@ export function CompanyInsightsPanel({
                       className="rounded-lg border border-amber-500/20 bg-amber-500/[0.05] p-2.5"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <strong className="text-xs leading-snug">{item.title}</strong>
+                        <strong className="text-xs leading-snug">{tr(item.title)}</strong>
                         <span className="num shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-[var(--warning)]">
-                          {item.metric}
+                          {tr(item.metric)}
                         </span>
                       </div>
-                      <p className="mt-1 text-[11px] leading-4 text-[var(--muted)]">{item.detail}</p>
+                      <p className="mt-1 text-[11px] leading-4 text-[var(--muted)]">{tr(item.detail)}</p>
                     </li>
                   ))}
                 </ul>
@@ -236,11 +240,11 @@ export function CompanyInsightsPanel({
           <div>
             <p className="eyebrow flex items-center gap-1.5">
               <ShieldCheck size={12} className="text-[var(--positive)]" />
-              Quality Scorecard
+              {tr("Quality Scorecard")}
             </p>
-            <h2 className="mt-0.5 text-sm font-bold">Calidad del negocio vs Valoración</h2>
+            <h2 className="mt-0.5 text-sm font-bold">{tr("Calidad del negocio vs Valoración")}</h2>
           </div>
-          <span className="text-[10px] text-[var(--muted)]">Clic para desglose</span>
+          <span className="text-[10px] text-[var(--muted)]">{tr("Clic para desglose")}</span>
         </div>
 
         <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto]">
@@ -248,11 +252,11 @@ export function CompanyInsightsPanel({
             <ScoreRing score={customQuality.total} grade={customQuality.grade} />
             <div className="min-w-0 flex-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--positive)]">
-                Calidad del negocio
+                {tr("Calidad del negocio")}
               </span>
-              <strong className="mt-0.5 block text-sm font-bold">{analysis.archetype.label}</strong>
+              <strong className="mt-0.5 block text-sm font-bold">{tr(analysis.archetype.label)}</strong>
               <p className="mt-1 text-[11px] leading-4 text-[var(--muted)]">
-                Independiente del precio. Basado en medianas de 5 años.
+                {tr("Independiente del precio. Basado en medianas de 5 años.")}
               </p>
             </div>
           </div>
@@ -260,7 +264,7 @@ export function CompanyInsightsPanel({
           <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/60 px-4 py-3 text-center sm:min-w-[112px]">
             <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[var(--brand)]">
               <Tag size={10} />
-              Precio
+              {tr("Precio")}
             </span>
             <strong
               className={cn(
@@ -274,10 +278,10 @@ export function CompanyInsightsPanel({
                       : "negative",
               )}
             >
-              {valScore.total ?? "—"}
+              {tr(valScore.total ?? "—")}
             </strong>
             <span className="mt-0.5 text-[10px] font-bold text-[var(--muted)]">
-              {valScore.label}
+              {tr(valScore.label)}
             </span>
           </div>
         </div>
@@ -295,7 +299,7 @@ export function CompanyInsightsPanel({
 
         <div className="mt-3 border-t border-[var(--line)] pt-3">
           <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
-            Atractivo del precio (independiente de la calidad)
+            {tr("Atractivo del precio (independiente de la calidad)")}
           </p>
           <PillarRow
             pillar={valScore.pillar}

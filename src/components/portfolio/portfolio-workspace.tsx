@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
@@ -46,6 +47,7 @@ export function PortfolioWorkspace({
   initialPrices: Record<string, number>;
   companyMeta: Record<string, PortfolioCompanyMeta>;
 }) {
+  const tr = useTranslate();
   const workspace = useUserWorkspace();
   const [lowerTab, setLowerTab] = useState<LowerTab>("fairvalues");
   const [auditRunSignal, setAuditRunSignal] = useState(0);
@@ -228,19 +230,19 @@ export function PortfolioWorkspace({
       {/* Compact Header */}
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="eyebrow">Perfil de inversor</p>
+          <p className="eyebrow">{tr("Perfil de inversor")}</p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
-            {workspace.settings.profileName}
+            {workspace.settings.profileName === "Mi Perfil GARP" ? tr("Mi Perfil GARP") : workspace.settings.profileName}
           </h1>
           <p className="mt-1 text-xs text-[var(--muted)]">
-            Objetivo anual: <strong className="num text-[var(--foreground)]">{formatPercent(workspace.settings.targetAnnualReturn, 0)}</strong> · Divisa base: <strong className="num text-[var(--foreground)]">{baseCurr}</strong> · MoS objetivo: <strong className="num text-[var(--foreground)]">{formatPercent(workspace.settings.defaultMarginOfSafety, 0)}</strong>
+            {tr("Objetivo anual:")} <strong className="num text-[var(--foreground)]">{formatPercent(workspace.settings.targetAnnualReturn, 0)}</strong> {tr("· Divisa base:")} <strong className="num text-[var(--foreground)]">{tr(baseCurr)}</strong> {tr("· MoS objetivo:")} <strong className="num text-[var(--foreground)]">{formatPercent(workspace.settings.defaultMarginOfSafety, 0)}</strong>
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {loadingQuotes && (
             <span className="rounded-full bg-[var(--surface-muted)] px-2.5 py-1 text-[10px] font-bold text-[var(--muted)]">
-              Actualizando precios…
+              {tr("Actualizando precios…")}
             </span>
           )}
           <button
@@ -248,7 +250,7 @@ export function PortfolioWorkspace({
             onClick={() => workspaceActions.loadRealSamplePortfolio()}
             className="focus-ring inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-xs font-bold hover:border-[var(--accent)] hover:text-[var(--accent)]"
           >
-            Ejemplo real (6)
+            {tr("Ejemplo real (6)")}
           </button>
           <button
             type="button"
@@ -256,7 +258,7 @@ export function PortfolioWorkspace({
             className="focus-ring inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#3b82f6] to-[#06b6d4] px-3.5 text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-90"
           >
             <Sparkles size={14} />
-            Auditar cartera IA
+            {tr("Auditar cartera IA")}
           </button>
           <button
             type="button"
@@ -269,14 +271,14 @@ export function PortfolioWorkspace({
             )}
           >
             {workspace.privacyMode ? <EyeOff size={14} /> : <Eye size={14} />}
-            {workspace.privacyMode ? "Oculto" : "Privacidad"}
+            {tr(workspace.privacyMode ? "Oculto" : "Privacidad")}
           </button>
           <Link
             href="/settings"
             className="focus-ring inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-xs font-bold hover:border-[var(--brand)]"
           >
             <Settings size={14} />
-            Configurar
+            {tr("Configurar")}
           </Link>
           <button
             type="button"
@@ -284,7 +286,7 @@ export function PortfolioWorkspace({
             className="focus-ring inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--brand)] px-3.5 text-xs font-bold text-white shadow-sm hover:opacity-90"
           >
             <Plus size={14} strokeWidth={2.5} />
-            Movimiento
+            {tr("Movimiento")}
           </button>
         </div>
       </div>
@@ -293,48 +295,48 @@ export function PortfolioWorkspace({
       {showAddTx && (
         <form onSubmit={submitTransaction} className="panel mb-6 border-[var(--brand)]/40 p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-bold">Registrar compra, venta o dividendo</h2>
+            <h2 className="text-sm font-bold">{tr("Registrar compra, venta o dividendo")}</h2>
             <button type="button" onClick={() => setShowAddTx(false)} className="text-xs text-[var(--muted)] hover:text-[var(--foreground)]">
-              Cerrar
+              {tr("Cerrar")}
             </button>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
             <label className="block">
-              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">Ticker</span>
+              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">{tr("Ticker")}</span>
               <input value={txTicker} onChange={(e) => setTxTicker(e.target.value.toUpperCase())} className="focus-ring num h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-3 text-xs font-bold" required />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">Tipo</span>
+              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">{tr("Tipo")}</span>
               <select value={txType} onChange={(e) => setTxType(e.target.value as TransactionType)} className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 text-xs font-bold">
-                <option value="BUY">Compra</option>
-                <option value="SELL">Venta</option>
-                <option value="DIVIDEND">Dividendo</option>
+                <option value="BUY">{tr("Compra")}</option>
+                <option value="SELL">{tr("Venta")}</option>
+                <option value="DIVIDEND">{tr("Dividendo")}</option>
               </select>
             </label>
             <label className="block">
-              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">Fecha</span>
+              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">{tr("Fecha")}</span>
               <input type="date" value={txDate} onChange={(e) => setTxDate(e.target.value)} className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 text-xs" required />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">Acciones</span>
+              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">{tr("Acciones")}</span>
               <input type="number" step="0.01" value={txShares} onChange={(e) => setTxShares(e.target.value)} className="focus-ring num h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 text-right text-xs font-bold" />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">{txType === "DIVIDEND" ? "Div./acc." : "Precio"}</span>
+              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">{tr(txType === "DIVIDEND" ? "Div./acc." : "Precio")}</span>
               <input type="number" step="0.01" value={txPrice} onChange={(e) => setTxPrice(e.target.value)} className="focus-ring num h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 text-right text-xs font-bold" required />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">Comisión</span>
+              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">{tr("Comisión")}</span>
               <input type="number" step="0.01" value={txFee} onChange={(e) => setTxFee(e.target.value)} className="focus-ring num h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 text-right text-xs" />
             </label>
           </div>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
             <label className="flex-1">
-              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">Nota (opcional)</span>
-              <input value={txNote} onChange={(e) => setTxNote(e.target.value)} placeholder="Motivo de la operación…" className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-3 text-xs" />
+              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">{tr("Nota (opcional)")}</span>
+              <input value={txNote} onChange={(e) => setTxNote(e.target.value)} placeholder={tr("Motivo de la operación…")} className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-3 text-xs" />
             </label>
             <button type="submit" className="focus-ring h-9 rounded-lg bg-[var(--positive)] px-5 text-xs font-bold text-white hover:opacity-90">
-              Guardar
+              {tr("Guardar")}
             </button>
           </div>
         </form>
@@ -347,9 +349,9 @@ export function PortfolioWorkspace({
           <section className="panel-hero p-5">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="eyebrow">Patrimonio en cartera</p>
+                <p className="eyebrow">{tr("Patrimonio en cartera")}</p>
                 <strong className="num mt-1 block text-4xl font-extrabold tracking-tight">
-                  {mask(formatCurrency(calc.totals.marketValue, baseCurr, 0))}
+                  {tr(mask(formatCurrency(calc.totals.marketValue, baseCurr, 0)))}
                 </strong>
               </div>
               <span
@@ -366,21 +368,21 @@ export function PortfolioWorkspace({
 
             <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[var(--line)] pt-3.5 text-xs">
               <div>
-                <span className="block text-[10px] font-semibold text-[var(--muted)]">No realizado</span>
+                <span className="block text-[10px] font-semibold text-[var(--muted)]">{tr("No realizado")}</span>
                 <strong className={cn("num font-bold", calc.totals.unrealizedPnl >= 0 ? "positive" : "negative")}>
-                  {mask(formatCurrency(calc.totals.unrealizedPnl, baseCurr, 0))}
+                  {tr(mask(formatCurrency(calc.totals.unrealizedPnl, baseCurr, 0)))}
                 </strong>
               </div>
               <div>
-                <span className="block text-[10px] font-semibold text-[var(--muted)]">Realizado</span>
+                <span className="block text-[10px] font-semibold text-[var(--muted)]">{tr("Realizado")}</span>
                 <strong className={cn("num font-bold", calc.totals.realizedPnl >= 0 ? "positive" : "negative")}>
-                  {mask(formatCurrency(calc.totals.realizedPnl, baseCurr, 0))}
+                  {tr(mask(formatCurrency(calc.totals.realizedPnl, baseCurr, 0)))}
                 </strong>
               </div>
               <div>
-                <span className="block text-[10px] font-semibold text-[var(--muted)]">Dividendos</span>
+                <span className="block text-[10px] font-semibold text-[var(--muted)]">{tr("Dividendos")}</span>
                 <strong className="num font-bold text-[var(--accent)]">
-                  {mask(formatCurrency(calc.totals.dividends, baseCurr, 0))}
+                  {tr(mask(formatCurrency(calc.totals.dividends, baseCurr, 0)))}
                 </strong>
               </div>
             </div>
@@ -388,28 +390,28 @@ export function PortfolioWorkspace({
 
           {/* Weighted Portfolio KPIs */}
           <section className="panel p-4">
-            <p className="eyebrow mb-3">Radiografía ponderada por peso</p>
+            <p className="eyebrow mb-3">{tr("Radiografía ponderada por peso")}</p>
             <div className="grid grid-cols-2 gap-2.5">
               <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/60 p-3">
-                <span className="text-[10px] font-bold uppercase text-[var(--muted)]">Quality Score</span>
+                <span className="text-[10px] font-bold uppercase text-[var(--muted)]">{tr("Quality Score")}</span>
                 <strong className="num mt-0.5 block text-xl font-extrabold text-[var(--positive)]">
-                  {quality.weightedQualityScore ?? "—"}
+                  {tr(quality.weightedQualityScore ?? "—")}
                 </strong>
               </div>
               <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/60 p-3">
-                <span className="text-[10px] font-bold uppercase text-[var(--muted)]">ROIC medio</span>
+                <span className="text-[10px] font-bold uppercase text-[var(--muted)]">{tr("ROIC medio")}</span>
                 <strong className="num mt-0.5 block text-xl font-extrabold text-[var(--brand)]">
                   {formatPercent(quality.weightedRoic)}
                 </strong>
               </div>
               <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/60 p-3">
-                <span className="text-[10px] font-bold uppercase text-[var(--muted)]">FCF Yield / EV</span>
+                <span className="text-[10px] font-bold uppercase text-[var(--muted)]">{tr("FCF Yield / EV")}</span>
                 <strong className="num mt-0.5 block text-xl font-extrabold text-[var(--accent)]">
                   {formatPercent(quality.weightedFcfYield)}
                 </strong>
               </div>
               <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/60 p-3">
-                <span className="text-[10px] font-bold uppercase text-[var(--muted)]">Upside a FV</span>
+                <span className="text-[10px] font-bold uppercase text-[var(--muted)]">{tr("Upside a FV")}</span>
                 <strong className={cn("num mt-0.5 block text-xl font-extrabold", (quality.weightedUpsideToFv ?? 0) >= 0 ? "positive" : "negative")}>
                   {formatSignedPercent(quality.weightedUpsideToFv)}
                 </strong>
@@ -418,7 +420,7 @@ export function PortfolioWorkspace({
 
             <div className="mt-3.5">
               <div className="mb-1 flex justify-between text-[11px] font-semibold">
-                <span className="text-[var(--muted)]">Concentración Top 3</span>
+                <span className="text-[var(--muted)]">{tr("Concentración Top 3")}</span>
                 <span className="num font-bold">{formatPercent(quality.top3Concentration, 0)}</span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-[var(--line)]">
@@ -434,7 +436,7 @@ export function PortfolioWorkspace({
           {donutData.length > 0 && (
             <section className="panel p-4">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="eyebrow">Distribución</p>
+                <p className="eyebrow">{tr("Distribución")}</p>
                 <div className="flex rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-0.5 text-[10px] font-bold">
                   {([
                     ["company", "Empresa"],
@@ -447,7 +449,7 @@ export function PortfolioWorkspace({
                       onClick={() => setDonutView(key)}
                       className={cn("rounded px-2 py-0.5", donutView === key ? "bg-[var(--brand)] text-white" : "text-[var(--muted)]")}
                     >
-                      {label}
+                      {tr(label)}
                     </button>
                   ))}
                 </div>
@@ -472,7 +474,7 @@ export function PortfolioWorkspace({
                         <i className="size-2 shrink-0 rounded-full" style={{ background: slice.color }} />
                         <span className="truncate">{slice.name}</span>
                       </span>
-                      <span className="num shrink-0 font-bold text-[var(--muted)]">{slice.value}%</span>
+                      <span className="num shrink-0 font-bold text-[var(--muted)]">{tr(slice.value)}%</span>
                     </div>
                   ))}
                 </div>
@@ -485,13 +487,13 @@ export function PortfolioWorkspace({
         <section className="panel flex flex-col overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] px-5 py-4">
             <div>
-              <p className="eyebrow">Posiciones abiertas ({calc.positions.length})</p>
-              <h2 className="mt-0.5 text-base font-extrabold">Peso y rentabilidad respecto a compra</h2>
+              <p className="eyebrow">{tr("Posiciones abiertas (")}{calc.positions.length})</p>
+              <h2 className="mt-0.5 text-base font-extrabold">{tr("Peso y rentabilidad respecto a compra")}</h2>
             </div>
             {alertCount > 0 && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-[var(--positive)]">
                 <BellRing size={12} />
-                {alertCount} en zona de compra
+                {tr(alertCount)} {tr("en zona de compra")}
               </span>
             )}
           </div>
@@ -500,8 +502,8 @@ export function PortfolioWorkspace({
             <div className="grid flex-1 place-items-center p-12 text-center">
               <div>
                 <Briefcase size={32} className="mx-auto text-[var(--muted)]" />
-                <p className="mt-3 text-sm font-bold">Sin posiciones abiertas</p>
-                <p className="mt-1 text-xs text-[var(--muted)]">Pulsa «+ Movimiento» para registrar tu primera compra.</p>
+                <p className="mt-3 text-sm font-bold">{tr("Sin posiciones abiertas")}</p>
+                <p className="mt-1 text-xs text-[var(--muted)]">{tr("Pulsa «+ Movimiento» para registrar tu primera compra.")}</p>
               </div>
             </div>
           ) : (
@@ -521,7 +523,7 @@ export function PortfolioWorkspace({
                         style={{ background: meta?.accent ?? "#3b82f6" }}
                         className="grid size-11 shrink-0 place-items-center rounded-xl text-xs font-extrabold text-white shadow-sm"
                       >
-                        {pos.ticker.slice(0, 2)}
+                        {tr(pos.ticker.slice(0, 2))}
                       </span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
@@ -530,12 +532,12 @@ export function PortfolioWorkspace({
                           </strong>
                           {pos.belowTargetBuy && (
                             <span className="rounded-full bg-emerald-500/18 px-2 py-0.5 text-[9px] font-bold text-[var(--positive)]">
-                              Zona compra
+                              {tr("Zona compra")}
                             </span>
                           )}
                         </div>
                         <p className="truncate text-[11px] text-[var(--muted)]">
-                          {meta?.name ?? pos.ticker}
+                          {tr(meta?.name ?? pos.ticker)}
                         </p>
                       </div>
                     </Link>
@@ -543,7 +545,7 @@ export function PortfolioWorkspace({
                     {/* Weight bar */}
                     <div className="w-full sm:w-36">
                       <div className="mb-1 flex justify-between text-[11px]">
-                        <span className="text-[var(--muted)]">Peso</span>
+                        <span className="text-[var(--muted)]">{tr("Peso")}</span>
                         <strong className="num font-extrabold">{formatPercent(pos.weight)}</strong>
                       </div>
                       <div className="h-2 overflow-hidden rounded-full bg-[var(--line)]">
@@ -557,7 +559,7 @@ export function PortfolioWorkspace({
                       </div>
                       {!workspace.privacyMode && (
                         <p className="num mt-1 text-[10px] text-[var(--muted)]">
-                          {pos.shares.toFixed(1)} acc. · {formatCurrency(pos.marketValue, curr, 0)}
+                          {pos.shares.toFixed(1)} {tr("acc. ·")} {formatCurrency(pos.marketValue, curr, 0)}
                         </p>
                       )}
                     </div>
@@ -565,13 +567,13 @@ export function PortfolioWorkspace({
                     {/* Avg vs Current Price */}
                     <div className="grid flex-1 grid-cols-2 gap-3 text-xs sm:text-right">
                       <div>
-                        <span className="block text-[10px] font-semibold text-[var(--muted)]">P. Compra medio</span>
+                        <span className="block text-[10px] font-semibold text-[var(--muted)]">{tr("P. Compra medio")}</span>
                         <strong className="num font-bold text-[var(--foreground)]/85">
                           {formatCurrency(pos.avgCost, curr)}
                         </strong>
                       </div>
                       <div>
-                        <span className="block text-[10px] font-semibold text-[var(--muted)]">Precio actual</span>
+                        <span className="block text-[10px] font-semibold text-[var(--muted)]">{tr("Precio actual")}</span>
                         <strong className="num font-extrabold">
                           {formatCurrency(pos.currentPrice, curr)}
                         </strong>
@@ -601,7 +603,7 @@ export function PortfolioWorkspace({
                     <div className="flex items-center gap-1 sm:flex-col">
                       <Link
                         href={`/theses?ticker=${pos.ticker}`}
-                        title="Abrir tesis y auditoría IA"
+                        title={tr("Abrir tesis y auditoría IA")}
                         className="focus-ring grid size-7 place-items-center rounded-md border border-[var(--line)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--brand)]"
                       >
                         <BookOpen size={12} />
@@ -609,7 +611,7 @@ export function PortfolioWorkspace({
                       <button
                         type="button"
                         onClick={() => openTxFor(pos.ticker)}
-                        title="Añadir compra o venta"
+                        title={tr("Añadir compra o venta")}
                         className="focus-ring grid size-7 place-items-center rounded-md border border-[var(--line)] text-[var(--muted)] hover:border-[var(--positive)] hover:text-[var(--positive)]"
                       >
                         <Plus size={12} />
@@ -643,7 +645,7 @@ export function PortfolioWorkspace({
             )}
           >
             <Icon size={14} />
-            {label}
+            {tr(label)}
             {key === "audit" && workspace.lastPortfolioAudit && (
               <span
                 className={cn(
@@ -655,7 +657,7 @@ export function PortfolioWorkspace({
                       : "bg-rose-500/15 text-[var(--negative)]",
                 )}
               >
-                {workspace.lastPortfolioAudit.portfolioScore}
+                {tr(workspace.lastPortfolioAudit.portfolioScore)}
               </span>
             )}
           </button>
@@ -667,23 +669,23 @@ export function PortfolioWorkspace({
         <div className="space-y-4">
           <form onSubmit={handleAddNewFv} className="panel flex flex-wrap items-end gap-2.5 p-4">
             <label className="w-24">
-              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">Ticker</span>
-              <input value={newFv.ticker} onChange={(e) => setNewFv((d) => ({ ...d, ticker: e.target.value.toUpperCase() }))} placeholder="ORBT" className="focus-ring num h-8 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 text-xs font-bold" />
+              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">{tr("Ticker")}</span>
+              <input value={newFv.ticker} onChange={(e) => setNewFv((d) => ({ ...d, ticker: e.target.value.toUpperCase() }))} placeholder={tr("ORBT")} className="focus-ring num h-8 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 text-xs font-bold" />
             </label>
             <label className="w-28">
-              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">Fair Value</span>
-              <input type="number" step="0.5" value={newFv.fairValue} onChange={(e) => setNewFv((d) => ({ ...d, fairValue: e.target.value }))} placeholder="120" className="focus-ring num h-8 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 text-right text-xs font-bold" />
+              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">{tr("Fair Value")}</span>
+              <input type="number" step="0.5" value={newFv.fairValue} onChange={(e) => setNewFv((d) => ({ ...d, fairValue: e.target.value }))} placeholder={tr("120")} className="focus-ring num h-8 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 text-right text-xs font-bold" />
             </label>
             <label className="w-28">
-              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">Compra obj.</span>
-              <input type="number" step="0.5" value={newFv.targetBuy} onChange={(e) => setNewFv((d) => ({ ...d, targetBuy: e.target.value }))} placeholder="Auto MoS" className="focus-ring num h-8 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 text-right text-xs" />
+              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">{tr("Compra obj.")}</span>
+              <input type="number" step="0.5" value={newFv.targetBuy} onChange={(e) => setNewFv((d) => ({ ...d, targetBuy: e.target.value }))} placeholder={tr("Auto MoS")} className="focus-ring num h-8 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 text-right text-xs" />
             </label>
             <label className="min-w-[180px] flex-1">
-              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">Nota breve</span>
-              <input value={newFv.note} onChange={(e) => setNewFv((d) => ({ ...d, note: e.target.value }))} placeholder="Supuesto principal…" className="focus-ring h-8 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 text-xs" />
+              <span className="mb-1 block text-[10px] font-bold uppercase text-[var(--muted)]">{tr("Nota breve")}</span>
+              <input value={newFv.note} onChange={(e) => setNewFv((d) => ({ ...d, note: e.target.value }))} placeholder={tr("Supuesto principal…")} className="focus-ring h-8 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 text-xs" />
             </label>
             <button type="submit" className="focus-ring h-8 rounded-lg bg-[var(--brand)] px-3.5 text-xs font-bold text-white hover:opacity-90">
-              + Guardar FV
+              {tr("+ Guardar FV")}
             </button>
           </form>
 
@@ -692,14 +694,14 @@ export function PortfolioWorkspace({
               <table className="w-full min-w-[820px] text-xs">
                 <thead>
                   <tr className="bg-[var(--surface-muted)]/75 text-[var(--muted)]">
-                    <th className="px-4 py-3 text-left">Empresa</th>
-                    <th className="px-3 py-3 text-right">Precio</th>
-                    <th className="px-3 py-3 text-right">Tu Fair Value</th>
-                    <th className="px-3 py-3 text-right">Compra Obj.</th>
-                    <th className="px-3 py-3 text-right">MoS (%)</th>
-                    <th className="px-3 py-3 text-right">Upside FV</th>
-                    <th className="px-3 py-3 text-right">Rev. DCF</th>
-                    <th className="px-4 py-3 text-right">Nota</th>
+                    <th className="px-4 py-3 text-left">{tr("Empresa")}</th>
+                    <th className="px-3 py-3 text-right">{tr("Precio")}</th>
+                    <th className="px-3 py-3 text-right">{tr("Tu Fair Value")}</th>
+                    <th className="px-3 py-3 text-right">{tr("Compra Obj.")}</th>
+                    <th className="px-3 py-3 text-right">{tr("MoS (%)")}</th>
+                    <th className="px-3 py-3 text-right">{tr("Upside FV")}</th>
+                    <th className="px-3 py-3 text-right">{tr("Rev. DCF")}</th>
+                    <th className="px-4 py-3 text-right">{tr("Nota")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -721,7 +723,7 @@ export function PortfolioWorkspace({
                             <span className="num">{ticker}</span>
                             {inZone && (
                               <span className="rounded-full bg-emerald-500/18 px-1.5 py-0.5 text-[9px] font-bold text-[var(--positive)]">
-                                Comprar
+                                {tr("Comprar")}
                               </span>
                             )}
                           </Link>
@@ -731,16 +733,16 @@ export function PortfolioWorkspace({
                           {isEditing ? (
                             <div className="flex justify-end gap-1">
                               <input type="number" step="0.5" value={fvDraft.fairValue} onChange={(e) => setFvDraft((d) => ({ ...d, fairValue: e.target.value }))} className="num h-7 w-16 rounded border border-[var(--brand)] bg-[var(--surface)] px-1.5 text-right text-[11px]" />
-                              <button type="button" onClick={() => saveEditFv(ticker)} className="rounded bg-[var(--brand)] px-2 text-[10px] font-bold text-white">OK</button>
+                              <button type="button" onClick={() => saveEditFv(ticker)} className="rounded bg-[var(--brand)] px-2 text-[10px] font-bold text-white">{tr("OK")}</button>
                             </div>
                           ) : (
                             <button type="button" onClick={() => startEditFv(ticker)} className="num font-bold text-[var(--brand)] hover:underline">
-                              {fv !== null ? formatCurrency(fv, curr) : "+ Fijar"}
+                              {tr(fv !== null ? formatCurrency(fv, curr) : "+ Fijar")}
                             </button>
                           )}
                         </td>
                         <td className="num px-3 py-3 text-right text-[var(--muted)]">
-                          {entry ? formatCurrency(entry.targetBuyPrice, curr) : "—"}
+                          {tr(entry ? formatCurrency(entry.targetBuyPrice, curr) : "—")}
                         </td>
                         <td className={cn("num px-3 py-3 text-right font-bold", mos !== null && mos >= workspace.settings.defaultMarginOfSafety ? "positive" : mos !== null && mos < 0 ? "negative" : "")}>
                           {formatPercent(mos)}
@@ -769,41 +771,41 @@ export function PortfolioWorkspace({
         <div className="space-y-5">
           <section className="panel overflow-hidden">
             <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
-              <h2 className="text-sm font-bold">Historial de operaciones</h2>
-              <input value={filterTicker} onChange={(e) => setFilterTicker(e.target.value)} placeholder="Filtrar ticker…" className="focus-ring h-8 rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-3 text-xs" />
+              <h2 className="text-sm font-bold">{tr("Historial de operaciones")}</h2>
+              <input value={filterTicker} onChange={(e) => setFilterTicker(e.target.value)} placeholder={tr("Filtrar ticker…")} className="focus-ring h-8 rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-3 text-xs" />
             </div>
             <div className="overflow-x-auto scrollbar-thin">
               <table className="w-full min-w-[740px] text-xs">
                 <thead>
                   <tr className="bg-[var(--surface-muted)]/75 text-[var(--muted)]">
-                    <th className="px-4 py-2.5 text-left">Fecha</th>
-                    <th className="px-3 py-2.5 text-left">Ticker</th>
-                    <th className="px-3 py-2.5 text-left">Tipo</th>
-                    <th className="px-3 py-2.5 text-right">Acciones</th>
-                    <th className="px-3 py-2.5 text-right">Precio</th>
-                    <th className="px-3 py-2.5 text-right">P&amp;L real.</th>
-                    <th className="px-3 py-2.5 text-left">Nota</th>
+                    <th className="px-4 py-2.5 text-left">{tr("Fecha")}</th>
+                    <th className="px-3 py-2.5 text-left">{tr("Ticker")}</th>
+                    <th className="px-3 py-2.5 text-left">{tr("Tipo")}</th>
+                    <th className="px-3 py-2.5 text-right">{tr("Acciones")}</th>
+                    <th className="px-3 py-2.5 text-right">{tr("Precio")}</th>
+                    <th className="px-3 py-2.5 text-right">{tr("P&L real.")}</th>
+                    <th className="px-3 py-2.5 text-left">{tr("Nota")}</th>
                     <th className="px-4 py-2.5" />
                   </tr>
                 </thead>
                 <tbody>
                   {visibleTx.map((tx) => (
                     <tr key={tx.id} className="border-t border-[var(--line)] hover:bg-[var(--surface-muted)]/35">
-                      <td className="num px-4 py-2.5 text-[var(--muted)]">{tx.date}</td>
+                      <td className="num px-4 py-2.5 text-[var(--muted)]">{tr(tx.date)}</td>
                       <td className="num px-3 py-2.5 font-extrabold">{tx.ticker}</td>
                       <td className="px-3 py-2.5">
                         <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase", tx.type === "BUY" ? "bg-blue-500/15 text-[var(--brand)]" : tx.type === "SELL" ? "bg-rose-500/15 text-[var(--negative)]" : "bg-emerald-500/15 text-[var(--positive)]")}>
-                          {tx.type === "BUY" ? "Compra" : tx.type === "SELL" ? "Venta" : "Dividendo"}
+                          {tr(tx.type === "BUY" ? "Compra" : tx.type === "SELL" ? "Venta" : "Dividendo")}
                         </span>
                       </td>
-                      <td className="num px-3 py-2.5 text-right">{mask(tx.shares.toFixed(2))}</td>
+                      <td className="num px-3 py-2.5 text-right">{tr(mask(tx.shares.toFixed(2)))}</td>
                       <td className="num px-3 py-2.5 text-right font-semibold">{formatCurrency(tx.price, liveMeta[tx.ticker]?.currency ?? baseCurr)}</td>
                       <td className={cn("num px-3 py-2.5 text-right font-bold", tx.realizedPnl === null ? "text-[var(--muted)]" : tx.realizedPnl >= 0 ? "positive" : "negative")}>
-                        {tx.realizedPnl === null ? "—" : mask(formatCurrency(tx.realizedPnl, baseCurr))}
+                        {tr(tx.realizedPnl === null ? "—" : mask(formatCurrency(tx.realizedPnl, baseCurr)))}
                       </td>
                       <td className="max-w-xs truncate px-3 py-2.5 text-[var(--muted)]">{tx.note ?? "—"}</td>
                       <td className="px-4 py-2.5 text-right">
-                        <button type="button" aria-label="Eliminar movimiento" onClick={() => workspaceActions.deleteTransaction(tx.id)} className="text-[var(--muted)] hover:text-[var(--negative)]">
+                        <button type="button" aria-label={tr("Eliminar movimiento")} onClick={() => workspaceActions.deleteTransaction(tx.id)} className="text-[var(--muted)] hover:text-[var(--negative)]">
                           <Trash2 size={13} />
                         </button>
                       </td>
@@ -817,30 +819,30 @@ export function PortfolioWorkspace({
           {calc.closedPositions.length > 0 && (
             <section className="panel overflow-hidden">
               <div className="border-b border-[var(--line)] px-4 py-3">
-                <h2 className="text-sm font-bold">Posiciones cerradas</h2>
+                <h2 className="text-sm font-bold">{tr("Posiciones cerradas")}</h2>
               </div>
               <div className="overflow-x-auto scrollbar-thin">
                 <table className="w-full min-w-[580px] text-xs">
                   <thead>
                     <tr className="bg-[var(--surface-muted)]/75 text-[var(--muted)]">
-                      <th className="px-4 py-2.5 text-left">Ticker</th>
-                      <th className="px-3 py-2.5 text-right">Salida</th>
-                      <th className="px-3 py-2.5 text-right">Invertido</th>
-                      <th className="px-3 py-2.5 text-right">P&amp;L realizado</th>
-                      <th className="px-3 py-2.5 text-right">Retorno</th>
-                      <th className="px-4 py-2.5 text-right">Aprendizaje</th>
+                      <th className="px-4 py-2.5 text-left">{tr("Ticker")}</th>
+                      <th className="px-3 py-2.5 text-right">{tr("Salida")}</th>
+                      <th className="px-3 py-2.5 text-right">{tr("Invertido")}</th>
+                      <th className="px-3 py-2.5 text-right">{tr("P&L realizado")}</th>
+                      <th className="px-3 py-2.5 text-right">{tr("Retorno")}</th>
+                      <th className="px-4 py-2.5 text-right">{tr("Aprendizaje")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {calc.closedPositions.map((cp) => (
                       <tr key={cp.ticker} className="border-t border-[var(--line)]">
                         <td className="num px-4 py-2.5 font-extrabold">{cp.ticker}</td>
-                        <td className="num px-3 py-2.5 text-right text-[var(--muted)]">{cp.lastExitDate}</td>
-                        <td className="num px-3 py-2.5 text-right">{mask(formatCurrency(cp.totalInvested, baseCurr, 0))}</td>
-                        <td className={cn("num px-3 py-2.5 text-right font-bold", cp.realizedPnl >= 0 ? "positive" : "negative")}>{mask(formatCurrency(cp.realizedPnl, baseCurr, 0))}</td>
+                        <td className="num px-3 py-2.5 text-right text-[var(--muted)]">{tr(cp.lastExitDate)}</td>
+                        <td className="num px-3 py-2.5 text-right">{tr(mask(formatCurrency(cp.totalInvested, baseCurr, 0)))}</td>
+                        <td className={cn("num px-3 py-2.5 text-right font-bold", cp.realizedPnl >= 0 ? "positive" : "negative")}>{tr(mask(formatCurrency(cp.realizedPnl, baseCurr, 0)))}</td>
                         <td className={cn("num px-3 py-2.5 text-right font-extrabold", (cp.returnPct ?? 0) >= 0 ? "positive" : "negative")}>{formatSignedPercent(cp.returnPct)}</td>
                         <td className="px-4 py-2.5 text-right">
-                          <Link href={`/theses?ticker=${cp.ticker}`} className="font-bold text-[var(--brand)] hover:underline">Ver tesis</Link>
+                          <Link href={`/theses?ticker=${cp.ticker}`} className="font-bold text-[var(--brand)] hover:underline">{tr("Ver tesis")}</Link>
                         </td>
                       </tr>
                     ))}
@@ -870,20 +872,20 @@ export function PortfolioWorkspace({
                     {verdict ? (
                       <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold", verdict.className)}>
                         <Sparkles size={10} />
-                        {verdict.label}
+                        {tr(verdict.label)}
                       </span>
                     ) : (
                       <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-bold text-[var(--muted)]">
-                        {thesis.versions.length} ver.
+                        {thesis.versions.length} {tr("ver.")}
                       </span>
                     )}
                   </div>
                   <p className="mt-2 line-clamp-3 text-xs leading-5 text-[var(--muted)]">
-                    {thesis.summary || "Sin resumen todavía."}
+                    {thesis.summary || tr("Sin resumen todavía.")}
                   </p>
                 </div>
                 <div className="mt-4 flex items-center justify-between border-t border-[var(--line)] pt-3 text-[11px] font-bold text-[var(--brand)]">
-                  <span>Editar / Auditar con IA</span>
+                  <span>{tr("Editar / Auditar con IA")}</span>
                   <ArrowRight size={13} />
                 </div>
               </Link>
@@ -895,7 +897,7 @@ export function PortfolioWorkspace({
             className="flex min-h-[150px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--line-strong)] p-5 text-center text-xs font-bold text-[var(--muted)] transition-colors hover:border-[var(--brand)] hover:text-[var(--brand)]"
           >
             <Plus size={20} className="mb-1.5" />
-            Abrir centro de Tesis
+            {tr("Abrir centro de Tesis")}
           </Link>
         </div>
       )}

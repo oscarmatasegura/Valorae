@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -23,6 +24,7 @@ import { cn } from "@/lib/utils";
 type Mode = "real" | "demo";
 
 export function DashboardView({ demoRows }: { demoRows: WatchlistRow[] }) {
+  const tr = useTranslate();
   const [mode, setMode] = useState<Mode>("real");
   const [realRows, setRealRows] = useState<WatchlistRow[] | null>(null);
   const [loadingReal, setLoadingReal] = useState(false);
@@ -79,12 +81,12 @@ export function DashboardView({ demoRows }: { demoRows: WatchlistRow[] }) {
     <div className="page">
       <div className="mb-7 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <p className="eyebrow">Centro de análisis · Quality &amp; GARP</p>
+          <p className="eyebrow">{tr("Centro de análisis · Quality & GARP")}</p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
-            Panel de control Valorae
+            {tr("Panel de control Valorae")}
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-[var(--muted)]">
-            Prioriza negocios de calidad, compara su crecimiento frente al precio actual y gestiona tus posiciones y tesis en un solo lugar.
+            {tr("Prioriza negocios de calidad, compara su crecimiento frente al precio actual y gestiona tus posiciones y tesis en un solo lugar.")}
           </p>
         </div>
 
@@ -99,7 +101,7 @@ export function DashboardView({ demoRows }: { demoRows: WatchlistRow[] }) {
               )}
             >
               {loadingReal && !realRows && <LoaderCircle size={12} className="animate-spin" />}
-              Cotizadas reales ({realRows?.length ?? 9})
+              {tr("Cotizadas reales (")}{tr(realRows?.length ?? 9)})
             </button>
             <button
               type="button"
@@ -109,20 +111,54 @@ export function DashboardView({ demoRows }: { demoRows: WatchlistRow[] }) {
                 mode === "demo" ? "bg-[var(--foreground)] text-[var(--surface)]" : "text-[var(--muted)] hover:text-[var(--foreground)]",
               )}
             >
-              Demo ({demoRows.length})
+              {tr("Demo (")}{demoRows.length})
             </button>
           </div>
 
           <Link
-            href="/portfolio"
-            className="focus-ring inline-flex h-9 items-center gap-2 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 text-xs font-bold transition-colors hover:border-[var(--positive)] hover:text-[var(--positive)]"
+            href="/theses"
+            className="focus-ring inline-flex h-9 items-center gap-2 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 text-xs font-bold transition-colors hover:border-[var(--brand)] hover:text-[var(--brand)]"
           >
-            <Briefcase size={14} className="text-[var(--positive)]" />
-            Mi Cartera
+            <BookOpen size={14} className="text-[var(--brand)]" />
+            {tr("Diario de Tesis")}
             <ArrowRight size={13} />
           </Link>
         </div>
       </div>
+
+      {/* Visible AI Research Entry */}
+      <section className="panel mb-6 flex flex-col gap-3 border-[var(--brand)]/30 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#3b82f6] to-[#06b6d4] text-white">
+            <Sparkles size={16} />
+          </span>
+          <div>
+            <strong className="block text-xs font-extrabold">{tr("¿Qué empresa quieres investigar?")}</strong>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {[
+                "Compara Google, Meta y NVIDIA",
+                "Reverse DCF de TSM al 10%",
+                "Riesgos en el 10-K de ORCL",
+              ].map((q) => (
+                <Link
+                  key={q}
+                  href={`/research?q=${encodeURIComponent(tr(q))}`}
+                  className="rounded-full border border-[var(--line)] bg-[var(--surface-muted)]/60 px-2 py-0.5 text-[10px] font-semibold text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--foreground)]"
+                >
+                  {tr(q)}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+        <Link
+          href="/research"
+          className="focus-ring inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[var(--brand)] px-4 text-xs font-bold text-white hover:opacity-90"
+        >
+          {tr("Abrir Investigación IA")}
+          <ArrowRight size={13} />
+        </Link>
+      </section>
 
       <div className="mb-6 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <MetricCard
@@ -142,15 +178,14 @@ export function DashboardView({ demoRows }: { demoRows: WatchlistRow[] }) {
         <MetricCard
           label="FCF Yield promedio"
           value={formatPercent(stats.avgFcfYield)}
-          change={stats.avgGrowth}
-          footer="CAGR ingresos estimado medio"
+          footer="Sobre capitalización actual"
           icon={<CircleDollarSign size={14} />}
           tone="brand"
         />
         <MetricCard
-          label="Posible margen atractivo"
+          label="Atractivo GARP"
           value={`${stats.attractiveCount} / ${rows.length}`}
-          footer="CAGR esp. > FCF implícito +2 pp"
+          footer="Crec. esp. > Rev. DCF +2 pp"
           icon={<Sparkles size={14} />}
           tone="positive"
         />
@@ -163,8 +198,8 @@ export function DashboardView({ demoRows }: { demoRows: WatchlistRow[] }) {
           <section className="panel p-4">
             <div className="mb-3.5 flex items-center justify-between">
               <div>
-                <p className="eyebrow">Acciones rápidas</p>
-                <h2 className="mt-0.5 text-sm font-bold">Modelización</h2>
+                <p className="eyebrow">{tr("Acciones rápidas")}</p>
+                <h2 className="mt-0.5 text-sm font-bold">{tr("Modelización")}</h2>
               </div>
               <Calculator size={16} className="text-[var(--brand)]" />
             </div>
@@ -177,9 +212,9 @@ export function DashboardView({ demoRows }: { demoRows: WatchlistRow[] }) {
                   <Sparkles size={15} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <strong className="block text-xs">Retorno EPS año a año</strong>
+                  <strong className="block text-xs">{tr("Retorno EPS año a año")}</strong>
                   <span className="block truncate text-[10px] text-[var(--muted)]">
-                    Ejemplo: {flagshipTicker}
+                    {tr("Ejemplo:")} {tr(flagshipTicker)}
                   </span>
                 </span>
                 <ArrowRight size={14} className="text-[var(--muted)]" />
@@ -193,9 +228,9 @@ export function DashboardView({ demoRows }: { demoRows: WatchlistRow[] }) {
                   <CircleDollarSign size={15} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <strong className="block text-xs">Retorno FCF y recompras</strong>
+                  <strong className="block text-xs">{tr("Retorno FCF y recompras")}</strong>
                   <span className="block truncate text-[10px] text-[var(--muted)]">
-                    Ejemplo: {secondaryTicker}
+                    {tr("Ejemplo:")} {tr(secondaryTicker)}
                   </span>
                 </span>
                 <ArrowRight size={14} className="text-[var(--muted)]" />
@@ -209,9 +244,9 @@ export function DashboardView({ demoRows }: { demoRows: WatchlistRow[] }) {
                   <TrendingUp size={15} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <strong className="block text-xs">DCF y Reverse DCF</strong>
+                  <strong className="block text-xs">{tr("DCF y Reverse DCF")}</strong>
                   <span className="block truncate text-[10px] text-[var(--muted)]">
-                    ¿Qué descuenta el precio?
+                    {tr("¿Qué descuenta el precio?")}
                   </span>
                 </span>
                 <ArrowRight size={14} className="text-[var(--muted)]" />
@@ -225,9 +260,9 @@ export function DashboardView({ demoRows }: { demoRows: WatchlistRow[] }) {
                   <TrendingUp size={15} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <strong className="block text-xs">Estimaciones S&amp;P 500</strong>
+                  <strong className="block text-xs">{tr("Estimaciones S&P 500")}</strong>
                   <span className="block truncate text-[10px] text-[var(--muted)]">
-                    503 empresas · Forward P/E
+                    {tr("503 empresas · Forward P/E")}
                   </span>
                 </span>
                 <ArrowRight size={14} className="text-[var(--muted)]" />
@@ -241,9 +276,9 @@ export function DashboardView({ demoRows }: { demoRows: WatchlistRow[] }) {
                   <GitCompareArrows size={15} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <strong className="block text-xs">Comparador multi-empresa</strong>
+                  <strong className="block text-xs">{tr("Comparador multi-empresa")}</strong>
                   <span className="block truncate text-[10px] text-[var(--muted)]">
-                    {compareParam.replaceAll(",", " vs ")}
+                    {tr(compareParam.replaceAll(",", " vs "))}
                   </span>
                 </span>
                 <ArrowRight size={14} className="text-[var(--muted)]" />
@@ -254,21 +289,21 @@ export function DashboardView({ demoRows }: { demoRows: WatchlistRow[] }) {
           <section className="panel border-[var(--brand)]/25 p-4">
             <div className="mb-3 flex items-center gap-2 text-[var(--brand)]">
               <Briefcase size={15} />
-              <strong className="text-xs">Mi Perfil de Inversor</strong>
+              <strong className="text-xs">{tr("Mi Perfil de Inversor")}</strong>
             </div>
             <div className="space-y-2">
               <Link
                 href="/portfolio"
                 className="flex items-center justify-between rounded-lg bg-[var(--surface-muted)]/70 px-3 py-2 text-xs font-bold transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
               >
-                <span className="flex items-center gap-2"><Briefcase size={13} />Mi Cartera y Auditor IA</span>
+                <span className="flex items-center gap-2"><Briefcase size={13} />{tr("Mi Cartera y Auditor IA")}</span>
                 <ArrowRight size={13} />
               </Link>
               <Link
                 href="/theses"
                 className="flex items-center justify-between rounded-lg bg-[var(--surface-muted)]/70 px-3 py-2 text-xs font-bold transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
               >
-                <span className="flex items-center gap-2"><BookOpen size={13} />Diario de Tesis</span>
+                <span className="flex items-center gap-2"><BookOpen size={13} />{tr("Diario de Tesis")}</span>
                 <ArrowRight size={13} />
               </Link>
             </div>

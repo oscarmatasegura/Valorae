@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useState } from "react";
 import { Download, Info } from "lucide-react";
 import type { FinancialPeriod } from "@/types/financial";
@@ -100,6 +101,7 @@ export function FinancialTable({
   currency: string;
   ticker?: string;
 }) {
+  const tr = useTranslate();
   const [tab, setTab] = useState<TableTab>("summary");
   const activeRows = rowSets[tab];
 
@@ -125,9 +127,9 @@ export function FinancialTable({
     <section className="panel overflow-hidden">
       <div className="flex flex-col gap-3 border-b border-[var(--line)] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="eyebrow">Estados financieros · Estilo Fiscal.ai</p>
+          <p className="eyebrow">{tr("Estados financieros · Estilo Fiscal.ai")}</p>
           <h3 className="mt-0.5 text-sm font-bold">
-            Importes en millones · {currency}
+            {tr("Importes en millones ·")} {tr(currency)}
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -144,7 +146,7 @@ export function FinancialTable({
                     : "text-[var(--muted)] hover:text-[var(--foreground)]",
                 )}
               >
-                {item.label}
+                {tr(item.label)}
               </button>
             ))}
           </div>
@@ -154,7 +156,7 @@ export function FinancialTable({
             className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface-raised)] px-2.5 text-[11px] font-bold hover:border-[var(--brand)]"
           >
             <Download size={13} />
-            CSV
+            {tr("CSV")}
           </button>
         </div>
       </div>
@@ -164,10 +166,10 @@ export function FinancialTable({
           <thead>
             <tr className="bg-[var(--surface-muted)]/80">
               <th className="sticky left-0 z-10 min-w-52 bg-[var(--surface-muted)] px-4 py-2.5 text-left font-bold text-[var(--muted)]">
-                Métrica
+                {tr("Métrica")}
               </th>
               <th className="w-24 border-l border-[var(--line)] px-2 py-2.5 text-center text-[10px] font-bold uppercase text-[var(--muted)]">
-                Tendencia
+                {tr("Tendencia")}
               </th>
               {periods.map((period) => (
                 <th
@@ -178,9 +180,9 @@ export function FinancialTable({
                     period.kind === "ttm" && "bg-amber-500/10 text-[var(--warning)]",
                   )}
                 >
-                  <span className="num block font-bold">{period.label.replace("FY ", "")}</span>
+                  <span className="num block font-bold">{tr(period.label.replace("FY ", ""))}</span>
                   <span className="text-[9px] font-semibold uppercase tracking-wider opacity-80">
-                    {period.kind === "estimate" ? "Est." : period.kind === "ttm" ? "TTM" : "Real"}
+                    {tr(period.kind === "estimate" ? "Est." : period.kind === "ttm" ? "TTM" : "Real")}
                   </span>
                 </th>
               ))}
@@ -201,8 +203,8 @@ export function FinancialTable({
                     )}
                   >
                     <span className="flex items-center justify-between gap-2">
-                      <span>{row.label}</span>
-                      <span title={row.formula} className="cursor-help text-[var(--muted)] hover:text-[var(--brand)]">
+                      <span>{tr(row.label)}</span>
+                      <span title={tr(row.formula)} className="cursor-help text-[var(--muted)] hover:text-[var(--brand)]">
                         <Info size={12} />
                       </span>
                     </span>
@@ -217,7 +219,7 @@ export function FinancialTable({
                     return (
                       <td
                         key={period.id}
-                        title={`${period.source} · ${row.formula}`}
+                        title={tr(`${period.source} · ${row.formula}`)}
                         className={cn(
                           "num border-l border-[var(--line)] px-3 py-2.5 text-right",
                           row.emphasis && "font-bold",

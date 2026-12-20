@@ -1,11 +1,13 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LoaderCircle, Search, X } from "lucide-react";
 import type { CompanySearchResult } from "@/types/financial";
 
 export function CompanySearch() {
+  const tr = useTranslate();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<CompanySearchResult[]>([]);
   const [open, setOpen] = useState(false);
@@ -63,8 +65,8 @@ export function CompanySearch() {
         }}
         onFocus={() => query.trim() && setOpen(true)}
         onBlur={() => window.setTimeout(() => setOpen(false), 180)}
-        aria-label="Buscar empresas"
-        placeholder="Buscar por ticker o nombre (GOOGL, NVDA, TSM…)"
+        aria-label={tr("Buscar empresas")}
+        placeholder={tr("Buscar por ticker o nombre (GOOGL, NVDA, TSM…)")}
         className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] pl-9 pr-9 text-sm transition-colors placeholder:text-[var(--muted)] hover:border-[var(--line-strong)]"
       />
       {loading ? (
@@ -72,7 +74,7 @@ export function CompanySearch() {
       ) : query ? (
         <button
           type="button"
-          aria-label="Limpiar búsqueda"
+          aria-label={tr("Limpiar búsqueda")}
           onClick={() => {
             setQuery("");
             setOpen(false);
@@ -87,7 +89,7 @@ export function CompanySearch() {
       {open && (results.length > 0 || error) && (
         <div className="absolute left-0 right-0 top-11 z-40 max-h-80 overflow-y-auto rounded-xl border border-[var(--line-strong)] bg-[var(--surface-raised)] shadow-2xl scrollbar-thin">
           {error ? (
-            <p className="px-4 py-3 text-xs text-[var(--negative)]">{error}</p>
+            <p className="px-4 py-3 text-xs text-[var(--negative)]">{tr(error)}</p>
           ) : (
             results.map((company) => (
               <Link
@@ -100,12 +102,12 @@ export function CompanySearch() {
                 className="flex items-center gap-3 border-b border-[var(--line)] px-3.5 py-2.5 transition-colors last:border-0 hover:bg-[var(--surface-muted)]"
               >
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--brand-soft)] text-[10px] font-extrabold text-[var(--brand)]">
-                  {company.ticker.slice(0, 3)}
+                  {tr(company.ticker.slice(0, 3))}
                 </span>
                 <span className="min-w-0 flex-1">
                   <strong className="block truncate text-sm">{company.name}</strong>
                   <span className="block truncate text-[11px] text-[var(--muted)]">
-                    {company.exchange} · {company.sector}
+                    {company.exchange} · {tr(company.sector)}
                   </span>
                 </span>
                 <span className="flex items-center gap-2">
@@ -114,7 +116,7 @@ export function CompanySearch() {
                       ? "rounded bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-[var(--warning)]"
                       : "rounded bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-[var(--positive)]"}
                   >
-                    {company.demo ? "Demo" : "Live"}
+                    {tr(company.demo ? "Demo" : "Live")}
                   </span>
                   <span className="num text-xs font-bold">{company.ticker}</span>
                 </span>

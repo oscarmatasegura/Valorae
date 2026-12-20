@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import Link from "next/link";
 import { CalendarClock, Calculator, Info, Target, TrendingUp } from "lucide-react";
 import type { AnalystConsensus } from "@/types/financial";
@@ -30,13 +31,14 @@ export function EstimatesPanel({
   currency: string;
   consensus?: AnalystConsensus | null;
 }) {
+  const tr = useTranslate();
   if (!consensus || consensus.periods.length === 0) {
     return (
       <section className="panel p-6">
-        <p className="eyebrow">Consenso de mercado</p>
-        <h2 className="mt-1 text-lg font-bold">Estimaciones no disponibles</h2>
+        <p className="eyebrow">{tr("Consenso de mercado")}</p>
+        <h2 className="mt-1 text-lg font-bold">{tr("Estimaciones no disponibles")}</h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-          Este ticker no cuenta actualmente con estimaciones de consenso en Yahoo Finance (habitual en datos demo o emisores con baja cobertura). Puedes modelizar tus propios escenarios en la calculadora de Retorno EPS o DCF.
+          {tr("Este ticker no cuenta actualmente con estimaciones de consenso en Yahoo Finance (habitual en datos demo o emisores con baja cobertura). Puedes modelizar tus propios escenarios en la calculadora de Retorno EPS o DCF.")}
         </p>
         <div className="mt-4">
           <Link
@@ -44,7 +46,7 @@ export function EstimatesPanel({
             className="focus-ring inline-flex h-9 items-center gap-2 rounded-lg bg-[var(--brand)] px-4 text-xs font-bold text-white hover:opacity-90"
           >
             <Calculator size={14} />
-            Abrir Retorno EPS manual
+            {tr("Abrir Retorno EPS manual")}
           </Link>
         </div>
       </section>
@@ -78,43 +80,43 @@ export function EstimatesPanel({
       {/* Top Forward Valuation Strip */}
       <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
         <div className="panel p-4">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Forward P/E · FY1</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("Forward P/E · FY1")}</p>
           <strong className="num mt-1 block text-2xl font-extrabold text-[var(--brand)]">
             {formatMultiple(consensus.forwardPeFy1)}
           </strong>
-          <p className="mt-1 text-[11px] text-[var(--muted)]">Precio actual / EPS est. FY1</p>
+          <p className="mt-1 text-[11px] text-[var(--muted)]">{tr("Precio actual / EPS est. FY1")}</p>
         </div>
         <div className="panel p-4">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Forward P/E · FY2</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("Forward P/E · FY2")}</p>
           <strong className="num mt-1 block text-2xl font-extrabold text-[var(--accent)]">
             {formatMultiple(consensus.forwardPeFy2)}
           </strong>
-          <p className="mt-1 text-[11px] text-[var(--muted)]">Precio actual / EPS est. FY2</p>
+          <p className="mt-1 text-[11px] text-[var(--muted)]">{tr("Precio actual / EPS est. FY2")}</p>
         </div>
         <div className="panel p-4">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">P/E NTM (interpolado)</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("P/E NTM (interpolado)")}</p>
           <strong className="num mt-1 block text-2xl font-extrabold">
             {formatMultiple(consensus.ntmPe)}
           </strong>
           <p className="num mt-1 text-[11px] text-[var(--muted)]">
-            EPS NTM: {formatCurrency(consensus.ntmEps, currency)}
+            {tr("EPS NTM:")} {formatCurrency(consensus.ntmEps, currency)}
           </p>
         </div>
         <div className="panel p-4">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Próximos resultados</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("Próximos resultados")}</p>
             <CalendarClock size={14} className="text-[var(--warning)]" />
           </div>
           <strong className="num mt-1 block text-xl font-extrabold">
-            {consensus.nextEarningsDate ?? "—"}
+            {tr(consensus.nextEarningsDate ?? "—")}
           </strong>
           <div className="mt-1 flex items-center gap-2 text-[11px] text-[var(--muted)]">
             {rec && (
               <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold", rec.className)}>
-                {rec.label}
+                {tr(rec.label)}
               </span>
             )}
-            {consensus.numberOfAnalysts !== null && <span>{consensus.numberOfAnalysts} analistas</span>}
+            {consensus.numberOfAnalysts !== null && <span>{tr(consensus.numberOfAnalysts)} {tr("analistas")}</span>}
           </div>
         </div>
       </div>
@@ -125,11 +127,11 @@ export function EstimatesPanel({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Target size={16} className="text-[var(--brand)]" />
-              <h3 className="text-sm font-extrabold">Precio objetivo del consenso</h3>
+              <h3 className="text-sm font-extrabold">{tr("Precio objetivo del consenso")}</h3>
             </div>
             <div className="flex items-center gap-3">
               <span className="num text-sm font-extrabold">
-                Media: {formatCurrency(consensus.targetMeanPrice, currency)}
+                {tr("Media:")} {formatCurrency(consensus.targetMeanPrice, currency)}
               </span>
               <span
                 className={cn(
@@ -152,20 +154,20 @@ export function EstimatesPanel({
                   style={{ width: "100%" }}
                 />
                 <span
-                  title={`Media consenso: ${formatCurrency(consensus.targetMeanPrice, currency)}`}
+                  title={tr(`Media consenso: ${formatCurrency(consensus.targetMeanPrice, currency)}`)}
                   style={{ left: `${meanPosPct}%` }}
                   className="absolute top-1/2 h-4 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--positive)]"
                 />
                 <span
-                  title={`Precio actual: ${formatCurrency(price, currency)}`}
+                  title={tr(`Precio actual: ${formatCurrency(price, currency)}`)}
                   style={{ left: `${pricePosPct}%` }}
                   className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[var(--brand)] shadow"
                 />
               </div>
               <div className="num mt-2 flex justify-between text-[11px] font-semibold text-[var(--muted)]">
-                <span>Mín: {formatCurrency(consensus.targetLowPrice, currency)}</span>
-                <span className="text-[var(--foreground)]">Actual: {formatCurrency(price, currency)}</span>
-                <span>Máx: {formatCurrency(consensus.targetHighPrice, currency)}</span>
+                <span>{tr("Mín:")} {formatCurrency(consensus.targetLowPrice, currency)}</span>
+                <span className="text-[var(--foreground)]">{tr("Actual:")} {formatCurrency(price, currency)}</span>
+                <span>{tr("Máx:")} {formatCurrency(consensus.targetHighPrice, currency)}</span>
               </div>
             </div>
           )}
@@ -177,9 +179,9 @@ export function EstimatesPanel({
         <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] px-4 py-3 text-xs leading-5 text-[var(--warning)]">
           <Info size={15} className="mt-0.5 shrink-0" />
           <span>
-            <strong>Posibles extraordinarios en FY1:</strong> el consenso espera un EPS de{" "}
-            <strong className="num">{formatCurrency(fy2Period?.epsAvg ?? null, currency)}</strong> en FY2, inferior al de FY1 (
-            <strong className="num">{formatCurrency(fy1Period?.epsAvg ?? null, currency)}</strong>). Revisa si el año actual incluye partidas no recurrentes antes de valorar por Forward P/E FY1.
+            <strong>{tr("Posibles extraordinarios en FY1:")}</strong> {tr("el consenso espera un EPS de")}{tr(" ")}
+            <strong className="num">{formatCurrency(fy2Period?.epsAvg ?? null, currency)}</strong> {tr("en FY2, inferior al de FY1 (")}
+            <strong className="num">{formatCurrency(fy1Period?.epsAvg ?? null, currency)}</strong>{tr("). Revisa si el año actual incluye partidas no recurrentes antes de valorar por Forward P/E FY1.")}
           </span>
         </div>
       )}
@@ -189,13 +191,13 @@ export function EstimatesPanel({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] px-5 py-4">
           <div className="flex items-center gap-2">
             <TrendingUp size={16} className="text-[var(--positive)]" />
-            <h3 className="text-sm font-extrabold">Estimaciones de Ingresos, EPS y Revisiones</h3>
+            <h3 className="text-sm font-extrabold">{tr("Estimaciones de Ingresos, EPS y Revisiones")}</h3>
           </div>
           <Link
             href="/estimates"
             className="text-[11px] font-bold text-[var(--brand)] hover:underline"
           >
-            Ver comparador S&amp;P 500 →
+            {tr("Ver comparador S&P 500 →")}
           </Link>
         </div>
 
@@ -203,23 +205,23 @@ export function EstimatesPanel({
           <table className="w-full min-w-[780px] text-xs">
             <thead>
               <tr className="bg-[var(--surface-muted)]/75 text-[var(--muted)]">
-                <th className="px-4 py-3 text-left">Periodo</th>
-                <th className="px-3 py-3 text-right">Ingresos est.</th>
-                <th className="px-3 py-3 text-right">Crec. Ing.</th>
-                <th className="px-3 py-3 text-right">EPS est.</th>
-                <th className="px-3 py-3 text-right">Rango EPS</th>
-                <th className="px-3 py-3 text-right">Crec. EPS</th>
-                <th className="px-3 py-3 text-right">Rev. 30d</th>
-                <th className="px-3 py-3 text-right">Rev. 90d</th>
-                <th className="px-4 py-3 text-right">Analistas</th>
+                <th className="px-4 py-3 text-left">{tr("Periodo")}</th>
+                <th className="px-3 py-3 text-right">{tr("Ingresos est.")}</th>
+                <th className="px-3 py-3 text-right">{tr("Crec. Ing.")}</th>
+                <th className="px-3 py-3 text-right">{tr("EPS est.")}</th>
+                <th className="px-3 py-3 text-right">{tr("Rango EPS")}</th>
+                <th className="px-3 py-3 text-right">{tr("Crec. EPS")}</th>
+                <th className="px-3 py-3 text-right">{tr("Rev. 30d")}</th>
+                <th className="px-3 py-3 text-right">{tr("Rev. 90d")}</th>
+                <th className="px-4 py-3 text-right">{tr("Analistas")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--line)]">
               {consensus.periods.map((p) => (
                 <tr key={p.period} className="hover:bg-[var(--surface-muted)]/40">
                   <td className="px-4 py-3">
-                    <strong className="block font-bold">{p.label}</strong>
-                    {p.endDate && <span className="num text-[10px] text-[var(--muted)]">{p.endDate}</span>}
+                    <strong className="block font-bold">{tr(p.label)}</strong>
+                    {p.endDate && <span className="num text-[10px] text-[var(--muted)]">{tr(p.endDate)}</span>}
                   </td>
                   <td className="num px-3 py-3 text-right font-semibold">
                     {formatMillions(p.revenueAvgM, currency)}
@@ -231,9 +233,9 @@ export function EstimatesPanel({
                     {formatCurrency(p.epsAvg, currency)}
                   </td>
                   <td className="num px-3 py-3 text-right text-[var(--muted)]">
-                    {p.epsLow !== null && p.epsHigh !== null
+                    {tr(p.epsLow !== null && p.epsHigh !== null
                       ? `${formatCurrency(p.epsLow, currency)} – ${formatCurrency(p.epsHigh, currency)}`
-                      : "—"}
+                      : "—")}
                   </td>
                   <td className={cn("num px-3 py-3 text-right font-bold", (p.epsGrowth ?? 0) >= 0 ? "positive" : "negative")}>
                     {formatSignedPercent(p.epsGrowth)}
@@ -263,7 +265,7 @@ export function EstimatesPanel({
                     </span>
                   </td>
                   <td className="num px-4 py-3 text-right text-[var(--muted)]">
-                    {p.epsAnalysts ?? "—"}
+                    {tr(p.epsAnalysts ?? "—")}
                   </td>
                 </tr>
               ))}
@@ -273,7 +275,7 @@ export function EstimatesPanel({
 
         <p className="flex items-center gap-1.5 border-t border-[var(--line)] bg-[var(--surface-muted)]/35 px-5 py-2.5 text-[10.5px] text-[var(--muted)]">
           <Info size={12} className="shrink-0" />
-          Fuente: {consensus.source} · Actualizado: {consensus.updatedAt} · Divisa de cotización: {currency} (ingresos ADR convertidos con tipo de cambio en vivo).
+          {tr("Fuente:")} {tr(consensus.source)} {tr("· Actualizado:")} {tr(consensus.updatedAt)} {tr("· Divisa de cotización:")} {tr(currency)} {tr("(ingresos ADR convertidos con tipo de cambio en vivo).")}
         </p>
       </section>
     </div>

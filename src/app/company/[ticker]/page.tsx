@@ -1,6 +1,8 @@
+import { getLanguage } from "@/lib/i18n/server";
+import { translator } from "@/lib/i18n/translate";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Calculator, CalendarClock, GitCompareArrows, TrendingUp } from "lucide-react";
+import { Calculator, CalendarClock, GitCompareArrows, Sparkles, TrendingUp } from "lucide-react";
 import { CompanyService } from "@/server/services/company-service";
 import { analyzeCompany } from "@/lib/financial/insights";
 import { CompanyExplorer } from "@/components/financials/company-explorer";
@@ -43,6 +45,7 @@ export default async function CompanyPage({
 }: {
   params: Promise<{ ticker: string }>;
 }) {
+  const tr = translator(await getLanguage());
   const { ticker } = await params;
   const company = await CompanyService.get(ticker);
   if (!company) notFound();
@@ -68,25 +71,25 @@ export default async function CompanyPage({
               style={{ background: profile.accent }}
               className="grid size-14 shrink-0 place-items-center rounded-2xl text-lg font-extrabold text-white shadow-lg"
             >
-              {profile.ticker.slice(0, 2)}
+              {tr(profile.ticker.slice(0, 2))}
             </span>
             <div className="min-w-0">
               <div className="mb-1.5 flex flex-wrap items-center gap-2">
                 <h1 className="text-2xl font-extrabold tracking-tight">{profile.name}</h1>
-                <Badge className="num bg-[var(--brand-soft)] text-[var(--brand)]">{profile.ticker}</Badge>
+                <Badge className="num bg-[var(--brand-soft)] text-[var(--brand)]">{tr(profile.ticker)}</Badge>
                 <Badge
                   className={profile.demo
                     ? "bg-amber-500/12 text-[var(--warning)]"
                     : "bg-emerald-500/12 text-[var(--positive)]"}
                 >
-                  {profile.demo ? "Demo" : "En vivo"}
+                  {tr(profile.demo ? "Demo" : "En vivo")}
                 </Badge>
                 <span className={cn("rounded-full px-2.5 py-0.5 text-[10px] font-bold", archetypeStyles[analysis.archetype.tone])}>
-                  {analysis.archetype.label}
+                  {tr(analysis.archetype.label)}
                 </span>
               </div>
               <p className="text-xs font-medium text-[var(--muted)]">
-                {profile.exchange} · {profile.sector} · {profile.industry}
+                {tr(profile.exchange)} · {tr(profile.sector)} · {tr(profile.industry)}
               </p>
 
               {/* Quick actions */}
@@ -96,21 +99,28 @@ export default async function CompanyPage({
                   className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--brand)] px-3 text-[11px] font-bold text-white transition-opacity hover:opacity-90"
                 >
                   <Calculator size={13} />
-                  Modelar retorno
+                  {tr("Modelar retorno")}
                 </Link>
                 <Link
                   href={`/calculators/dcf?ticker=${profile.ticker}`}
                   className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface-raised)] px-3 text-[11px] font-bold transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
                 >
                   <TrendingUp size={13} />
-                  DCF / Reverse DCF
+                  {tr("DCF / Reverse DCF")}
                 </Link>
                 <Link
                   href={compareHrefFor(profile.ticker, profile.demo)}
                   className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface-raised)] px-3 text-[11px] font-bold transition-colors hover:border-[var(--brand)]"
                 >
                   <GitCompareArrows size={13} />
-                  Comparar
+                  {tr("Comparar")}
+                </Link>
+                <Link
+                  href={`/research?ticker=${profile.ticker}`}
+                  className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--brand)]/40 bg-[var(--brand-soft)] px-3 text-[11px] font-bold text-[var(--brand)] transition-colors hover:bg-[var(--brand)] hover:text-white"
+                >
+                  <Sparkles size={13} />
+                  {tr("Investigación IA")}
                 </Link>
               </div>
             </div>
@@ -118,10 +128,10 @@ export default async function CompanyPage({
 
           <div className="flex flex-wrap items-center gap-5 border-t border-[var(--line)] pt-4 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0">
             <div>
-              <p className="eyebrow">Último precio</p>
+              <p className="eyebrow">{tr("Último precio")}</p>
               <div className="mt-1 flex items-baseline gap-2">
                 <strong className="num text-3xl font-extrabold tracking-tight">
-                  {formatCurrency(profile.price, profile.currency)}
+                  {tr(formatCurrency(profile.price, profile.currency))}
                 </strong>
                 <span
                   className={cn(
@@ -133,15 +143,15 @@ export default async function CompanyPage({
                         : "bg-rose-500/12 text-[var(--negative)]",
                   )}
                 >
-                  {formatSignedPercent(profile.dailyChange)}
+                  {tr(formatSignedPercent(profile.dailyChange))}
                 </span>
               </div>
               {hasRange && (
                 <div className="mt-2.5 w-48">
                   <div className="mb-1 flex justify-between text-[10px] font-semibold text-[var(--muted)]">
-                    <span className="num">{formatCurrency(profile.low52w, profile.currency, 0)}</span>
-                    <span>Rango 52s</span>
-                    <span className="num">{formatCurrency(profile.high52w, profile.currency, 0)}</span>
+                    <span className="num">{tr(formatCurrency(profile.low52w, profile.currency, 0))}</span>
+                    <span>{tr("Rango 52s")}</span>
+                    <span className="num">{tr(formatCurrency(profile.high52w, profile.currency, 0))}</span>
                   </div>
                   <div className="relative h-1.5 rounded-full bg-[var(--line-strong)]">
                     <div
@@ -155,16 +165,16 @@ export default async function CompanyPage({
 
             <div className="space-y-2 border-l border-[var(--line)] pl-5 text-xs">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Cap. bursátil</p>
-                <strong className="num text-sm font-bold">{formatCompact(profile.marketCap, profile.currency)}</strong>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("Cap. bursátil")}</p>
+                <strong className="num text-sm font-bold">{tr(formatCompact(profile.marketCap, profile.currency))}</strong>
               </div>
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Valor empresa (EV)</p>
-                <strong className="num text-sm font-bold">{formatCompact(analysis.metrics.ev, profile.currency)}</strong>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("Valor empresa (EV)")}</p>
+                <strong className="num text-sm font-bold">{tr(formatCompact(analysis.metrics.ev, profile.currency))}</strong>
               </div>
               <p className="flex items-center gap-1 text-[10px] text-[var(--muted)]">
                 <CalendarClock size={11} />
-                {new Date(profile.updatedAt).toLocaleDateString("es-ES")}
+                {new Date(profile.updatedAt).toLocaleDateString(tr("es-ES"))}
               </p>
             </div>
           </div>

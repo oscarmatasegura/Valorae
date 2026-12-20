@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -68,6 +69,7 @@ const comparisonRows: ComparisonRowDef[] = [
 ];
 
 export function CompanyComparator() {
+  const tr = useTranslate();
   const searchParams = useSearchParams();
   const initialParam = searchParams.get("tickers") ?? "GOOGL,META,NVDA";
   const initialTickers = useMemo(
@@ -223,10 +225,10 @@ export function CompanyComparator() {
     <div className="page">
       <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <p className="eyebrow">Coste de oportunidad</p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight">Comparador multi-empresa</h1>
+          <p className="eyebrow">{tr("Coste de oportunidad")}</p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight">{tr("Comparador multi-empresa")}</h1>
           <p className="mt-1 max-w-2xl text-sm text-[var(--muted)]">
-            Evalúa hasta 4 compañías lado a lado en calidad, crecimiento, márgenes, solvencia, valoración y Reverse DCF.
+            {tr("Evalúa hasta 4 compañías lado a lado en calidad, crecimiento, márgenes, solvencia, valoración y Reverse DCF.")}
           </p>
         </div>
 
@@ -235,7 +237,7 @@ export function CompanyComparator() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={tickers.length >= 4 ? "Máximo 4 empresas" : "Añadir empresa (ORBT, CYCX…)"}
+            placeholder={tr(tickers.length >= 4 ? "Máximo 4 empresas" : "Añadir empresa (ORBT, CYCX…)")}
             disabled={tickers.length >= 4}
             className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] pl-9 pr-8 text-xs disabled:opacity-50"
           />
@@ -280,7 +282,7 @@ export function CompanyComparator() {
             {tickers.length > 1 && (
               <button
                 type="button"
-                aria-label={`Quitar ${ticker}`}
+                aria-label={tr(`Quitar ${ticker}`)}
                 onClick={() => removeTicker(ticker)}
                 className="text-[var(--muted)] hover:text-[var(--negative)]"
               >
@@ -295,14 +297,14 @@ export function CompanyComparator() {
       <div className="mb-6 grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
         <section className="panel p-5">
           <div className="mb-2">
-            <p className="eyebrow">Perfil comparativo</p>
-            <h2 className="mt-0.5 text-sm font-bold">Radar de 5 pilares (0–100)</h2>
+            <p className="eyebrow">{tr("Perfil comparativo")}</p>
+            <h2 className="mt-0.5 text-sm font-bold">{tr("Radar de 5 pilares (0–100)")}</h2>
           </div>
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <RadarChart data={radarData}>
                 <PolarGrid stroke="var(--line-strong)" />
-                <PolarAngleAxis dataKey="pillar" tick={{ fontSize: 11, fill: "var(--muted)" }} />
+                <PolarAngleAxis dataKey="pillar" tickFormatter={tr} tick={{ fontSize: 11, fill: "var(--muted)" }} />
                 <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fontSize: 9, fill: "var(--muted)" }} />
                 {activeItems.map((item) => (
                   <Radar
@@ -325,8 +327,8 @@ export function CompanyComparator() {
         <section className="panel p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="eyebrow">Evolución relativa</p>
-              <h2 className="mt-0.5 text-sm font-bold">Trayectoria indexada (Base 100)</h2>
+              <p className="eyebrow">{tr("Evolución relativa")}</p>
+              <h2 className="mt-0.5 text-sm font-bold">{tr("Trayectoria indexada (Base 100)")}</h2>
             </div>
             <div className="flex rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-0.5">
               {([
@@ -343,7 +345,7 @@ export function CompanyComparator() {
                     indexedMetric === key ? "bg-[var(--brand)] text-white" : "text-[var(--muted)]",
                   )}
                 >
-                  {label}
+                  {tr(label)}
                 </button>
               ))}
             </div>
@@ -376,15 +378,15 @@ export function CompanyComparator() {
       {/* Comparison Matrix */}
       <section className="panel overflow-hidden">
         <div className="border-b border-[var(--line)] px-4 py-3">
-          <p className="eyebrow">Matriz de decisión</p>
-          <h2 className="mt-0.5 text-sm font-bold">Métricas clave (verde = líder de la fila)</h2>
+          <p className="eyebrow">{tr("Matriz de decisión")}</p>
+          <h2 className="mt-0.5 text-sm font-bold">{tr("Métricas clave (verde = líder de la fila)")}</h2>
         </div>
         <div className="overflow-x-auto scrollbar-thin">
           <table className="w-full min-w-[640px] text-xs">
             <thead>
               <tr className="bg-[var(--surface-muted)]/80">
                 <th className="sticky left-0 z-10 bg-[var(--surface-muted)] px-4 py-3 text-left font-bold text-[var(--muted)]">
-                  Métrica
+                  {tr("Métrica")}
                 </th>
                 {activeItems.map((item) => (
                   <th key={item.ticker} className="px-4 py-3 text-right">
@@ -406,7 +408,7 @@ export function CompanyComparator() {
                 return (
                   <tr key={row.label} className="border-t border-[var(--line)] hover:bg-[var(--surface-muted)]/40">
                     <th className="sticky left-0 z-10 bg-[var(--surface)] px-4 py-2.5 text-left font-medium">
-                      {row.label}
+                      {tr(row.label)}
                     </th>
                     {values.map((val, idx) => {
                       const isBest = best !== null && val !== null && Math.abs(val - best) < 1e-6;
@@ -418,7 +420,7 @@ export function CompanyComparator() {
                             isBest ? "bg-emerald-500/10 font-extrabold text-[var(--positive)]" : "font-medium",
                           )}
                         >
-                          {row.format(val)}
+                          {tr(row.format(val))}
                         </td>
                       );
                     })}

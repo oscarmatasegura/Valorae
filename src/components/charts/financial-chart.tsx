@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import {
   Bar,
   CartesianGrid,
@@ -48,6 +49,7 @@ export function FinancialChart({
   currency?: string;
   dualAxis?: boolean;
 }) {
+  const tr = useTranslate();
   const points = data.map((period) => ({
     label: period.label.replace("FY ", ""),
     kind: period.kind,
@@ -59,21 +61,21 @@ export function FinancialChart({
     <section className="panel min-w-0 p-4">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="eyebrow">{subtitle ?? "Tendencia"}</p>
-          <h3 className="mt-0.5 text-sm font-bold">{title}</h3>
+          <p className="eyebrow">{tr(subtitle ?? "Tendencia")}</p>
+          <h3 className="mt-0.5 text-sm font-bold">{tr(title)}</h3>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-[10px] font-semibold text-[var(--muted)]">
           <span className="flex items-center gap-1.5">
             <i className="size-2 rounded-sm bg-[#5b8cff]" />
-            {labels[primary]}
+            {tr(labels[primary])}
           </span>
           <span className="flex items-center gap-1.5">
             <i className="size-2 rounded-full bg-[#10b981]" />
-            {labels[secondary]}
+            {tr(labels[secondary])}
           </span>
           <span className="hidden items-center gap-1.5 sm:flex">
             <i className="size-2 rounded-sm border border-dashed border-[#5b8cff] bg-[#5b8cff]/25" />
-            Estimado
+            {tr("Estimado")}
           </span>
         </div>
       </div>

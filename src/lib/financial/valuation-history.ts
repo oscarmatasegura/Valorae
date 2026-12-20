@@ -9,6 +9,8 @@ export type ValuationHistoryPoint = {
   pfcf: number | null;
   evEbit: number | null;
   periodLabel: string;
+  availableFrom: string;
+  isApproximate: boolean;
 };
 
 export type ValuationStats = {
@@ -21,6 +23,43 @@ export type ValuationStats = {
   max: number | null;
   currentPercentile: number | null;
 };
+
+export type ValuationHistoryMetadata = {
+  mode: "strict_point_in_time" | "approximate";
+  policy: string;
+  omittedPoints: number;
+  periodsWithFilingDate: number;
+  totalHistoricalPeriods: number;
+};
+
+const DEFAULT_PUBLICATION_LAG_DAYS = 60;
+
+function addCalendarDays(isoDate: string, days: number): string {
+  const ms = Date.parse(`${isoDate}T00:00:00Z`);
+  if (!Number.isFinite(ms)) return isoDate;
+  return new Date(ms + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * Conservative point-in-time availability date:
+ * - If filingDate is known, add +1 calendar day because SEC filings can occur after market close.
+ * - If filingDate is missing, apply a conservative +60-day lag after periodEnd and flag as approximate.
+ */
+export function getConservativeAvailableDate(period: FinancialPeriod): {
+  date: string;
+  isApproximate: boolean;
+} {
+  if (period.filingDate && /^\d{4}-\d{2}-\d{2}$/.test(period.filingDate)) {
+    return {
+      date: addCalendarDays(period.filingDate, 1),
+      isApproximate: false,
+    };
+  }
+  return {
+    date: addCalendarDays(period.periodEnd, DEFAULT_PUBLICATION_LAG_DAYS),
+    isApproximate: true,
+  };
+}
 
 function percentile(sorted: number[], p: number) {
   if (sorted.length === 0) return null;
@@ -65,26 +104,50 @@ function computeStats(values: (number | null)[]): ValuationStats {
   };
 }
 
-function availablePeriodForDate(periods: FinancialPeriod[], date: string): FinancialPeriod | null {
-  let candidate: FinancialPeriod | null = null;
-  for (const period of periods) {
-    // Strictly point-in-time: use filingDate when available, else periodEnd
-    const availableDate = period.filingDate ?? period.periodEnd;
-    if (availableDate <= date) candidate = period;
+type IndexedPeriod = {
+  period: FinancialPeriod;
+  availableFrom: string;
+  isApproximate: boolean;
+};
+
+function availablePeriodForDate(periods: IndexedPeriod[], date: string): IndexedPeriod | null {
+  let candidate: IndexedPeriod | null = null;
+  for (const item of periods) {
+    if (item.availableFrom <= date) {
+      candidate = item;
+    }
   }
   return candidate;
 }
 
 export function buildValuationHistory(dataset: CompanyDataset) {
-  const sortedAnnual = [...dataset.annual]
-    .filter((p) => p.kind === "historical")
-    .sort((a, b) => (a.filingDate ?? a.periodEnd).localeCompare(b.filingDate ?? b.periodEnd));
+  const historical = dataset.annual.filter((p) => p.kind === "historical");
+  const indexed: IndexedPeriod[] = historical
+    .map((period) => {
+      const avail = getConservativeAvailableDate(period);
+      return {
+        period,
+        availableFrom: avail.date,
+        isApproximate: avail.isApproximate,
+      };
+    })
+    .sort((a, b) => a.availableFrom.localeCompare(b.availableFrom) || a.period.periodEnd.localeCompare(b.period.periodEnd));
 
+  const periodsWithFilingDate = indexed.filter((item) => !item.isApproximate).length;
+  const usedApproximate = new Set<boolean>();
   const points: ValuationHistoryPoint[] = [];
+  let omittedPoints = 0;
 
   for (const pricePoint of dataset.priceHistory) {
-    const period = availablePeriodForDate(sortedAnnual, pricePoint.date) ?? sortedAnnual[0] ?? null;
-    if (!period) continue;
+    // Strictly point-in-time: NEVER fall back to a future period (no look-ahead bias).
+    const match = availablePeriodForDate(indexed, pricePoint.date);
+    if (!match) {
+      omittedPoints += 1;
+      continue;
+    }
+
+    const { period, availableFrom, isApproximate } = match;
+    usedApproximate.add(isApproximate);
 
     const pe = period.eps !== null && period.eps > 0 ? pricePoint.price / period.eps : null;
     const fcfPs = fcfPerShare(period);
@@ -103,11 +166,25 @@ export function buildValuationHistory(dataset: CompanyDataset) {
       pfcf: pfcf !== null && pfcf < 250 ? Number(pfcf.toFixed(2)) : null,
       evEbit: evEbitVal !== null && evEbitVal < 250 ? Number(evEbitVal.toFixed(2)) : null,
       periodLabel: period.label,
+      availableFrom,
+      isApproximate,
     });
   }
 
+  const allStrict = usedApproximate.size > 0 && !usedApproximate.has(true);
+  const metadata: ValuationHistoryMetadata = {
+    mode: allStrict ? "strict_point_in_time" : "approximate",
+    policy: allStrict
+      ? "Política conservadora: cada filing se activa el día natural posterior a su filingDate (filingDate + 1d)."
+      : "Algunos periodos carecen de filingDate verificable; se aplica un retardo conservador de +60 días tras periodEnd y se marca como aproximado.",
+    omittedPoints,
+    periodsWithFilingDate,
+    totalHistoricalPeriods: indexed.length,
+  };
+
   return {
     points,
+    metadata,
     stats: {
       pe: computeStats(points.map((p) => p.pe)),
       pfcf: computeStats(points.map((p) => p.pfcf)),

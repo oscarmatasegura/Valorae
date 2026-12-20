@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -82,12 +83,13 @@ function SliderInput({
   step: number;
   display: string;
 }) {
+  const tr = useTranslate();
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-[var(--muted)]">{label}</span>
+        <span className="text-xs font-semibold text-[var(--muted)]">{tr(label)}</span>
         <span className="num rounded-md bg-[var(--surface-muted)] px-2 py-0.5 text-xs font-extrabold text-[var(--foreground)]">
-          {display}
+          {tr(display)}
         </span>
       </div>
       <input
@@ -116,9 +118,10 @@ function CompactInput({
   suffix?: string;
   step?: number;
 }) {
+  const tr = useTranslate();
   return (
     <label className="block">
-      <span className="mb-1 block text-[10.5px] font-semibold text-[var(--muted)]">{label}</span>
+      <span className="mb-1 block text-[10.5px] font-semibold text-[var(--muted)]">{tr(label)}</span>
       <span className="relative block">
         <input
           type="number"
@@ -129,7 +132,7 @@ function CompactInput({
         />
         {suffix && (
           <span className="pointer-events-none absolute right-2.5 top-2.5 text-[10px] font-bold text-[var(--muted)]">
-            {suffix}
+            {tr(suffix)}
           </span>
         )}
       </span>
@@ -138,6 +141,7 @@ function CompactInput({
 }
 
 export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
+  const tr = useTranslate();
   const workspace = useUserWorkspace();
   const searchParams = useSearchParams();
   const initialTicker = searchParams.get("ticker")?.trim().toUpperCase() ?? "GOOGL";
@@ -339,11 +343,11 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
   const sensitivity = createSensitivity({ ...common, probability: 1 }, sensitivityGrowth, sensitivityMultiples);
 
   const attributionData = [
-    { name: "Negocio", value: Number((baseResult.attribution.fundamentalCagr * 100).toFixed(1)), fill: "#3b82f6" },
+    { name: tr("Negocio"), value: Number((baseResult.attribution.fundamentalCagr * 100).toFixed(1)), fill: "#3b82f6" },
     ...(isAdvanced && shareChange !== 0
       ? [{ name: "Acciones", value: Number((baseResult.attribution.shareCountCagr * 100).toFixed(1)), fill: "#22d3ee" }]
       : []),
-    { name: "Múltiplo", value: Number((baseResult.attribution.multipleCagr * 100).toFixed(1)), fill: "#f59e0b" },
+    { name: tr("Múltiplo"), value: Number((baseResult.attribution.multipleCagr * 100).toFixed(1)), fill: "#f59e0b" },
     ...(isAdvanced && dividend > 0
       ? [{ name: "Dividendos", value: Number((baseResult.attribution.dividendContribution * 100).toFixed(1)), fill: "#10b981" }]
       : []),
@@ -386,14 +390,14 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
       {/* Header + Simple/Advanced Toggle */}
       <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <p className="eyebrow">Valoración futura</p>
+          <p className="eyebrow">{tr("Valoración futura")}</p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
-            {mode === "eps" ? "Retorno EPS" : "Retorno Free Cash Flow"}
+            {tr(mode === "eps" ? "Retorno EPS" : "Retorno Free Cash Flow")}
           </h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            {isAdvanced
+            {tr(isAdvanced
               ? "Control completo: año por año, recompras/dilución, dividendos y escenarios."
-              : "Empieza rápido con 5 variables claras o cambia a Avanzado para afinar cada detalle."}
+              : "Empieza rápido con 5 variables claras o cambia a Avanzado para afinar cada detalle.")}
           </p>
         </div>
 
@@ -408,7 +412,7 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
               )}
             >
               <Sparkles size={13} />
-              Simple
+              {tr("Simple")}
             </button>
             <button
               type="button"
@@ -419,12 +423,12 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
               )}
             >
               <SlidersHorizontal size={13} />
-              Avanzado
+              {tr("Avanzado")}
             </button>
           </div>
           <Button onClick={activateManual}>
             <Edit3 size={14} />
-            Manual
+            {tr("Manual")}
           </Button>
         </div>
       </div>
@@ -438,7 +442,7 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar empresa (GOOGL, NVDA, TSM…)"
+              placeholder={tr("Buscar empresa (GOOGL, NVDA, TSM…)")}
               className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] pl-9 pr-8 text-xs font-medium"
             />
             {loading && <LoaderCircle className="absolute right-2.5 top-2.5 animate-spin text-[var(--brand)]" size={14} />}
@@ -472,7 +476,7 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
                     : "bg-[var(--surface-muted)] text-[var(--muted)] hover:text-[var(--foreground)]",
                 )}
               >
-                {t}
+                {tr(t)}
               </button>
             ))}
           </div>
@@ -521,7 +525,7 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
               />
 
               <div className="rounded-xl bg-[var(--surface-muted)]/70 p-3 text-[11px] text-[var(--muted)]">
-                ¿Quieres añadir <strong className="text-[var(--foreground)]">recompras, dividendos o año por año</strong>? Cambia a modo <strong className="text-[var(--brand)]">Avanzado</strong> arriba.
+                {tr("¿Quieres añadir")} <strong className="text-[var(--foreground)]">{tr("recompras, dividendos o año por año")}</strong>{tr("? Cambia a modo")} <strong className="text-[var(--brand)]">{tr("Avanzado")}</strong> {tr("arriba.")}
               </div>
             </div>
           ) : (
@@ -541,7 +545,7 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
                       }}
                       className={cn("rounded-md py-1.5 text-[11px] font-bold", totalMode === val ? "bg-[var(--brand)] text-white" : "text-[var(--muted)]")}
                     >
-                      {val ? "FCF total" : "Por acción"}
+                      {tr(val ? "FCF total" : "Por acción")}
                     </button>
                   ))}
                 </div>
@@ -588,13 +592,13 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
               )}
 
               <p className="text-[10px] leading-4 text-[var(--muted)]">
-                Var. acciones negativa (ej. <span className="num font-bold text-[var(--positive)]">-3%</span>) simula recompras netas; positiva simula dilución.
+                {tr("Var. acciones negativa (ej.")} <span className="num font-bold text-[var(--positive)]">-3%</span>{tr(") simula recompras netas; positiva simula dilución.")}
               </p>
 
               {/* Year-by-year option */}
               <div className="border-t border-[var(--line)] pt-3">
                 <label className="mb-2 flex cursor-pointer items-center justify-between text-xs font-bold">
-                  <span>Crecimiento año por año (Base)</span>
+                  <span>{tr("Crecimiento año por año (Base)")}</span>
                   <input
                     type="checkbox"
                     checked={yearByYear}
@@ -606,7 +610,7 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
                   <div className="grid grid-cols-5 gap-1.5">
                     {Array.from({ length: safeYears }, (_, i) => (
                       <label key={i} className="block text-center">
-                        <span className="text-[9px] text-[var(--muted)]">A{i + 1}</span>
+                        <span className="text-[9px] text-[var(--muted)]">{tr("A")}{tr(i + 1)}</span>
                         <input
                           type="number"
                           step="1"
@@ -635,7 +639,7 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="eyebrow">
-                    {selected ? `${selected.ticker} · ${selected.name}` : "Escenario manual"}
+                    {tr(selected ? `${selected.ticker} · ${selected.name}` : "Escenario manual")}
                   </span>
                   <span
                     className={cn(
@@ -647,11 +651,11 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
                           : "bg-rose-500/15 text-[var(--negative)]",
                     )}
                   >
-                    {hitsTarget
+                    {tr(hitsTarget
                       ? `Supera tu ${formatPercent(requiredReturn, 0)}`
                       : baseResult.annualizedReturn >= 0.08
                         ? "Rentabilidad moderada"
-                        : "Por debajo de tu objetivo"}
+                        : "Por debajo de tu objetivo")}
                   </span>
                 </div>
 
@@ -665,25 +669,25 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
                     {formatPercent(baseResult.annualizedReturn)}
                   </strong>
                   <span className="text-sm font-semibold text-[var(--muted)]">
-                    anualizado a {safeYears} {safeYears === 1 ? "año" : "años"}
+                    {tr("anualizado a")} {tr(safeYears)} {tr(safeYears === 1 ? "año" : "años")}
                   </span>
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center gap-6 text-xs">
                   <div>
-                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Valor final estimado</span>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("Valor final estimado")}</span>
                     <strong className="num text-base font-extrabold">{formatCurrency(baseResult.finalValuePerShare, currency)}</strong>
                   </div>
                   <div>
-                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Retorno total</span>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("Retorno total")}</span>
                     <strong className={cn("num text-base font-extrabold", baseResult.totalReturn >= 0 ? "positive" : "negative")}>
                       {formatSignedPercent(baseResult.totalReturn)}
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Precio máx. ({formatPercent(requiredReturn, 0)})</span>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("Precio máx. (")}{formatPercent(requiredReturn, 0)})</span>
                     <strong className="num text-base font-extrabold text-[var(--brand)]">
-                      {maxPrice !== null ? formatCurrency(maxPrice, currency) : "—"}
+                      {tr(maxPrice !== null ? formatCurrency(maxPrice, currency) : "—")}
                     </strong>
                   </div>
                 </div>
@@ -701,7 +705,7 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
                   )}
                 >
                   {savedFv ? <Check size={15} /> : <BookmarkCheck size={15} />}
-                  {savedFv ? "Guardado en tu Cartera" : "Guardar como mi Fair Value"}
+                  {tr(savedFv ? "Guardado en tu Cartera" : "Guardar como mi Fair Value")}
                 </button>
               )}
             </div>
@@ -725,7 +729,7 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
                     : "border-transparent text-[var(--muted)] hover:text-[var(--foreground)]",
                 )}
               >
-                {label}
+                {tr(label)}
               </button>
             ))}
           </div>
@@ -733,13 +737,13 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
           {outputTab === "summary" && (
             <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
               <section className="panel p-5">
-                <p className="eyebrow">Evolución por escenario</p>
-                <h2 className="mt-0.5 mb-3 text-sm font-bold">Precio estimado por acción</h2>
+                <p className="eyebrow">{tr("Evolución por escenario")}</p>
+                <h2 className="mt-0.5 mb-3 text-sm font-bold">{tr("Precio estimado por acción")}</h2>
                 <div className="h-60">
                   <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={evolution} margin={{ left: -12, right: 10 }}>
                       <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="year" tickFormatter={(v: number) => `Año ${v}`} axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
+                      <XAxis dataKey="year" tickFormatter={(v: number) => `${tr("Año")} ${v}`} axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
                       <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
                       <Tooltip contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--line-strong)", borderRadius: 10, fontSize: 12 }} />
                       {activeScenarios.map((s) => (
@@ -752,8 +756,8 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
 
               <section className="panel flex flex-col justify-between p-5">
                 <div>
-                  <p className="eyebrow">Origen de tu rentabilidad</p>
-                  <h2 className="mt-0.5 mb-3 text-sm font-bold">Descomposición anual (Base)</h2>
+                  <p className="eyebrow">{tr("Origen de tu rentabilidad")}</p>
+                  <h2 className="mt-0.5 mb-3 text-sm font-bold">{tr("Descomposición anual (Base)")}</h2>
                   <div className="h-36">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={attributionData} layout="vertical" margin={{ left: 6, right: 18 }}>
@@ -776,14 +780,14 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
                   <div className="rounded-lg bg-[var(--surface-muted)] p-2.5">
                     <span className="flex items-center gap-1 text-[10px] font-bold uppercase text-[var(--muted)]">
                       <Target size={11} className="text-[var(--brand)]" />
-                      Crec. para {formatPercent(requiredReturn, 0)}
+                      {tr("Crec. para")} {formatPercent(requiredReturn, 0)}
                     </span>
                     <strong className="num mt-0.5 block text-sm font-extrabold text-[var(--brand)]">{formatPercent(reqGrowth)}</strong>
                   </div>
                   <div className="rounded-lg bg-[var(--surface-muted)] p-2.5">
-                    <span className="block text-[10px] font-bold uppercase text-[var(--muted)]">Múltiplo para {formatPercent(requiredReturn, 0)}</span>
+                    <span className="block text-[10px] font-bold uppercase text-[var(--muted)]">{tr("Múltiplo para")} {formatPercent(requiredReturn, 0)}</span>
                     <strong className="num mt-0.5 block text-sm font-extrabold text-[var(--accent)]">
-                      {reqMultiple !== null ? `${reqMultiple.toFixed(1)}x` : "—"}
+                      {tr(reqMultiple !== null ? `${reqMultiple.toFixed(1)}x` : "—")}
                     </strong>
                   </div>
                 </div>
@@ -795,21 +799,21 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
             <section className="panel overflow-hidden">
               <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-3.5">
                 <div>
-                  <p className="eyebrow">Matriz de sensibilidad</p>
-                  <h2 className="mt-0.5 text-sm font-bold">Rentabilidad anual según crecimiento y múltiplo de salida</h2>
+                  <p className="eyebrow">{tr("Matriz de sensibilidad")}</p>
+                  <h2 className="mt-0.5 text-sm font-bold">{tr("Rentabilidad anual según crecimiento y múltiplo de salida")}</h2>
                 </div>
                 <Button onClick={exportCsv}>
                   <Download size={13} />
-                  CSV
+                  {tr("CSV")}
                 </Button>
               </div>
               <div className="overflow-x-auto p-5 scrollbar-thin">
                 <table className="w-full min-w-[520px] text-xs">
                   <thead>
                     <tr>
-                      <th className="p-2.5 text-left text-[var(--muted)]">Crec. ↓ / Múlt. →</th>
+                      <th className="p-2.5 text-left text-[var(--muted)]">{tr("Crec. ↓ / Múlt. →")}</th>
                       {sensitivityMultiples.map((m) => (
-                        <th key={m} className="num p-2.5 text-right">{m.toFixed(1)}x</th>
+                        <th key={m} className="num p-2.5 text-right">{m.toFixed(1)}{tr("x")}</th>
                       ))}
                     </tr>
                   </thead>
@@ -842,11 +846,11 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
             <section className="panel overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] px-5 py-3.5">
                 <div>
-                  <p className="eyebrow">Bear / Base / Bull</p>
+                  <p className="eyebrow">{tr("Bear / Base / Bull")}</p>
                   <h2 className="mt-0.5 text-sm font-bold">
-                    Resultado ponderado:{" "}
-                    <span className="num text-[var(--brand)]">{expected ? formatCurrency(expected.finalValuePerShare, currency) : "—"}</span>
-                    {" "}({expected ? formatPercent(expected.annualizedReturn) : "—"})
+                    {tr("Resultado ponderado:")}{tr(" ")}
+                    <span className="num text-[var(--brand)]">{tr(expected ? formatCurrency(expected.finalValuePerShare, currency) : "—")}</span>
+                    {tr(" ")}({tr(expected ? formatPercent(expected.annualizedReturn) : "—")})
                   </h2>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -859,14 +863,14 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
                     className="inline-flex items-center gap-1 rounded-lg border border-[var(--line-strong)] bg-[var(--surface-muted)] px-2.5 py-1.5 text-[11px] font-bold hover:border-[var(--warning)] hover:text-[var(--warning)]"
                   >
                     <ShieldAlert size={12} />
-                    Crecimiento ÷ 2
+                    {tr("Crecimiento ÷ 2")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setScenarios((items) => items.map((s) => ({ ...s, multiple: Math.max(2, s.multiple * 0.75) })))}
                     className="rounded-lg border border-[var(--line-strong)] bg-[var(--surface-muted)] px-2.5 py-1.5 text-[11px] font-bold hover:border-[var(--negative)] hover:text-[var(--negative)]"
                   >
-                    Múltiplo −25%
+                    {tr("Múltiplo −25%")}
                   </button>
                 </div>
               </div>
@@ -875,12 +879,12 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
                 <table className="w-full min-w-[680px] text-xs">
                   <thead>
                     <tr className="bg-[var(--surface-muted)]/70 text-[var(--muted)]">
-                      <th className="px-4 py-2.5 text-left">Escenario</th>
-                      <th className="px-3 py-2.5 text-right">Crec. anual</th>
-                      <th className="px-3 py-2.5 text-right">Múlt. salida</th>
-                      <th className="px-3 py-2.5 text-right">Valor final</th>
-                      <th className="px-3 py-2.5 text-right">CAGR</th>
-                      <th className="px-4 py-2.5 text-right">Prob.</th>
+                      <th className="px-4 py-2.5 text-left">{tr("Escenario")}</th>
+                      <th className="px-3 py-2.5 text-right">{tr("Crec. anual")}</th>
+                      <th className="px-3 py-2.5 text-right">{tr("Múlt. salida")}</th>
+                      <th className="px-3 py-2.5 text-right">{tr("Valor final")}</th>
+                      <th className="px-3 py-2.5 text-right">{tr("CAGR")}</th>
+                      <th className="px-4 py-2.5 text-right">{tr("Prob.")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -888,11 +892,11 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
                       <tr key={result.name} className="border-t border-[var(--line)]">
                         <td className="px-4 py-3 font-bold">
                           <span className="mr-2 inline-block size-2 rounded-full" style={{ background: scenarioStyles[result.name as keyof typeof scenarioStyles] }} />
-                          {scenarioLabels[result.name as keyof typeof scenarioLabels]}
+                          {tr(scenarioLabels[result.name as keyof typeof scenarioLabels])}
                         </td>
                         <td className="px-3 py-2 text-right">
                           {result.name === "Base" && yearByYear ? (
-                            <span className="num text-[11px] font-bold text-[var(--brand)]">{formatPercent(result.attribution.fundamentalCagr)} eq.</span>
+                            <span className="num text-[11px] font-bold text-[var(--brand)]">{formatPercent(result.attribution.fundamentalCagr)} {tr("eq.")}</span>
                           ) : (
                             <>
                               <input
@@ -912,7 +916,7 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
                             value={Number(scenarios[idx].multiple.toFixed(1))}
                             onChange={(e) => setScenarios((items) => items.map((it, i) => (i === idx ? { ...it, multiple: Number(e.target.value) } : it)))}
                             className="num w-14 rounded border border-[var(--line)] bg-[var(--surface-muted)] px-1.5 py-1 text-right font-semibold"
-                          />x
+                          />{tr("x")}
                         </td>
                         <td className="num px-3 py-3 text-right font-bold">{formatCurrency(result.finalValuePerShare, currency)}</td>
                         <td className={cn("num px-3 py-3 text-right font-bold", result.annualizedReturn >= requiredReturn ? "positive" : result.annualizedReturn < 0 ? "negative" : "")}>
@@ -935,7 +939,7 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
               {Math.abs(probabilitySum - 1) > 0.0001 && (
                 <p className="flex items-center gap-2 border-t border-[var(--line)] bg-rose-500/10 px-5 py-2 text-xs text-[var(--negative)]">
                   <AlertTriangle size={13} />
-                  Las probabilidades deben sumar 100%.
+                  {tr("Las probabilidades deben sumar 100%.")}
                 </p>
               )}
             </section>

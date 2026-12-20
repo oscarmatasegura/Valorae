@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -25,6 +26,7 @@ const MOAT_LABEL = {
 };
 
 export function ThesesHub() {
+  const tr = useTranslate();
   const searchParams = useSearchParams();
   const initialTicker = searchParams.get("ticker")?.trim().toUpperCase() ?? "";
   const workspace = useUserWorkspace();
@@ -48,10 +50,10 @@ export function ThesesHub() {
     <div className="page">
       <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <p className="eyebrow">Diario de inversión</p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Mis Tesis</h1>
+          <p className="eyebrow">{tr("Diario de inversión")}</p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">{tr("Mis Tesis")}</h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Documenta tus argumentos, evolución del moat, líneas rojas y versiones históricas para aprender de cada decisión.
+            {tr("Documenta tus argumentos, evolución del moat, líneas rojas y versiones históricas para aprender de cada decisión.")}
           </p>
         </div>
 
@@ -59,7 +61,7 @@ export function ThesesHub() {
           <input
             value={newTicker}
             onChange={(e) => setNewTicker(e.target.value.toUpperCase())}
-            placeholder="Ticker (ej. GOOGL, TSM)"
+            placeholder={tr("Ticker (ej. GOOGL, TSM)")}
             className="focus-ring num h-9 w-36 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-xs font-bold"
           />
           <button
@@ -67,7 +69,7 @@ export function ThesesHub() {
             className="focus-ring inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--brand)] px-3.5 text-xs font-bold text-white hover:opacity-90"
           >
             <Plus size={14} />
-            Nueva tesis
+            {tr("Nueva tesis")}
           </button>
         </form>
       </div>
@@ -80,10 +82,10 @@ export function ThesesHub() {
               onClick={() => setSelectedTicker("")}
               className="text-xs font-bold text-[var(--brand)] hover:underline"
             >
-              ← Volver a todas las tesis
+              {tr("← Volver a todas las tesis")}
             </button>
             <Link href={`/company/${selectedTicker}`} className="text-xs font-semibold text-[var(--muted)] hover:text-[var(--foreground)]">
-              Ver ficha de {selectedTicker} →
+              {tr("Ver ficha de")} {tr(selectedTicker)} →
             </Link>
           </div>
           <ThesisEditor key={selectedTicker} ticker={selectedTicker} />
@@ -110,7 +112,7 @@ export function ThesesHub() {
                     : "border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)]",
                 )}
               >
-                {label}
+                {tr(label)}
               </button>
             ))}
           </div>
@@ -118,8 +120,8 @@ export function ThesesHub() {
           {entries.length === 0 ? (
             <section className="panel grid place-items-center p-12 text-center">
               <BookOpen size={28} className="text-[var(--muted)]" />
-              <p className="mt-3 text-sm font-bold">No hay tesis en esta categoría</p>
-              <p className="mt-1 text-xs text-[var(--muted)]">Escribe un ticker arriba para empezar tu primera tesis.</p>
+              <p className="mt-3 text-sm font-bold">{tr("No hay tesis en esta categoría")}</p>
+              <p className="mt-1 text-xs text-[var(--muted)]">{tr("Escribe un ticker arriba para empezar tu primera tesis.")}</p>
             </section>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -137,21 +139,21 @@ export function ThesesHub() {
                       <div className="flex items-center justify-between gap-2">
                         <strong className="num text-lg font-extrabold">{thesis.ticker}</strong>
                         <span className={cn("rounded-full px-2.5 py-0.5 text-[10px] font-bold", badge.className)}>
-                          {badge.label}
+                          {tr(badge.label)}
                         </span>
                       </div>
                       <p className="mt-1 text-[11px] font-semibold text-[var(--muted)]">
-                        {MOAT_LABEL[thesis.moatTrend]} · {thesis.versions.length} {thesis.versions.length === 1 ? "versión" : "versiones"}
+                        {tr(MOAT_LABEL[thesis.moatTrend])} · {thesis.versions.length} {tr(thesis.versions.length === 1 ? "versión" : "versiones")}
                       </p>
                       <p className="mt-3 line-clamp-3 text-xs leading-5 text-[var(--foreground)]/85">
-                        {thesis.summary || "Sin resumen todavía."}
+                        {thesis.summary || tr("Sin resumen todavía.")}
                       </p>
                     </div>
                     <div className="mt-4 flex items-center justify-between border-t border-[var(--line)] pt-3 text-[11px]">
-                      <span className="num text-[var(--muted)]">Act.: {thesis.updatedAt}</span>
+                      <span className="num text-[var(--muted)]">{tr("Act.:")} {tr(thesis.updatedAt)}</span>
                       {fv && (
                         <span className="num font-bold text-[var(--brand)]">
-                          FV: {formatCurrency(fv.fairValue, "USD")}
+                          {tr("FV:")} {formatCurrency(fv.fairValue, "USD")}
                         </span>
                       )}
                     </div>

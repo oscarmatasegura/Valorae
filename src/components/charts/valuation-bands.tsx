@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -27,6 +28,7 @@ const meta: Record<MultipleKey, { label: string; description: string }> = {
 };
 
 function StatTile({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
+  const tr = useTranslate();
   return (
     <div
       className={cn(
@@ -36,9 +38,9 @@ function StatTile({ label, value, highlight }: { label: string; value: string; h
           : "border-[var(--line)] bg-[var(--surface-muted)]/60",
       )}
     >
-      <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{label}</p>
+      <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr(label)}</p>
       <strong className={cn("num mt-1 block text-base font-extrabold", highlight && "text-[var(--brand)]")}>
-        {value}
+        {tr(value)}
       </strong>
     </div>
   );
@@ -53,6 +55,7 @@ export function ValuationBands({
   reverseDcfImpliedGrowth: number | null;
   historicalFcfCagr: number | null;
 }) {
+  const tr = useTranslate();
   const [selected, setSelected] = useState<MultipleKey>("pe");
   const history = useMemo(() => buildValuationHistory(company), [company]);
   const stats: ValuationStats = history.stats[selected];
@@ -67,9 +70,29 @@ export function ValuationBands({
         <section className="panel min-w-0 p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="eyebrow">Valoración histórica · Point-in-time</p>
-              <h2 className="mt-0.5 text-sm font-bold">{meta[selected].label} y bandas de percentiles</h2>
-              <p className="mt-0.5 text-[11px] text-[var(--muted)]">{meta[selected].description}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="eyebrow">{tr("Valoración histórica · Point-in-time")}</p>
+                <span
+                  title={tr(history.metadata.policy)}
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-[10px] font-bold",
+                    history.metadata.mode === "strict_point_in_time"
+                      ? "bg-emerald-500/15 text-[var(--positive)]"
+                      : "bg-amber-500/15 text-[var(--warning)]",
+                  )}
+                >
+                  {tr(history.metadata.mode === "strict_point_in_time"
+                    ? "Estricto (filingDate +1d)"
+                    : "Aproximado (+60d lag)")}
+                </span>
+              </div>
+              <h2 className="mt-0.5 text-sm font-bold">{tr(meta[selected].label)} {tr("y bandas de percentiles")}</h2>
+              <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+                {tr(meta[selected].description)}
+                {history.metadata.omittedPoints > 0 && (
+                  <span> · {tr(history.metadata.omittedPoints)} {tr("puntos omitidos sin filing previo")}</span>
+                )}
+              </p>
             </div>
             <div className="flex rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-0.5">
               {(Object.keys(meta) as MultipleKey[]).map((key) => (
@@ -84,7 +107,7 @@ export function ValuationBands({
                       : "text-[var(--muted)] hover:text-[var(--foreground)]",
                   )}
                 >
-                  {meta[key].label}
+                  {tr(meta[key].label)}
                 </button>
               ))}
             </div>
@@ -106,7 +129,7 @@ export function ValuationBands({
 
           {history.points.length === 0 ? (
             <div className="grid h-64 place-items-center rounded-lg border border-dashed border-[var(--line-strong)] text-xs text-[var(--muted)]">
-              No hay suficiente histórico de precios y estados para calcular bandas de valoración.
+              {tr("No hay suficiente histórico de precios y estados para calcular bandas de valoración.")}
             </div>
           ) : (
             <div className="h-72 w-full">
@@ -158,7 +181,7 @@ export function ValuationBands({
             </div>
           )}
           <p className="mt-3 text-[10.5px] text-[var(--muted)]">
-            Cálculo estricto <em>point-in-time</em>: en cada fecha solo se utiliza el último periodo cuya fecha de publicación (<span className="num">filingDate</span>) es anterior o igual al precio.
+            {tr("Cálculo estricto")} <em>{tr("point-in-time")}</em>{tr(": en cada fecha solo se utiliza el último periodo cuya fecha de publicación (")}<span className="num">{tr("filingDate")}</span>{tr(") es anterior o igual al precio.")}
           </p>
         </section>
 
@@ -167,37 +190,37 @@ export function ValuationBands({
           <div>
             <div className="mb-3 flex items-center gap-2 text-[var(--accent)]">
               <Target size={16} />
-              <p className="eyebrow text-[var(--accent)]">Reverse DCF rápido</p>
+              <p className="eyebrow text-[var(--accent)]">{tr("Reverse DCF rápido")}</p>
             </div>
-            <h3 className="text-sm font-bold">¿Qué descuenta el precio actual?</h3>
+            <h3 className="text-sm font-bold">{tr("¿Qué descuenta el precio actual?")}</h3>
             <p className="mt-1.5 text-xs leading-5 text-[var(--muted)]">
-              Con WACC del 10%, crecimiento terminal del 3% y horizonte de 5 años, el mercado exige hoy:
+              {tr("Con WACC del 10%, crecimiento terminal del 3% y horizonte de 5 años, el mercado exige hoy:")}
             </p>
 
             <div className="my-5 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-4 text-center">
               <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                CAGR de FCF implícito
+                {tr("CAGR de FCF implícito")}
               </p>
               <strong className="num mt-1 block text-4xl font-extrabold tracking-tight text-[var(--brand)]">
                 {formatPercent(reverseDcfImpliedGrowth)}
               </strong>
-              <p className="mt-1 text-[11px] text-[var(--muted)]">anual durante 5 años</p>
+              <p className="mt-1 text-[11px] text-[var(--muted)]">{tr("anual durante 5 años")}</p>
             </div>
 
             <dl className="space-y-2.5 text-xs">
               <div className="flex justify-between">
-                <dt className="text-[var(--muted)]">CAGR FCF histórico (3A)</dt>
+                <dt className="text-[var(--muted)]">{tr("CAGR FCF histórico (3A)")}</dt>
                 <dd className="num font-bold">{formatPercent(historicalFcfCagr)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[var(--muted)]">Diferencial vs histórico</dt>
+                <dt className="text-[var(--muted)]">{tr("Diferencial vs histórico")}</dt>
                 <dd
                   className={cn(
                     "num font-bold",
                     spread === null ? "text-[var(--muted)]" : spread >= 0 ? "positive" : "warning",
                   )}
                 >
-                  {spread === null ? "—" : `${spread >= 0 ? "+" : ""}${(spread * 100).toFixed(1)} pp`}
+                  {tr(spread === null ? "—" : `${spread >= 0 ? "+" : ""}${(spread * 100).toFixed(1)} pp`)}
                 </dd>
               </div>
             </dl>
@@ -207,7 +230,7 @@ export function ValuationBands({
             href={`/calculators/dcf?ticker=${company.profile.ticker}`}
             className="focus-ring mt-5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[var(--brand)] px-4 text-xs font-bold text-white transition-opacity hover:opacity-90"
           >
-            Editar modelo DCF completo
+            {tr("Editar modelo DCF completo")}
             <ArrowRight size={14} />
           </Link>
         </section>

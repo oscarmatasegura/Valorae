@@ -1,14 +1,17 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useState } from "react";
 import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  Eye,
   HelpCircle,
   History,
   LoaderCircle,
   Save,
+  ShieldCheck,
   Sparkles,
   XCircle,
 } from "lucide-react";
@@ -19,6 +22,7 @@ import type {
   ThesisStatus,
 } from "@/lib/financial/portfolio";
 import { useUserWorkspace, workspaceActions } from "@/lib/storage/user-workspace";
+import { ThesisHealthPanel } from "@/components/thesis/thesis-health-panel";
 import { cn } from "@/lib/utils";
 
 const STATUS_OPTIONS: { key: ThesisStatus; label: string }[] = [
@@ -48,6 +52,7 @@ const VERDICT_META = {
 };
 
 export function ThesisEditor({ ticker }: { ticker: string }) {
+  const tr = useTranslate();
   const cleanTicker = ticker.trim().toUpperCase();
   const workspace = useUserWorkspace();
   const existing = workspace.theses[cleanTicker];
@@ -69,8 +74,15 @@ export function ThesisEditor({ ticker }: { ticker: string }) {
   const [auditing, setAuditing] = useState(false);
   const [auditError, setAuditError] = useState<string | null>(null);
   const [localAudit, setLocalAudit] = useState<ThesisAuditResult | null>(null);
+  const [showPayloadPreview, setShowPayloadPreview] = useState(false);
 
   const audit = localAudit ?? existing?.lastAudit ?? null;
+  const previewPayload = {
+    ticker: cleanTicker,
+    tone: workspace.settings.aiTone,
+    thesis: { status, conviction, moatTrend, summary, catalysts, risks, redLines },
+    fairValue: savedFv ? { fairValue: savedFv.fairValue, targetBuyPrice: savedFv.targetBuyPrice } : null,
+  };
 
   function persistThesis(note?: string) {
     workspaceActions.saveThesis(
@@ -136,8 +148,8 @@ export function ThesisEditor({ ticker }: { ticker: string }) {
       <form onSubmit={handleSave} className="panel space-y-5 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="eyebrow">Diario de inversión · {cleanTicker}</p>
-            <h2 className="mt-0.5 text-base font-extrabold">Tesis, Moat y seguimiento</h2>
+            <p className="eyebrow">{tr("Diario de inversión ·")} {tr(cleanTicker)}</p>
+            <h2 className="mt-0.5 text-base font-extrabold">{tr("Tesis, Moat y seguimiento")}</h2>
           </div>
 
           <button
@@ -148,73 +160,73 @@ export function ThesisEditor({ ticker }: { ticker: string }) {
             )}
           >
             {saved ? <Check size={14} /> : <Save size={14} />}
-            {saved ? "Versión guardada" : "Guardar tesis"}
+            {tr(saved ? "Versión guardada" : "Guardar tesis")}
           </button>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="block">
-            <span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Estado</span>
+            <span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("Estado")}</span>
             <select value={status} onChange={(e) => setStatus(e.target.value as ThesisStatus)} className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 text-xs font-bold">
-              {STATUS_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+              {STATUS_OPTIONS.map((o) => <option key={o.key} value={o.key}>{tr(o.label)}</option>)}
             </select>
           </label>
           <label className="block">
-            <span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Convicción</span>
+            <span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("Convicción")}</span>
             <select value={conviction} onChange={(e) => setConviction(e.target.value as Conviction)} className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 text-xs font-bold">
-              {CONVICTION_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+              {CONVICTION_OPTIONS.map((o) => <option key={o.key} value={o.key}>{tr(o.label)}</option>)}
             </select>
           </label>
           <label className="block">
-            <span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Dirección del Moat</span>
+            <span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("Dirección del Moat")}</span>
             <select value={moatTrend} onChange={(e) => setMoatTrend(e.target.value as MoatTrend)} className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 text-xs font-bold">
-              {MOAT_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+              {MOAT_OPTIONS.map((o) => <option key={o.key} value={o.key}>{tr(o.label)}</option>)}
             </select>
           </label>
         </div>
 
         <label className="block">
-          <span className="mb-1 block text-xs font-bold">Por qué invierto (Tesis principal)</span>
-          <textarea rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="Describe el modelo de negocio, ventaja competitiva y por qué el precio actual tiene sentido…" className="focus-ring w-full rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-xs leading-5" />
+          <span className="mb-1 block text-xs font-bold">{tr("Por qué invierto (Tesis principal)")}</span>
+          <textarea rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder={tr("Describe el modelo de negocio, ventaja competitiva y por qué el precio actual tiene sentido…")} className="focus-ring w-full rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-xs leading-5" />
         </label>
 
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block">
-            <span className="mb-1 block text-xs font-bold text-[var(--positive)]">Catalizadores</span>
-            <textarea rows={3} value={catalysts} onChange={(e) => setCatalysts(e.target.value)} placeholder="Qué puede desbloquear valor en los próximos 1–3 años…" className="focus-ring w-full rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-xs leading-5" />
+            <span className="mb-1 block text-xs font-bold text-[var(--positive)]">{tr("Catalizadores")}</span>
+            <textarea rows={3} value={catalysts} onChange={(e) => setCatalysts(e.target.value)} placeholder={tr("Qué puede desbloquear valor en los próximos 1–3 años…")} className="focus-ring w-full rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-xs leading-5" />
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-bold text-[var(--negative)]">Riesgos clave</span>
-            <textarea rows={3} value={risks} onChange={(e) => setRisks(e.target.value)} placeholder="Disrupción, competencia, deuda, ciclo o sobreinversión…" className="focus-ring w-full rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-xs leading-5" />
+            <span className="mb-1 block text-xs font-bold text-[var(--negative)]">{tr("Riesgos clave")}</span>
+            <textarea rows={3} value={risks} onChange={(e) => setRisks(e.target.value)} placeholder={tr("Disrupción, competencia, deuda, ciclo o sobreinversión…")} className="focus-ring w-full rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-xs leading-5" />
           </label>
         </div>
 
         <label className="block">
-          <span className="mb-1 block text-xs font-bold text-[var(--warning)]">Líneas rojas (qué invalidaría mi tesis)</span>
-          <textarea rows={2} value={redLines} onChange={(e) => setRedLines(e.target.value)} placeholder="Ej. Margen FCF < 20% dos trimestres seguidos o dilución > 3% anual…" className="focus-ring w-full rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-xs leading-5" />
+          <span className="mb-1 block text-xs font-bold text-[var(--warning)]">{tr("Líneas rojas (qué invalidaría mi tesis)")}</span>
+          <textarea rows={2} value={redLines} onChange={(e) => setRedLines(e.target.value)} placeholder={tr("Ej. Margen FCF < 20% dos trimestres seguidos o dilución > 3% anual…")} className="focus-ring w-full rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-xs leading-5" />
         </label>
 
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block">
-            <span className="mb-1 block text-xs font-bold">Checklist Pre-Earnings</span>
-            <textarea rows={2} value={preEarnings} onChange={(e) => setPreEarnings(e.target.value)} placeholder="KPIs y guidance clave a vigilar…" className="focus-ring w-full rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-xs leading-5" />
+            <span className="mb-1 block text-xs font-bold">{tr("Checklist Pre-Earnings")}</span>
+            <textarea rows={2} value={preEarnings} onChange={(e) => setPreEarnings(e.target.value)} placeholder={tr("KPIs y guidance clave a vigilar…")} className="focus-ring w-full rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-xs leading-5" />
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-bold">Notas Post-Earnings</span>
-            <textarea rows={2} value={postEarnings} onChange={(e) => setPostEarnings(e.target.value)} placeholder="¿Beat/miss en lo importante? ¿Cambió el discurso?" className="focus-ring w-full rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-xs leading-5" />
+            <span className="mb-1 block text-xs font-bold">{tr("Notas Post-Earnings")}</span>
+            <textarea rows={2} value={postEarnings} onChange={(e) => setPostEarnings(e.target.value)} placeholder={tr("¿Beat/miss en lo importante? ¿Cambió el discurso?")} className="focus-ring w-full rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-xs leading-5" />
           </label>
         </div>
 
         {status === "sold" && (
           <label className="block">
-            <span className="mb-1 block text-xs font-bold text-[var(--accent)]">Post-Mortem / aprendizaje</span>
-            <textarea rows={2} value={postMortem} onChange={(e) => setPostMortem(e.target.value)} placeholder="Qué acertaste y qué cambiarías en tu próximo análisis…" className="focus-ring w-full rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-xs leading-5" />
+            <span className="mb-1 block text-xs font-bold text-[var(--accent)]">{tr("Post-Mortem / aprendizaje")}</span>
+            <textarea rows={2} value={postMortem} onChange={(e) => setPostMortem(e.target.value)} placeholder={tr("Qué acertaste y qué cambiarías en tu próximo análisis…")} className="focus-ring w-full rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-xs leading-5" />
           </label>
         )}
 
         <label className="block">
-          <span className="mb-1 block text-[10.5px] font-semibold text-[var(--muted)]">Nota para el historial de versiones</span>
-          <input value={versionNote} onChange={(e) => setVersionNote(e.target.value)} placeholder="Ej. Revisión tras resultados Q4 2026" className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-3 text-xs" />
+          <span className="mb-1 block text-[10.5px] font-semibold text-[var(--muted)]">{tr("Nota para el historial de versiones")}</span>
+          <input value={versionNote} onChange={(e) => setVersionNote(e.target.value)} placeholder={tr("Ej. Revisión tras resultados Q4 2026")} className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-3 text-xs" />
         </label>
       </form>
 
@@ -224,10 +236,10 @@ export function ThesisEditor({ ticker }: { ticker: string }) {
           <div className="flex items-center justify-between gap-2">
             <p className="eyebrow flex items-center gap-1.5 text-[var(--accent)]">
               <Sparkles size={12} />
-              Auditor IA · Gemini
+              {tr("Auditor IA · Gemini")}
             </p>
           </div>
-          <h3 className="mt-1 text-sm font-bold">Contrasta tu tesis con los datos</h3>
+          <h3 className="mt-1 text-sm font-bold">{tr("Contrasta tu tesis con los datos")}</h3>
 
           <button
             type="button"
@@ -236,13 +248,28 @@ export function ThesisEditor({ ticker }: { ticker: string }) {
             className="focus-ring mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#3b82f6] to-[#06b6d4] text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {auditing ? <LoaderCircle size={14} className="animate-spin" /> : <Sparkles size={14} />}
-            {auditing ? "Auditando con datos reales…" : "Auditar tesis con Gemini"}
+            {tr(auditing ? "Auditando con datos reales…" : "Auditar tesis con Gemini")}
           </button>
+
+          <button
+            type="button"
+            onClick={() => setShowPayloadPreview((v) => !v)}
+            className="mt-2 inline-flex w-full items-center justify-center gap-1.5 text-[10.5px] font-semibold text-[var(--muted)] hover:text-[var(--foreground)]"
+          >
+            <Eye size={12} />
+            {tr(showPayloadPreview ? "Ocultar datos que se enviarán" : "Ver datos que se enviarán a la IA")}
+          </button>
+
+          {showPayloadPreview && (
+            <pre className="num mt-2 max-h-44 overflow-auto rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-2.5 text-[10px] leading-4 text-[var(--muted)] scrollbar-thin">
+              {tr(JSON.stringify(previewPayload, null, 2))}
+            </pre>
+          )}
 
           {auditError && (
             <p className="mt-3 flex gap-2 rounded-lg bg-rose-500/10 p-2.5 text-[11px] leading-4 text-[var(--negative)]">
               <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-              {auditError}
+              {tr(auditError)}
             </p>
           )}
 
@@ -250,9 +277,9 @@ export function ThesisEditor({ ticker }: { ticker: string }) {
             <div className="mt-4 space-y-3.5 border-t border-[var(--line)] pt-3.5 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className={cn("rounded-full px-2.5 py-0.5 text-[10px] font-extrabold", VERDICT_META[audit.verdict].className)}>
-                  {VERDICT_META[audit.verdict].label}
+                  {tr(VERDICT_META[audit.verdict].label)}
                 </span>
-                <span className="num text-xs font-extrabold">Alineación: {audit.alignmentScore}/100</span>
+                <span className="num text-xs font-extrabold">{tr("Alineación:")} {tr(audit.alignmentScore)}/100</span>
               </div>
 
               <div className="h-1.5 overflow-hidden rounded-full bg-[var(--line)]">
@@ -265,11 +292,31 @@ export function ThesisEditor({ ticker }: { ticker: string }) {
                 />
               </div>
 
-              <p className="text-[11.5px] leading-5 font-medium">{audit.headline}</p>
+              <p className="text-[11.5px] leading-5 font-medium">{tr(audit.headline)}</p>
+
+              {/* Semantic verification summary */}
+              {audit.verification && (
+                <div className={cn(
+                  "flex flex-wrap items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-bold",
+                  audit.verification.passed
+                    ? "bg-emerald-500/10 text-[var(--positive)]"
+                    : "bg-amber-500/10 text-[var(--warning)]",
+                )}>
+                  <ShieldCheck size={12} />
+                  {tr(audit.verification.passed
+                    ? `Verificado (${audit.verification.verifiedClaims} claims con evidencia)`
+                    : `${audit.verification.downgradedClaims} degradada(s) a no verificable`)}
+                  {audit.verification.piiRedactedCount > 0 && (
+                    <span className="ml-auto rounded bg-[var(--surface)] px-1.5 py-0.5 text-[9.5px] text-[var(--muted)]">
+                      {tr(audit.verification.piiRedactedCount)} {tr("PII redactado(s)")}
+                    </span>
+                  )}
+                </div>
+              )}
 
               {/* Fact-check Claims */}
               <div className="space-y-1.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Contraste con estados</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("Contraste con estados (hechos verificables)")}</p>
                 {audit.claims.map((c, idx) => (
                   <div key={idx} className="rounded-lg bg-[var(--surface-muted)]/70 p-2">
                     <div className="flex items-start gap-1.5">
@@ -280,9 +327,22 @@ export function ThesisEditor({ ticker }: { ticker: string }) {
                       ) : (
                         <HelpCircle size={13} className="mt-0.5 shrink-0 text-[var(--warning)]" />
                       )}
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <strong className="block text-[11px] leading-snug">{c.claim}</strong>
                         <span className="text-[10.5px] leading-4 text-[var(--muted)]">{c.evidence}</span>
+                        {c.resolvedEvidence && c.resolvedEvidence.length > 0 && (
+                          <div className="mt-1.5 flex flex-wrap gap-1">
+                            {c.resolvedEvidence.map((ev) => (
+                              <span
+                                key={ev.id}
+                                title={tr(ev.id)}
+                                className="num rounded bg-[var(--surface)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--brand)] ring-1 ring-[var(--line)]"
+                              >
+                                {tr(ev.label)}: {tr(ev.value ?? "—")}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -291,29 +351,29 @@ export function ThesisEditor({ ticker }: { ticker: string }) {
 
               {/* Blind spots */}
               <div className="space-y-1.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--warning)]">Puntos ciegos</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--warning)]">{tr("Puntos ciegos")}</p>
                 {audit.blindSpots.map((b, idx) => (
                   <div key={idx} className="rounded-lg border border-amber-500/20 bg-amber-500/[0.05] p-2">
-                    <strong className="block text-[11px]">{b.title}</strong>
-                    <p className="mt-0.5 text-[10.5px] leading-4 text-[var(--muted)]">{b.detail}</p>
+                    <strong className="block text-[11px]">{tr(b.title)}</strong>
+                    <p className="mt-0.5 text-[10.5px] leading-4 text-[var(--muted)]">{tr(b.detail)}</p>
                   </div>
                 ))}
               </div>
 
               {/* Tough Questions */}
               <div>
-                <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Preguntas incómodas</p>
+                <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("Preguntas incómodas")}</p>
                 <ul className="list-disc space-y-1 pl-4 text-[11px] leading-4 text-[var(--foreground)]/90">
-                  {audit.toughQuestions.map((q, idx) => <li key={idx}>{q}</li>)}
+                  {audit.toughQuestions.map((q, idx) => <li key={idx}>{tr(q)}</li>)}
                 </ul>
               </div>
 
               <p className="rounded-lg bg-[var(--brand-soft)]/50 p-2 text-[10.5px] leading-4">
-                <strong className="text-[var(--brand)]">Coherencia Fair Value:</strong> {audit.fairValueCheck}
+                <strong className="text-[var(--brand)]">{tr("Coherencia Fair Value:")}</strong> {tr(audit.fairValueCheck)}
               </p>
 
               <p className="num text-[9.5px] text-[var(--muted)]">
-                Última auditoría: {audit.auditedAt}
+                {tr("Última auditoría:")} {tr(audit.auditedAt)}
               </p>
             </div>
           )}
@@ -322,25 +382,25 @@ export function ThesisEditor({ ticker }: { ticker: string }) {
         <section className="panel p-4">
           <p className="eyebrow flex items-center gap-1.5">
             <History size={12} className="text-[var(--brand)]" />
-            Historial de versiones
+            {tr("Historial de versiones")}
           </p>
-          <h3 className="mt-0.5 mb-3 text-sm font-bold">Evolución de tu tesis</h3>
+          <h3 className="mt-0.5 mb-3 text-sm font-bold">{tr("Evolución de tu tesis")}</h3>
 
           {!existing || existing.versions.length === 0 ? (
             <p className="text-xs text-[var(--muted)]">
-              Al guardar tu tesis se creará una instantánea fechada para comparar tu visión con el tiempo.
+              {tr("Al guardar tu tesis se creará una instantánea fechada para comparar tu visión con el tiempo.")}
             </p>
           ) : (
             <ol className="space-y-2.5">
               {[...existing.versions].reverse().map((v) => (
                 <li key={v.id} className="rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/60 p-3 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="num text-[10px] font-bold text-[var(--brand)]">{v.date}</span>
+                    <span className="num text-[10px] font-bold text-[var(--brand)]">{tr(v.date)}</span>
                     <span className="rounded bg-[var(--surface)] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[var(--muted)]">
                       {STATUS_OPTIONS.find((s) => s.key === v.status)?.label ?? v.status}
                     </span>
                   </div>
-                  <strong className="mt-1 block text-[11px]">{v.note}</strong>
+                  <strong className="mt-1 block text-[11px]">{tr(v.note)}</strong>
                   <p className="mt-1 line-clamp-3 text-[11px] leading-4 text-[var(--muted)]">{v.summary}</p>
                 </li>
               ))}
@@ -348,6 +408,8 @@ export function ThesisEditor({ ticker }: { ticker: string }) {
           )}
         </section>
       </div>
+
+      <ThesisHealthPanel ticker={cleanTicker} redLines={redLines} summary={summary} />
     </div>
   );
 }

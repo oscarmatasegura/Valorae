@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useState } from "react";
 import {
   Bar,
@@ -47,6 +48,7 @@ export function MetricBarCard({
   smartShareColor?: boolean;
   compact?: boolean;
 }) {
+  const tr = useTranslate();
   const workspace = useUserWorkspace();
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -175,7 +177,7 @@ export function MetricBarCard({
             <div className="flex items-center gap-2">
               <span className="size-2 shrink-0 rounded-full" style={{ background: effectiveColor }} />
               <p className="truncate text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                {title}
+                {tr(title)}
               </p>
             </div>
             <div className="mt-1 flex flex-wrap items-baseline gap-2">
@@ -197,7 +199,7 @@ export function MetricBarCard({
                         : "bg-rose-500/15 text-[var(--negative)]",
                   )}
                 >
-                  {badgeText}
+                  {tr(badgeText)}
                 </span>
               )}
             </div>
@@ -206,8 +208,8 @@ export function MetricBarCard({
           <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
-              title="Ampliar gráfico"
-              aria-label={`Ampliar ${title}`}
+              title={tr("Ampliar gráfico")}
+              aria-label={tr(`Ampliar ${title}`)}
               onClick={() => setModalOpen(true)}
               className="focus-ring grid size-7 place-items-center rounded-lg border border-transparent text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
             >
@@ -215,8 +217,8 @@ export function MetricBarCard({
             </button>
             <button
               type="button"
-              title="Descargar foto PNG"
-              aria-label={`Exportar ${title} en PNG`}
+              title={tr("Descargar foto PNG")}
+              aria-label={tr(`Exportar ${title} en PNG`)}
               onClick={() => setModalOpen(true)}
               className="focus-ring grid size-7 place-items-center rounded-lg border border-transparent text-[var(--muted)] transition-colors hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
             >
@@ -225,8 +227,8 @@ export function MetricBarCard({
           </div>
         </div>
 
-        {renderChart(currentHorizon, compact ? "h-44" : "h-52")}
-        {subtitle && <p className="mt-2 text-[10px] text-[var(--muted)]">{subtitle}</p>}
+        {tr(renderChart(currentHorizon, compact ? "h-44" : "h-52"))}
+        {subtitle && <p className="mt-2 text-[10px] text-[var(--muted)]">{tr(subtitle)}</p>}
       </section>
 
       <ChartExportModal

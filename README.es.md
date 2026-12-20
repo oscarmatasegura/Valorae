@@ -47,7 +47,7 @@ El registro muestra dos pasos. El asistente consulta las métricas y ejecuta la 
 
 ![Asistente de investigación con las dos herramientas utilizadas y el resultado del cálculo](docs/screenshots/research.png)
 
-**Para continuar**, usa **Comparador** para contrastar empresas, guarda tus supuestos en **Mis Tesis** o registra posiciones y dividendos en **Mi Cartera**. Antes de cambiar de navegador, exporta una copia JSON desde **Configuración**.
+**Para continuar**, usa **Comparador** para contrastar empresas, vigila tus líneas rojas en **Mis Tesis → Salud de la tesis** y **Alertas** (`/alerts`), registra posiciones y dividendos en **Mi Cartera**, o activa **Configuración → Modo desarrollador** para abrir el **Laboratorio de IA** (`/lab`). Antes de cambiar de navegador, exporta una copia JSON desde **Configuración**.
 
 <a id="demo"></a>
 ## Probar en local
@@ -83,24 +83,54 @@ Usa [.env.example](.env.example) como plantilla para un archivo privado `.env`. 
 ```mermaid
 flowchart TD
   A[SEC XBRL · Yahoo · Demo] --> B[TypeScript · Decimal.js]
-  B --> C[14 herramientas · Zod]
-  D[Informes SEC] --> E[Secciones · BM25 y vectores]
-  E --> F[Fusión de resultados · RRF]
+  B --> C[14 herramientas solo lectura · Zod]
+  D[Informes SEC 10-K/10-Q/20-F] --> E[Secciones · BM25 y vectores]
+  E --> F[Fusión RRF + asOfDate]
   F --> C
-  C --> G[Resumen por reglas]
-  C --> H[Resumen opcional con Gemini]
-  G --> I[Next.js · React]
+  C --> G[Gemini Function Calling nativo]
+  C --> H[Planificador offline por reglas]
+  G --> I[Verificador semántico · PII e inyección]
   H --> I
+  I --> J[Next.js UI · /research · /alerts]
+  I --> K[Laboratorio de IA · /lab]
 ```
 
 | Explora el código | Qué encontrarás |
 | --- | --- |
 | [Valoración](src/lib/financial/dcf.ts) · [Origen de datos](src/lib/trust/) | Las funciones financieras calculan las cifras. Los datos ausentes se muestran como **—** o **N/M**. |
-| [Planificador](src/lib/agent/orchestrator.ts) · [Herramientas](src/lib/agent/tools.ts) | Un conjunto de reglas elige las herramientas según la pregunta. Gemini puede resumir los resultados. |
-| [Búsqueda documental](src/lib/rag/retrieval.ts) | Combina los resultados por palabras clave y por vectores para localizar fragmentos en los informes indexados. |
-| [Verificación de tesis](src/lib/ai/verification.ts) · [Pruebas](tests/) | Comprueba referencias a evidencias en las auditorías de tesis. Las interpretaciones aún requieren revisión humana. |
+| [Agente con herramientas](src/lib/agent/orchestrator.ts) · [Tools](src/lib/agent/tools.ts) | **Function Calling nativo de Gemini** sobre 14 herramientas Zod de solo lectura, con respaldo en un [planificador](src/lib/agent/planner.ts) determinista. |
+| [Búsqueda documental](src/lib/rag/retrieval.ts) | Combina BM25 + vectores con RRF (`k = 60`), reranking por sección/tabla y filtro temporal `filingDate < asOfDate`. |
+| [Salud de la tesis](src/lib/thesis/rules-engine.ts) · [Alertas](src/app/alerts/page.tsx) | Motor determinista de líneas rojas cuantitativas con aprobación explícita para reglas sugeridas. |
+| [Verificación](src/lib/ai/verification.ts) · [Seguridad](src/lib/ai/security.ts) | Comprueba `evidenceIds`, contradicciones numéricas/signo, redacción de PII e intentos de prompt injection. |
+| [Laboratorio de IA](src/lib/eval/) · [Observabilidad](src/lib/server/observability.ts) | 100 casos estructurados (`28 dev / 72 eval`), métricas IR/clasificación, interfaz `/lab` y registro de latencia p50/p95 y tokens. |
 
-**Persistencia.** Las carteras y tesis se guardan en el navegador. El [índice documental](src/server/repositories/local-document-store.ts) usa memoria y archivos locales del servidor. El [esquema Prisma](prisma/schema.prisma) y la [configuración de pgvector](docker-compose.yml) preparan la integración con una base de datos. El recorrido utiliza almacenamiento local.
+### Laboratorio de IA (`/lab`)
+
+![Laboratorio de IA de Valorae comparando las estrategias A hasta G y una ejecución real con Gemini](docs/screenshots/lab.png)
+
+#### Suite offline determinista y RAG (`pnpm eval:compare`)
+Mide código TypeScript real (verificador semántico, detectores de seguridad, recuperación BM25/coseno/RRF sobre `src/lib/eval/corpus.ts` y planificador de herramientas). **No representa puntuaciones de un LLM en vivo.**
+
+| Estrategia | Modo | Superados | Pass Rate | F1 | Recall@3 / MRR / nDCG@5 |
+| --- | --- | :---: | :---: | :---: | :---: |
+| `A_basic_prompt` | `offline_deterministic` | 15/80 | 18,8 % | — | — |
+| `B_structured_dossier` | `offline_deterministic` | 40/80 | 50,0 % | 0,5555 | — |
+| `C_dossier_semantic_verifier` | `offline_deterministic` | 74/80 | 92,5 % | 0,9516 | — |
+| `D_rag_semantic` | `offline_deterministic` | 10/10 | 100,0 % | — | 1,00 / 0,95 / 0,9631 |
+| `E_rag_hybrid_rrf` | `offline_deterministic` | 10/10 | 100,0 % | — | 1,00 / 1,00 / 1,00 |
+| `F_rag_hybrid_rerank` | `offline_deterministic` | 10/10 | 100,0 % | — | 1,00 / 1,00 / 1,00 |
+| `G_deterministic_agent` | `offline_deterministic` | 10/10 | 100,0 % | — | — |
+
+#### Muestra controlada en vivo con Gemini (`pnpm eval:ai --limit 10`)
+
+| Modelo | Split / Muestra | Superados | F1 | Latencia (p50 / p95) | Tokens (in / out) | Coste est. |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `gemini-3.5-flash-lite` | `eval` (`n = 10` estratificada) | 10/10 (100 %) | 1,00 | 463 ms / 606 ms | 1.348 / 481 | `$0.000327` |
+
+**Persistencia.** Las carteras y tesis se guardan en el navegador. El [índice documental](src/server/repositories/local-document-store.ts) usa memoria y archivos locales por defecto, con un [PrismaDocumentStore](src/server/repositories/prisma-repository.ts) perezoso y [pgvector](docker-compose.yml) listos para PostgreSQL. Diagnóstico en `GET /api/health`.
+
+### Documentación técnica
+[Arquitectura IA](docs/ai-architecture.md) · [Pipeline RAG](docs/rag-pipeline.md) · [Evaluación IA](docs/ai-evaluation.md) · [Verificación de evidencias](docs/evidence-verification.md) · [Datos point-in-time](docs/point-in-time-data.md) · [Seguridad y privacidad](docs/security-and-privacy.md) · [Despliegue](docs/deployment.md) · [Limitaciones](docs/limitations.md)
 
 ### Reproducir las comprobaciones
 
@@ -108,10 +138,11 @@ flowchart TD
 pnpm typecheck
 pnpm lint
 pnpm test
+pnpm eval:compare
 pnpm build
 ```
 
-Las pruebas cubren cálculos financieros, búsqueda documental y herramientas. Queda pendiente medir la precisión de Gemini con preguntas reales de analistas.
+Las pruebas cubren cálculos financieros, valoración point-in-time, búsqueda documental, esquemas de herramientas, reglas de tesis, observabilidad e integración API. La evaluación en vivo con Gemini corresponde a una muestra estratificada pequeña (`n = 10`); consulta [docs/ai-evaluation.md](docs/ai-evaluation.md) y [docs/limitations.md](docs/limitations.md).
 
 ---
 

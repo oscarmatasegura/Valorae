@@ -242,3 +242,244 @@ model ManualDataOverride {
 
   @@index([companyId, fiscalPeriod])
 }
+
+// =============================================================================
+// Valorae 2.0 — Workspaces, Portfolios, Structured Theses, RAG & Evaluations
+// =============================================================================
+
+model Workspace {
+  id           String             @id @default(cuid())
+  ownerId      String
+  name         String
+  baseCurrency String             @default("EUR")
+  settingsJson Json?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  portfolios   Portfolio[]
+  theses       InvestmentThesis[]
+  alerts       Alert[]
+
+  @@index([ownerId])
+}
+
+model Portfolio {
+  id           String                 @id @default(cuid())
+  workspaceId  String
+  name         String
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+  workspace    Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  positions    PortfolioPosition[]
+  transactions PortfolioTransaction[]
+
+  @@index([workspaceId])
+}
+
+model PortfolioPosition {
+  id             String    @id @default(cuid())
+  portfolioId    String
+  ticker         String
+  shares         Decimal   @db.Decimal(24, 6)
+  avgCost        Decimal   @db.Decimal(24, 6)
+  fairValue      Decimal?  @db.Decimal(24, 6)
+  targetBuyPrice Decimal?  @db.Decimal(24, 6)
+  updatedAt      DateTime  @updatedAt
+  portfolio      Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@unique([portfolioId, ticker])
+}
+
+model PortfolioTransaction {
+  id          String    @id @default(cuid())
+  portfolioId String
+  ticker      String
+  type        String
+  date        DateTime
+  shares      Decimal   @db.Decimal(24, 6)
+  price       Decimal   @db.Decimal(24, 6)
+  fee         Decimal   @default(0) @db.Decimal(24, 6)
+  note        String?
+  createdAt   DateTime  @default(now())
+  portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@index([portfolioId, ticker, date])
+}
+
+model InvestmentThesis {
+  id          String            @id @default(cuid())
+  workspaceId String
+  ticker      String
+  status      String
+  conviction  String
+  moatTrend   String
+  summary     String
+  catalysts   String?
+  risks       String?
+  redLines    String?
+  postMortem  String?
+  updatedAt   DateTime          @updatedAt
+  workspace   Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  versions    ThesisVersion[]
+  conditions  ThesisCondition[]
+
+  @@unique([workspaceId, ticker])
+}
+
+model ThesisVersion {
+  id        String           @id @default(cuid())
+  thesisId  String
+  summary   String
+  moatTrend String
+  status    String
+  note      String
+  createdAt DateTime         @default(now())
+  thesis    InvestmentThesis @relation(fields: [thesisId], references: [id], onDelete: Cascade)
+
+  @@index([thesisId, createdAt])
+}
+
+model ThesisCondition {
+  id          String           @id @default(cuid())
+  thesisId    String
+  metric      String
+  operator    String
+  threshold   Decimal          @db.Decimal(24, 6)
+  unit        String
+  window      String?
+  severity    String           @default("media")
+  lastStatus  String?
+  lastValue   Decimal?         @db.Decimal(24, 6)
+  evaluatedAt DateTime?
+  thesis      InvestmentThesis @relation(fields: [thesisId], references: [id], onDelete: Cascade)
+
+  @@index([thesisId])
+}
+
+model FinancialDocument {
+  id              String          @id @default(cuid())
+  ticker          String
+  cik             String?
+  formType        String
+  accessionNumber String
+  filingDate      DateTime
+  fiscalYear      Int?
+  sourceUrl       String
+  parserVersion   String          @default("v2.0")
+  chunkCount      Int             @default(0)
+  indexedAt       DateTime        @default(now())
+  chunks          DocumentChunk[]
+
+  @@unique([ticker, accessionNumber])
+  @@index([ticker, filingDate])
+}
+
+model DocumentChunk {
+  id              String            @id @default(cuid())
+  documentId      String
+  chunkKey        String            @unique
+  section         String
+  subsection      String?
+  chunkIndex      Int
+  content         String
+  isTable         Boolean           @default(false)
+  embeddingModel  String?
+  embeddingJson   Json?
+  parserVersion   String            @default("v2.0")
+  // Optional pgvector column added by prisma/init-pgvector.sql for HNSW ANN search.
+  document        FinancialDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, section])
+}
+
+model FinancialEvidenceRecord {
+  id              String   @id @default(cuid())
+  evidenceKey     String   @unique
+  ticker          String
+  metric          String
+  value           String?
+  unit            String
+  currency        String?
+  fiscalPeriod    String?
+  periodEnd       DateTime?
+  filingDate      DateTime?
+  source          String
+  sourceUrl       String?
+  accessionNumber String?
+  kind            String
+  calculationJson Json?
+  retrievedAt     DateTime @default(now())
+
+  @@index([ticker, metric])
+}
+
+model AIAnalysis {
+  id               String   @id @default(cuid())
+  ticker           String?
+  analysisType     String
+  model            String
+  promptVersion    String
+  verdict          String?
+  payloadJson      Json
+  verificationJson Json?
+  createdAt        DateTime @default(now())
+
+  @@index([ticker, analysisType, createdAt])
+}
+
+model AIExecution {
+  id             String   @id @default(cuid())
+  requestId      String   @unique
+  operation      String
+  model          String?
+  latencyMs      Int
+  inputTokens    Int?
+  outputTokens   Int?
+  estimatedCost  Decimal? @db.Decimal(16, 8)
+  retrievedCount Int      @default(0)
+  cacheHit       Boolean  @default(false)
+  status         String
+  errorCode      String?
+  createdAt      DateTime @default(now())
+
+  @@index([operation, createdAt])
+}
+
+model EvaluationRun {
+  id            String             @id @default(cuid())
+  strategy      String
+  datasetName   String
+  model         String?
+  promptVersion String
+  mode          String             @default("offline")
+  metricsJson   Json
+  gitCommit     String?
+  createdAt     DateTime           @default(now())
+  results       EvaluationResult[]
+}
+
+model EvaluationResult {
+  id          String        @id @default(cuid())
+  runId       String
+  caseId      String
+  category    String
+  passed      Boolean
+  latencyMs   Int?
+  detailsJson Json
+  run         EvaluationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([runId, category])
+}
+
+model Alert {
+  id          String    @id @default(cuid())
+  workspaceId String
+  ticker      String
+  kind        String
+  severity    String
+  message     String
+  read        Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, read, createdAt])
+}

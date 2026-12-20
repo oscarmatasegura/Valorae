@@ -2,7 +2,7 @@
 
 No revertir sin aprobación explícita del usuario.
 
-- **ADR-001 (Marca e idioma)**: La app se llama **Valorae** y toda la UI está en **español**, conservando siglas financieras estándar (`P/E`, `FCF`, `ROIC`, `CAGR`, `TTM`, `NTM`, `SBC`, `WACC`, `DCF`).
+- **ADR-001 (Marca e idioma)**: La app se llama **Valorae** y toda la UI permite **ES (predeterminado) e inglés** a petición expresa del usuario, conservando siglas financieras estándar (`P/E`, `FCF`, `ROIC`, `CAGR`, `TTM`, `NTM`, `SBC`, `WACC`, `DCF`).
 - **ADR-002 (Tema por defecto)**: **Modo Oscuro** por defecto (`valorae-theme` en `localStorage`); toggle con `useSyncExternalStore`.
 - **ADR-003 (Rigor de datos)**: `null` significa dato ausente (`—`/`N/M`), nunca `0`. Quality Scorecard y Señales Valorae son deterministas en `src/lib/financial/insights.ts`.
 - **ADR-004 (Proveedores y calculadoras)**: Híbrido `Massive + SEC EDGAR XBRL` + fallback `Mock` (10A). Calculadoras soportan Demo, Live y Manual.

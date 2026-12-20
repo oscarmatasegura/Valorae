@@ -9,10 +9,16 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "tsx prisma/seed.ts",
+    "eval:offline": "tsx scripts/eval.ts offline",
+    "eval:rag": "tsx scripts/eval.ts rag",
+    "eval:ai": "tsx scripts/eval.ts ai",
+    "eval:compare": "tsx scripts/eval.ts compare",
+    "eval:report": "tsx scripts/eval.ts report"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

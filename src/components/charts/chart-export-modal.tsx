@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useRef, useState, type ReactNode } from "react";
 import { Check, Copy, Download, LoaderCircle, Moon, Sun, X } from "lucide-react";
 import {
@@ -29,6 +30,7 @@ export function ChartExportModal({
   ticker?: string;
   renderChart: (horizon: ChartHorizon) => ReactNode;
 }) {
+  const tr = useTranslate();
   const previewRef = useRef<HTMLDivElement>(null);
   const [title, setTitle] = useState(defaultTitle);
   const [subtitle, setSubtitle] = useState(defaultSubtitle ?? "");
@@ -98,12 +100,12 @@ export function ChartExportModal({
       >
         <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-3.5">
           <div>
-            <p className="eyebrow">Vista ampliada y captura PNG (2x)</p>
-            <h3 className="text-sm font-bold">Personaliza el título, la leyenda y el horizonte</h3>
+            <p className="eyebrow">{tr("Vista ampliada y captura PNG (2x)")}</p>
+            <h3 className="text-sm font-bold">{tr("Personaliza el título, la leyenda y el horizonte")}</h3>
           </div>
           <button
             type="button"
-            aria-label="Cerrar modal"
+            aria-label={tr("Cerrar modal")}
             onClick={onClose}
             className="grid size-8 place-items-center rounded-lg text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
           >
@@ -114,7 +116,7 @@ export function ChartExportModal({
         <div className="grid gap-5 p-5 lg:grid-cols-[260px_minmax(0,1fr)]">
           <div className="space-y-4">
             <label className="block">
-              <span className="mb-1 block text-[11px] font-bold text-[var(--muted)]">Título</span>
+              <span className="mb-1 block text-[11px] font-bold text-[var(--muted)]">{tr("Título")}</span>
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -123,17 +125,17 @@ export function ChartExportModal({
             </label>
 
             <label className="block">
-              <span className="mb-1 block text-[11px] font-bold text-[var(--muted)]">Leyenda / subtítulo</span>
+              <span className="mb-1 block text-[11px] font-bold text-[var(--muted)]">{tr("Leyenda / subtítulo")}</span>
               <input
                 value={subtitle}
                 onChange={(e) => setSubtitle(e.target.value)}
-                placeholder="Ej. Crecimiento anual compuesto · USD (M)"
+                placeholder={tr("Ej. Crecimiento anual compuesto · USD (M)")}
                 className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-3 text-xs"
               />
             </label>
 
             <div>
-              <span className="mb-1.5 block text-[11px] font-bold text-[var(--muted)]">Rango de tiempo</span>
+              <span className="mb-1.5 block text-[11px] font-bold text-[var(--muted)]">{tr("Rango de tiempo")}</span>
               <div className="grid grid-cols-4 gap-1 rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-0.5">
                 {([
                   ["3y", "3A"],
@@ -150,14 +152,14 @@ export function ChartExportModal({
                       horizon === key ? "bg-[var(--brand)] text-white" : "text-[var(--muted)]",
                     )}
                   >
-                    {label}
+                    {tr(label)}
                   </button>
                 ))}
               </div>
             </div>
 
             <div>
-              <span className="mb-1.5 block text-[11px] font-bold text-[var(--muted)]">Tema de la imagen</span>
+              <span className="mb-1.5 block text-[11px] font-bold text-[var(--muted)]">{tr("Tema de la imagen")}</span>
               <div className="grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
@@ -170,7 +172,7 @@ export function ChartExportModal({
                   )}
                 >
                   <Moon size={13} />
-                  Oscuro
+                  {tr("Oscuro")}
                 </button>
                 <button
                   type="button"
@@ -183,7 +185,7 @@ export function ChartExportModal({
                   )}
                 >
                   <Sun size={13} />
-                  Claro
+                  {tr("Claro")}
                 </button>
               </div>
             </div>
@@ -195,10 +197,10 @@ export function ChartExportModal({
                 onChange={(e) => setWatermark(e.target.checked)}
                 className="accent-[var(--brand)]"
               />
-              Mostrar marca «Valorae»
+              {tr("Mostrar marca «Valorae»")}
             </label>
 
-            {error && <p className="rounded-lg bg-rose-500/10 p-2 text-[11px] text-[var(--negative)]">{error}</p>}
+            {error && <p className="rounded-lg bg-rose-500/10 p-2 text-[11px] text-[var(--negative)]">{tr(error)}</p>}
 
             <div className="space-y-2 pt-2">
               <button
@@ -208,7 +210,7 @@ export function ChartExportModal({
                 className="focus-ring inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[var(--brand)] text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
               >
                 {busy ? <LoaderCircle size={14} className="animate-spin" /> : <Download size={14} />}
-                Descargar PNG
+                {tr("Descargar PNG")}
               </button>
               <button
                 type="button"
@@ -217,7 +219,7 @@ export function ChartExportModal({
                 className="focus-ring inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] text-xs font-bold hover:border-[var(--brand)] disabled:opacity-60"
               >
                 {copied ? <Check size={14} className="text-[var(--positive)]" /> : <Copy size={14} />}
-                {copied ? "¡Copiada!" : "Copiar imagen"}
+                {tr(copied ? "¡Copiada!" : "Copiar imagen")}
               </button>
             </div>
           </div>
@@ -237,16 +239,16 @@ export function ChartExportModal({
                     {ticker}
                   </span>
                 )}
-                <h4 className="text-base font-extrabold">{title || defaultTitle}</h4>
+                <h4 className="text-base font-extrabold">{tr(title || defaultTitle)}</h4>
               </div>
-              {subtitle && <p className="mt-1 text-xs opacity-70">{subtitle}</p>}
+              {subtitle && <p className="mt-1 text-xs opacity-70">{tr(subtitle)}</p>}
             </div>
             <div ref={previewRef} className="h-[310px] w-full">
               {renderChart(horizon)}
             </div>
             {watermark && (
               <div className="mt-2 flex items-center justify-between border-t border-white/10 pt-2 text-[10px] opacity-60">
-                <span>{new Date().toLocaleDateString("es-ES")}</span>
+                <span>{new Date().toLocaleDateString(tr("es-ES"))}</span>
                 <strong className="font-extrabold text-blue-400 opacity-100">Valorae</strong>
               </div>
             )}

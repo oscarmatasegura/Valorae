@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useCallback, useState } from "react";
 import {
   Bar,
@@ -57,6 +58,7 @@ function CombinedChartCard({
   legend: { label: string; color: string }[];
   renderChart: (h: ChartHorizon, heightClass: string) => React.ReactNode;
 }) {
+  const tr = useTranslate();
   const [open, setOpen] = useState(false);
 
   return (
@@ -67,27 +69,27 @@ function CombinedChartCard({
       >
         <div className="mb-3 flex items-start justify-between gap-2">
           <div>
-            <p className="eyebrow">{subtitle}</p>
-            <h3 className="mt-0.5 text-sm font-bold">{title}</h3>
+            <p className="eyebrow">{tr(subtitle)}</p>
+            <h3 className="mt-0.5 text-sm font-bold">{tr(title)}</h3>
             <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[10px] font-semibold text-[var(--muted)]">
               {legend.map((item) => (
                 <span key={item.label} className="flex items-center gap-1">
                   <i className="size-2 rounded-full" style={{ background: item.color }} />
-                  {item.label}
+                  {tr(item.label)}
                 </span>
               ))}
             </div>
           </div>
           <button
             type="button"
-            aria-label={`Exportar ${title} en PNG`}
+            aria-label={tr(`Exportar ${title} en PNG`)}
             onClick={() => setOpen(true)}
             className="focus-ring grid size-7 shrink-0 place-items-center rounded-lg text-[var(--muted)] transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
           >
             <Camera size={13} />
           </button>
         </div>
-        {renderChart(horizon, "h-56")}
+        {tr(renderChart(horizon, "h-56"))}
       </section>
 
       <ChartExportModal
@@ -110,6 +112,7 @@ export function ChartWall({
   company: CompanyDataset;
   ttm: FinancialPeriod | null;
 }) {
+  const tr = useTranslate();
   const workspace = useUserWorkspace();
   const [horizon, setHorizon] = useState<ChartHorizon>(workspace.settings.defaultChartHorizon);
   const [viewMode, setViewMode] = useState<"individual" | "studio">("individual");
@@ -142,7 +145,7 @@ export function ChartWall({
             )}
           >
             <LayoutGrid size={13} />
-            Gráficas individuales
+            {tr("Gráficas individuales")}
           </button>
           <button
             type="button"
@@ -155,14 +158,14 @@ export function ChartWall({
             )}
           >
             <SlidersHorizontal size={13} />
-            Combinar métricas (Studio)
+            {tr("Combinar métricas (Studio)")}
           </button>
         </div>
 
         {viewMode === "individual" && (
           <div className="flex items-center gap-2">
             <span className="hidden text-[10.5px] font-semibold text-[var(--muted)] sm:inline">
-              Horizonte:
+              {tr("Horizonte:")}
             </span>
             <div className="flex rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1">
               {([
@@ -182,7 +185,7 @@ export function ChartWall({
                       : "text-[var(--muted)] hover:text-[var(--foreground)]",
                   )}
                 >
-                  {label}
+                  {tr(label)}
                 </button>
               ))}
             </div>
@@ -203,7 +206,7 @@ export function ChartWall({
           <div className="grid gap-4 xl:grid-cols-2">
             <PriceChart data={company.priceHistory} currency={currency} ticker={ticker} />
             <MetricBarCard
-              title="Ingresos (Revenue)"
+              title={tr("Ingresos (Revenue)")}
               subtitle="Barras sólidas = histórico · Discontinuas = estimaciones"
               ticker={ticker}
               currency={currency}
@@ -218,7 +221,7 @@ export function ChartWall({
           {/* Row 2: The 3 Core Per-Share & Cash Engines (individual, super clear!) */}
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             <MetricBarCard
-              title="EPS Diluido"
+              title={tr("EPS Diluido")}
               subtitle="Beneficio por acción"
               ticker={ticker}
               currency={currency}
@@ -230,7 +233,7 @@ export function ChartWall({
               compact
             />
             <MetricBarCard
-              title="Free Cash Flow"
+              title={tr("Free Cash Flow")}
               subtitle="Caja libre generada (OCF − CapEx)"
               ticker={ticker}
               currency={currency}
@@ -242,7 +245,7 @@ export function ChartWall({
               compact
             />
             <MetricBarCard
-              title="Acciones Diluidas"
+              title={tr("Acciones Diluidas")}
               subtitle="Verde = recompras netas · Coral = dilución"
               ticker={ticker}
               currency={currency}
@@ -259,7 +262,7 @@ export function ChartWall({
           {/* Row 3: Operating Income + Net Income */}
           <div className="grid gap-4 xl:grid-cols-2">
             <MetricBarCard
-              title="Beneficio Operativo (EBIT)"
+              title={tr("Beneficio Operativo (EBIT)")}
               subtitle="Resultado operativo recurrente"
               ticker={ticker}
               currency={currency}
@@ -270,7 +273,7 @@ export function ChartWall({
               currentHorizon={horizon}
             />
             <MetricBarCard
-              title="Beneficio Neto"
+              title={tr("Beneficio Neto")}
               subtitle="Resultado final atribuible"
               ticker={ticker}
               currency={currency}
@@ -285,7 +288,7 @@ export function ChartWall({
           {/* Row 4: Margins + Returns on Capital */}
           <div className="grid gap-4 xl:grid-cols-2">
             <CombinedChartCard
-              title="Evolución de márgenes"
+              title={tr("Evolución de márgenes")}
               subtitle="Sostenibilidad y ciclo operativo"
               accentColor="#22d3ee"
               ticker={ticker}
@@ -324,7 +327,7 @@ export function ChartWall({
             />
 
             <CombinedChartCard
-              title="ROIC, ROE y ROA (%)"
+              title={tr("ROIC, ROE y ROA (%)")}
               subtitle="Retorno sobre el capital (referencia 15%)"
               accentColor="#10b981"
               ticker={ticker}
@@ -366,7 +369,7 @@ export function ChartWall({
           {/* Row 5: Cash vs Debt + SBC vs FCF */}
           <div className="grid gap-4 xl:grid-cols-2">
             <CombinedChartCard
-              title="Caja vs Deuda Total (M)"
+              title={tr("Caja vs Deuda Total (M)")}
               subtitle="Fortaleza de balance"
               accentColor="#f59e0b"
               ticker={ticker}
@@ -401,7 +404,7 @@ export function ChartWall({
             />
 
             <CombinedChartCard
-              title="SBC vs Free Cash Flow (M)"
+              title={tr("SBC vs Free Cash Flow (M)")}
               subtitle="Calidad real del flujo de caja"
               accentColor="#f43f5e"
               ticker={ticker}

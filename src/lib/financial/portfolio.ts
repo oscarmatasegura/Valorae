@@ -54,6 +54,96 @@ export type UserSettings = {
   qualityWeights: QualityWeights;
   aiModel: string;
   aiTone: "critical" | "balanced";
+  developerMode?: boolean;
+};
+
+export type ThesisConditionOperator = "gt" | "gte" | "lt" | "lte";
+
+export type ThesisConditionMetric =
+  | "revenueCagr3y"
+  | "fcfCagr3y"
+  | "epsCagr3y"
+  | "roicMedian5y"
+  | "operatingMargin"
+  | "grossMargin"
+  | "fcfMargin"
+  | "netDebtToEbitda"
+  | "sbcToFcf"
+  | "shareChangeCagr"
+  | "pe"
+  | "forwardPeFy1"
+  | "fcfYieldEv";
+
+export type ThesisConditionSeverity = "alta" | "media";
+
+export type ThesisConditionStatus =
+  | "cumplida"
+  | "en_vigilancia"
+  | "incumplida"
+  | "informacion_insuficiente"
+  | "pendiente_actualizacion";
+
+export type ThesisCondition = {
+  id: string;
+  metric: ThesisConditionMetric;
+  label: string;
+  operator: ThesisConditionOperator;
+  threshold: number;
+  unit: "pct" | "multiple";
+  tolerancePct?: number;
+  severity: ThesisConditionSeverity;
+  source?: "manual" | "ai_approved";
+  active: boolean;
+  note?: string;
+};
+
+export type ThesisConditionEvaluation = {
+  conditionId: string;
+  metric: ThesisConditionMetric;
+  label: string;
+  operator: ThesisConditionOperator;
+  threshold: number;
+  unit: "pct" | "multiple";
+  actualValue: number | null;
+  status: ThesisConditionStatus;
+  severity: ThesisConditionSeverity;
+  evidenceId: string | null;
+  explanation: string;
+  changedFromPrevious?: boolean;
+};
+
+export type ThesisAlert = {
+  id: string;
+  ticker: string;
+  conditionId: string;
+  label: string;
+  severity: ThesisConditionSeverity;
+  status: "incumplida" | "en_vigilancia";
+  message: string;
+  createdAt: string;
+  acknowledged?: boolean;
+};
+
+export type ThesisOverallHealth =
+  | "saludable"
+  | "en_vigilancia"
+  | "deteriorada"
+  | "informacion_insuficiente"
+  | "sin_condiciones";
+
+export type ThesisHealthReport = {
+  ticker: string;
+  evaluatedAt: string;
+  overallStatus: ThesisOverallHealth;
+  counts: {
+    cumplida: number;
+    en_vigilancia: number;
+    incumplida: number;
+    informacion_insuficiente: number;
+    pendiente_actualizacion: number;
+  };
+  evaluations: ThesisConditionEvaluation[];
+  alerts: ThesisAlert[];
 };
 
 export type ThesisAuditVerdict = "solida" | "con_matices" | "vulnerable";
@@ -62,6 +152,25 @@ export type ThesisAuditClaim = {
   claim: string;
   status: "respaldado" | "contradicho" | "no_verificable";
   evidence: string;
+  evidenceIds?: string[];
+  resolvedEvidence?: {
+    id: string;
+    label: string;
+    value: string | null;
+    fiscalPeriod: string | null;
+    kind: "reported" | "calculated" | "estimated";
+  }[];
+};
+
+export type AuditVerificationSummary = {
+  passed: boolean;
+  verifiedClaims: number;
+  downgradedClaims: number;
+  removedHallucinatedIds: number;
+  retryPerformed: boolean;
+  injectionSignalsDetected: string[];
+  piiRedactedCount: number;
+  issues: { claimIndex: number; code: string; detail: string }[];
 };
 
 export type ThesisAuditBlindSpot = {
@@ -78,6 +187,7 @@ export type ThesisAuditResult = {
   blindSpots: ThesisAuditBlindSpot[];
   toughQuestions: string[];
   fairValueCheck: string;
+  verification?: AuditVerificationSummary;
   modelUsed: string;
   auditedAt: string;
 };
@@ -127,6 +237,12 @@ export type CompanyThesis = {
   preEarnings?: string;
   postEarnings?: string;
   postMortem?: string;
+  horizonYears?: number;
+  entryPrice?: number;
+  targetReturn?: number;
+  conditions?: ThesisCondition[];
+  lastHealthReport?: ThesisHealthReport;
+  healthHistory?: { evaluatedAt: string; overallStatus: ThesisOverallHealth; breachedCount: number; watchCount: number }[];
   lastAudit?: ThesisAuditResult;
   updatedAt: string;
   versions: ThesisVersion[];

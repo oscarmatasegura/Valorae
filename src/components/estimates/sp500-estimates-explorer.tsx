@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/lib/i18n/language";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -62,6 +63,7 @@ type SortKey =
 const PAGE_SIZE = 15;
 
 export function Sp500EstimatesExplorer() {
+  const tr = useTranslate();
   const [query, setQuery] = useState("");
   const [sector, setSector] = useState<string>("Destacadas");
   const [page, setPage] = useState(0);
@@ -215,12 +217,12 @@ export function Sp500EstimatesExplorer() {
     <div className="page">
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="eyebrow">Consenso de analistas · Índice S&amp;P 500</p>
+          <p className="eyebrow">{tr("Consenso de analistas · Índice S&P 500")}</p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
-            Estimaciones S&amp;P 500
+            {tr("Estimaciones S&P 500")}
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-[var(--muted)]">
-            Explora Forward P/E (FY1/FY2), crecimiento esperado de EPS, revisiones a 90 días y precio objetivo para las {SP500_COMPANIES.length} empresas del índice.
+            {tr("Explora Forward P/E (FY1/FY2), crecimiento esperado de EPS, revisiones a 90 días y precio objetivo para las")} {SP500_COMPANIES.length} {tr("empresas del índice.")}
           </p>
         </div>
 
@@ -231,7 +233,7 @@ export function Sp500EstimatesExplorer() {
             className="focus-ring inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 text-xs font-bold hover:border-[var(--positive)] hover:text-[var(--positive)]"
           >
             <Download size={14} />
-            Exportar CSV
+            {tr("Exportar CSV")}
           </button>
           <button
             type="button"
@@ -240,7 +242,7 @@ export function Sp500EstimatesExplorer() {
             className="focus-ring inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 text-xs font-bold hover:border-[var(--brand)] disabled:opacity-60"
           >
             {loading ? <LoaderCircle size={14} className="animate-spin" /> : <RefreshCw size={14} />}
-            {loading ? "Cargando…" : "Actualizar bloque"}
+            {tr(loading ? "Cargando…" : "Actualizar bloque")}
           </button>
         </div>
       </div>
@@ -248,30 +250,30 @@ export function Sp500EstimatesExplorer() {
       {/* Top KPI Strip */}
       <div className="mb-5 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <div className="panel p-4">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Universo S&amp;P 500</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("Universo S&P 500")}</p>
           <strong className="num mt-1 block text-2xl font-extrabold">{SP500_COMPANIES.length}</strong>
-          <p className="mt-0.5 text-[11px] text-[var(--muted)]">{filteredCompanies.length} coinciden con el filtro</p>
+          <p className="mt-0.5 text-[11px] text-[var(--muted)]">{filteredCompanies.length} {tr("coinciden con el filtro")}</p>
         </div>
         <div className="panel p-4">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Cargadas en vista</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("Cargadas en vista")}</p>
           <strong className="num mt-1 block text-2xl font-extrabold text-[var(--brand)]">
-            {stats.loadedCount} / {visibleSlice.length}
+            {tr(stats.loadedCount)} / {visibleSlice.length}
           </strong>
-          <p className="mt-0.5 text-[11px] text-[var(--muted)]">Caché servidor 6 h</p>
+          <p className="mt-0.5 text-[11px] text-[var(--muted)]">{tr("Caché servidor 6 h")}</p>
         </div>
         <div className="panel p-4">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Fwd P/E FY1 mediano</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("Fwd P/E FY1 mediano")}</p>
           <strong className="num mt-1 block text-2xl font-extrabold text-[var(--accent)]">
             {formatMultiple(stats.medianPe)}
           </strong>
-          <p className="mt-0.5 text-[11px] text-[var(--muted)]">Del bloque visible</p>
+          <p className="mt-0.5 text-[11px] text-[var(--muted)]">{tr("Del bloque visible")}</p>
         </div>
         <div className="panel p-4">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Revisiones 90d al alza</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{tr("Revisiones 90d al alza")}</p>
           <strong className="num mt-1 block text-2xl font-extrabold text-[var(--positive)]">
-            {stats.positiveRev90}
+            {tr(stats.positiveRev90)}
           </strong>
-          <p className="mt-0.5 text-[11px] text-[var(--muted)]">De {stats.loadedCount} analizadas</p>
+          <p className="mt-0.5 text-[11px] text-[var(--muted)]">{tr("De")} {tr(stats.loadedCount)} {tr("analizadas")}</p>
         </div>
       </div>
 
@@ -285,7 +287,7 @@ export function Sp500EstimatesExplorer() {
               setQuery(e.target.value);
               setPage(0);
             }}
-            placeholder="Buscar ticker, empresa o subindustria (ej. MSFT, Semi, Banks)…"
+            placeholder={tr("Buscar ticker, empresa o subindustria (ej. MSFT, Semi, Banks)…")}
             className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] pl-9 pr-3 text-xs font-medium"
           />
         </div>
@@ -310,7 +312,7 @@ export function Sp500EstimatesExplorer() {
                     : "border-[var(--line)] bg-[var(--surface-muted)]/50 text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--foreground)]",
                 )}
               >
-                {label} <span className="num opacity-70">({count})</span>
+                {tr(label)} <span className="num opacity-70">({tr(count)})</span>
               </button>
             );
           })}
@@ -319,7 +321,7 @@ export function Sp500EstimatesExplorer() {
 
       {error && (
         <p className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-[var(--negative)]">
-          {error}
+          {tr(error)}
         </p>
       )}
 
@@ -329,15 +331,15 @@ export function Sp500EstimatesExplorer() {
           <div className="flex items-center gap-2">
             <TrendingUp size={15} className="text-[var(--positive)]" />
             <h2 className="text-sm font-extrabold">
-              {sector === "Destacadas" && !query.trim()
+              {tr(sector === "Destacadas" && !query.trim()
                 ? "Líderes del S&P 500"
-                : `Resultados (${filteredCompanies.length})`}
+                : `Resultados (${filteredCompanies.length})`)}
             </h2>
             {loading && <LoaderCircle size={13} className="animate-spin text-[var(--brand)]" />}
           </div>
           <div className="flex items-center gap-2 text-xs">
             <span className="num text-[var(--muted)]">
-              Página {safePage + 1} / {totalPages}
+              {tr("Página")} {tr(safePage + 1)} / {tr(totalPages)}
             </span>
             <button
               type="button"
@@ -362,41 +364,41 @@ export function Sp500EstimatesExplorer() {
           <table className="w-full min-w-[980px] text-xs">
             <thead>
               <tr className="bg-[var(--surface-muted)]/75 text-[var(--muted)]">
-                <th className="px-4 py-3 text-left">Empresa</th>
-                <th className="px-3 py-3 text-right">Precio</th>
+                <th className="px-4 py-3 text-left">{tr("Empresa")}</th>
+                <th className="px-3 py-3 text-right">{tr("Precio")}</th>
                 <th className="px-3 py-3 text-right">
                   <button type="button" onClick={() => toggleSort("forwardPeFy1")} className="inline-flex items-center gap-1 font-bold hover:text-[var(--foreground)]">
-                    Fwd P/E FY1 <ArrowUpDown size={11} />
+                    {tr("Fwd P/E FY1")} <ArrowUpDown size={11} />
                   </button>
                 </th>
                 <th className="px-3 py-3 text-right">
                   <button type="button" onClick={() => toggleSort("forwardPeFy2")} className="inline-flex items-center gap-1 font-bold hover:text-[var(--foreground)]">
-                    Fwd P/E FY2 <ArrowUpDown size={11} />
+                    {tr("Fwd P/E FY2")} <ArrowUpDown size={11} />
                   </button>
                 </th>
-                <th className="px-3 py-3 text-right">EPS FY1 / FY2</th>
+                <th className="px-3 py-3 text-right">{tr("EPS FY1 / FY2")}</th>
                 <th className="px-3 py-3 text-right">
                   <button type="button" onClick={() => toggleSort("epsGrowthFy2")} className="inline-flex items-center gap-1 font-bold hover:text-[var(--foreground)]">
-                    Crec. EPS FY2 <ArrowUpDown size={11} />
+                    {tr("Crec. EPS FY2")} <ArrowUpDown size={11} />
                   </button>
                 </th>
-                <th className="px-3 py-3 text-right">Ing. FY1</th>
+                <th className="px-3 py-3 text-right">{tr("Ing. FY1")}</th>
                 <th className="px-3 py-3 text-right">
                   <button type="button" onClick={() => toggleSort("epsRevision90dPct")} className="inline-flex items-center gap-1 font-bold hover:text-[var(--foreground)]">
-                    Rev. 90d <ArrowUpDown size={11} />
+                    {tr("Rev. 90d")} <ArrowUpDown size={11} />
                   </button>
                 </th>
                 <th className="px-3 py-3 text-right">
                   <button type="button" onClick={() => toggleSort("targetUpsidePct")} className="inline-flex items-center gap-1 font-bold hover:text-[var(--foreground)]">
-                    Upside Obj. <ArrowUpDown size={11} />
+                    {tr("Upside Obj.")} <ArrowUpDown size={11} />
                   </button>
                 </th>
                 <th className="px-3 py-3 text-right">
                   <button type="button" onClick={() => toggleSort("analysts")} className="inline-flex items-center gap-1 font-bold hover:text-[var(--foreground)]">
-                    Anal. <ArrowUpDown size={11} />
+                    {tr("Anal.")} <ArrowUpDown size={11} />
                   </button>
                 </th>
-                <th className="px-4 py-3 text-right">Acciones</th>
+                <th className="px-4 py-3 text-right">{tr("Acciones")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--line)]">
@@ -410,31 +412,31 @@ export function Sp500EstimatesExplorer() {
                           {company.ticker}
                         </strong>
                         <span className="block truncate text-[11px] text-[var(--muted)]">
-                          {company.name} · {company.sector}
+                          {company.name} · {tr(company.sector)}
                         </span>
                       </Link>
                     </td>
                     <td className="num px-3 py-3 text-right font-bold">
-                      {isRowLoading ? "…" : formatCurrency(est?.price ?? null, est?.currency ?? "USD")}
+                      {tr(isRowLoading ? "…" : formatCurrency(est?.price ?? null, est?.currency ?? "USD"))}
                     </td>
                     <td className="num px-3 py-3 text-right font-extrabold text-[var(--brand)]">
-                      {isRowLoading ? "…" : formatMultiple(est?.forwardPeFy1 ?? null)}
+                      {tr(isRowLoading ? "…" : formatMultiple(est?.forwardPeFy1 ?? null))}
                     </td>
                     <td className="num px-3 py-3 text-right font-bold text-[var(--accent)]">
-                      {isRowLoading ? "…" : formatMultiple(est?.forwardPeFy2 ?? null)}
+                      {tr(isRowLoading ? "…" : formatMultiple(est?.forwardPeFy2 ?? null))}
                     </td>
                     <td className="num px-3 py-3 text-right text-[var(--muted)]">
-                      {isRowLoading
+                      {tr(isRowLoading
                         ? "…"
                         : est?.epsFy1 !== null && est?.epsFy2 !== null && est?.epsFy1 !== undefined && est?.epsFy2 !== undefined
                           ? `${formatCurrency(est.epsFy1, est.currency)} / ${formatCurrency(est.epsFy2, est.currency)}`
-                          : "—"}
+                          : "—")}
                     </td>
                     <td className={cn("num px-3 py-3 text-right font-bold", (est?.epsGrowthFy2 ?? 0) >= 0 ? "positive" : "negative")}>
-                      {isRowLoading ? "…" : formatSignedPercent(est?.epsGrowthFy2 ?? null)}
+                      {tr(isRowLoading ? "…" : formatSignedPercent(est?.epsGrowthFy2 ?? null))}
                     </td>
                     <td className="num px-3 py-3 text-right">
-                      {isRowLoading ? "…" : formatMillions(est?.revFy1M ?? null, est?.currency ?? "USD")}
+                      {tr(isRowLoading ? "…" : formatMillions(est?.revFy1M ?? null, est?.currency ?? "USD"))}
                     </td>
                     <td className="px-3 py-3 text-right">
                       {isRowLoading ? "…" : (
@@ -451,23 +453,23 @@ export function Sp500EstimatesExplorer() {
                       )}
                     </td>
                     <td className={cn("num px-3 py-3 text-right font-bold", (est?.targetUpsidePct ?? 0) >= 0 ? "positive" : "negative")}>
-                      {isRowLoading ? "…" : formatSignedPercent(est?.targetUpsidePct ?? null)}
+                      {tr(isRowLoading ? "…" : formatSignedPercent(est?.targetUpsidePct ?? null))}
                     </td>
                     <td className="num px-3 py-3 text-right text-[var(--muted)]">
-                      {isRowLoading ? "…" : (est?.analysts ?? "—")}
+                      {tr(isRowLoading ? "…" : (est?.analysts ?? "—"))}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1.5">
                         <Link
                           href={`/calculators/eps-return?ticker=${company.ticker}`}
-                          title="Abrir Retorno EPS"
+                          title={tr("Abrir Retorno EPS")}
                           className="grid size-7 place-items-center rounded-md border border-[var(--line)] text-[var(--muted)] hover:border-[var(--positive)] hover:text-[var(--positive)]"
                         >
                           <Calculator size={12} />
                         </Link>
                         <Link
                           href={`/company/${company.ticker}`}
-                          title="Abrir ficha completa"
+                          title={tr("Abrir ficha completa")}
                           className="grid size-7 place-items-center rounded-md border border-[var(--line)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--brand)]"
                         >
                           <ArrowRight size={12} />
@@ -482,7 +484,7 @@ export function Sp500EstimatesExplorer() {
         </div>
 
         <p className="border-t border-[var(--line)] bg-[var(--surface-muted)]/35 px-5 py-2.5 text-[10.5px] text-[var(--muted)]">
-          Fuente: Yahoo Finance (`quoteSummary` · consenso de analistas). Se cargan bloques de 15 empresas por página con caché en servidor de 6 h para máxima rapidez. {updatedAt ? `Última consulta: ${updatedAt}.` : ""}
+          {tr("Fuente: Yahoo Finance (`quoteSummary` · consenso de analistas). Se cargan bloques de 15 empresas por página con caché en servidor de 6 h para máxima rapidez.")} {tr(updatedAt ? `Última consulta: ${updatedAt}.` : "")}
         </p>
       </section>
     </div>

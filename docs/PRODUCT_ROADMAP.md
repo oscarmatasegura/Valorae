@@ -1,6 +1,6 @@
-# Valorae — Roadmap y Decisiones de Producto
+# VeriCap — Roadmap y Decisiones de Producto
 
-Documento fuente de verdad para la evolución de **Valorae**, una plataforma de análisis fundamental visual orientada a inversores **Quality / Growth / GARP** (inspirada en Qualtrim, Fiscal.ai, InvestingPro y Chartrink).
+Documento fuente de verdad para la evolución de **VeriCap**, una plataforma de análisis fundamental visual orientada a inversores **Quality / Growth / GARP** (inspirada en Qualtrim, Fiscal.ai, InvestingPro y Chartrink).
 
 ## 1. Filosofía de diseño e inversión
 
@@ -17,7 +17,7 @@ Documento fuente de verdad para la evolución de **Valorae**, una plataforma de 
    - `uniqueAnchors` en SEC XBRL prioriza el *filing* más reciente (restatements).
    - `dailyChange`, `high52w`, `low52w` y `enterpriseValue` reales en el proveedor Massive.
    - Manejo de errores (`429`/`502`) en `/api/companies` y `/api/company-dataset`.
-2. **Identidad visual Valorae (Dark por defecto + Light)**:
+2. **Identidad visual VeriCap (Dark por defecto + Light)**:
    - Tipografías `Plus Jakarta Sans` y `JetBrains Mono` (`tabular-nums`).
    - Resumen ejecutivo + **Quality Scorecard (0–100 en 5 pilares)** + **Lo más impactante (ProTips deterministas)** a coste $0.
    - **Chart Wall** estilo Qualtrim con 6 gráficos interactivos (Precio, Ingresos/FCF, Márgenes, EPS vs Acciones, OCF/CapEx/FCF/SBC, ROIC/ROE/ROA).

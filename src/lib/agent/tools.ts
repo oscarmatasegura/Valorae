@@ -568,7 +568,7 @@ export async function executeAgentTool(
       ok: true,
       latencyMs: Date.now() - start,
       summary: `${name} completada`,
-      source: name.includes("Document") ? "SEC EDGAR RAG" : "Motor determinista Valorae",
+      source: name.includes("Document") ? "SEC EDGAR RAG" : "Motor determinista VeriCap",
       result,
     };
   } catch (err) {

@@ -2,9 +2,9 @@
 
 Estados: `TODO` | `IN_PROGRESS (<agente>)` | `REVIEW` | `DONE` | `BLOCKED (<motivo>)`.
 
-## Fase 1 — Base Valorae (Completada)
+## Fase 1 — Base VeriCap (Completada)
 - [x] `T-101`..`T-106` `DONE` (`antigravity`) Tipos, motores puros, proveedores (`SEC`/`Massive`/`Mock` 10A), tema Dark/Light, Dashboard, Ficha empresa, Calculadoras, Comparador y tests.
-- [x] `OPS-01` `DONE` (`antigravity`) Commit inicial y push a `https://github.com/oscarmatasegura/Valorae`.
+- [x] `OPS-01` `DONE` (`antigravity`) Commit inicial y push a `https://github.com/oscarmatasegura/VeriCap`.
 
 ## Fase 1.5 — Visual Alive, Chart Studio, Simple/Avanzado y Perfil (Completada)
 - [x] `T-151` `DONE` (`antigravity`) Paleta viva con colores firma por métrica, sliders táctiles, limpieza de copy defensivo y paleta `Ctrl+K`.
@@ -27,7 +27,7 @@ Estados: `TODO` | `IN_PROGRESS (<agente>)` | `REVIEW` | `DONE` | `BLOCKED (<moti
 - [x] `T-303` `DONE` (`antigravity`) **Auditor IA de Tesis (Gemini)** server-side (`POST /api/assistant/thesis-review` + `GET /api/assistant/status`), dossier verificado, Zod/JSON Schema y UI en `ThesisEditor`.
 - [x] `T-205` `DONE` (`antigravity`) **Perfil rediseñado (`/portfolio`)** (KPIs izq. + Posiciones dcha. + Fair Values/MoS + Movimientos + Tesis) y **`/settings`** (pesos Scorecard, objetivo, WACC, MoS, horizonte, modelo Gemini).
 
-## Valorae 2.0 — AI-Powered Equity Research Platform
+## VeriCap 2.0 — AI-Powered Equity Research Platform
 Estados extra: `IMPLEMENTED_PENDING_EXTERNAL_VALIDATION` | `PARTIAL`.
 
 | ID | Estado | Fase | Tarea |

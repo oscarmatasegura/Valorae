@@ -16,7 +16,7 @@ describe("API integration & Prisma repository adapter", () => {
     const prevKey = process.env.GEMINI_API_KEY;
     const prevDb = process.env.DATABASE_URL;
     process.env.GEMINI_API_KEY = "super-secret-test-key";
-    process.env.DATABASE_URL = "postgresql://user:super-secret-pw@localhost:5432/valorae";
+    process.env.DATABASE_URL = "postgresql://user:super-secret-pw@localhost:5432/vericap";
 
     try {
       const report = getEnvHealthReport();

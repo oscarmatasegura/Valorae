@@ -1,6 +1,6 @@
 <div align="center">
 
-# Valorae
+# VeriCap
 
 **¿Cuánto tendría que crecer una empresa para justificar el precio de su acción?**
 
@@ -8,9 +8,9 @@
 
 </div>
 
-Valorae reúne las cuentas de una empresa, una calculadora de valoración y un asistente de investigación. Elige una acción, comprueba qué expectativas refleja su precio y anota qué te haría cambiar de opinión.
+VeriCap reúne las cuentas de una empresa, una calculadora de valoración y un asistente de investigación. Elige una acción, comprueba qué expectativas refleja su precio y anota qué te haría cambiar de opinión.
 
-Las capturas muestran la interfaz en inglés. Elige **ES** o **EN** en la barra superior. Valorae recuerda tu elección en este navegador.
+Las capturas muestran la interfaz en inglés. Elige **ES** o **EN** en la barra superior. VeriCap recuerda tu elección en este navegador.
 
 ![Panel de nueve cotizadas ordenadas por calidad](docs/screenshots/dashboard.png)
 
@@ -106,7 +106,7 @@ flowchart TD
 
 ### Laboratorio de IA (`/lab`)
 
-![Laboratorio de IA de Valorae comparando las estrategias A hasta G y una ejecución real con Gemini](docs/screenshots/lab.png)
+![Laboratorio de IA de VeriCap comparando las estrategias A hasta G y una ejecución real con Gemini](docs/screenshots/lab.png)
 
 #### Suite offline determinista y RAG (`pnpm eval:compare`)
 Mide código TypeScript real (verificador semántico, detectores de seguridad, recuperación BM25/coseno/RRF sobre `src/lib/eval/corpus.ts` y planificador de herramientas). **No representa puntuaciones de un LLM en vivo.**

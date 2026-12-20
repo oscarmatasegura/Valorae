@@ -1,6 +1,6 @@
-# AI Architecture — Valorae 2.0
+# AI Architecture — VeriCap 2.0
 
-Valorae separates **deterministic financial math** from **LLM reasoning**:
+VeriCap separates **deterministic financial math** from **LLM reasoning**:
 
 1. **Deterministic core (`src/lib/financial/`, `src/lib/thesis/rules-engine.ts`)**: all multiples, ROIC, DCF, Reverse DCF, portfolio P&L, and thesis condition evaluations run in pure TypeScript with `decimal.js` (zero LLM math).
 2. **Native Gemini Function Calling (`src/lib/agent/orchestrator.ts`)**: when `GEMINI_API_KEY` is configured, the Research Agent uses Gemini `tools: [{ functionDeclarations }]` with **14 read-only Zod-validated tools** (`src/lib/agent/tools.ts`), bounded loop (`maxSteps <= 5`), duplicate-call prevention, and `role: "user"` `functionResponse` turns.

@@ -27,7 +27,7 @@ let tickerCikCache: { expiresAt: number; map: Map<string, string> } | null = nul
 function getSecUserAgent(): string {
   const configured = process.env.SEC_USER_AGENT?.trim();
   if (configured && configured.length >= 6) return configured;
-  return "Valorae local research app";
+  return "VeriCap local research app";
 }
 
 async function fetchWithRetry(url: string, options: { maxBytes?: number; timeoutMs?: number; retries?: number } = {}) {

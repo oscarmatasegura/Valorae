@@ -104,7 +104,7 @@ export function EvalLabWorkspace() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `valorae-eval-runs-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `vericap-eval-runs-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -131,7 +131,7 @@ export function EvalLabWorkspace() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `valorae-eval-summary-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `vericap-eval-summary-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }

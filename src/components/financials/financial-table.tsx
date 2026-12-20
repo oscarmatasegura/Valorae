@@ -118,7 +118,7 @@ export function FinancialTable({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${ticker ?? "valorae"}-${tab}.csv`;
+    link.download = `${ticker ?? "vericap"}-${tab}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }

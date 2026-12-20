@@ -1,22 +1,22 @@
 services:
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: valorae-postgres
+    container_name: vericap-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-valorae}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-valorae_local_dev}
-      POSTGRES_DB: ${POSTGRES_DB:-valorae}
+      POSTGRES_USER: ${POSTGRES_USER:-vericap}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vericap_local_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-vericap}
     ports:
       - "5432:5432"
     volumes:
-      - valorae_pgdata:/var/lib/postgresql/data
+      - vericap_pgdata:/var/lib/postgresql/data
       - ./prisma/init-pgvector.sql:/docker-entrypoint-initdb.d/01-pgvector.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-valorae} -d ${POSTGRES_DB:-valorae}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vericap} -d ${POSTGRES_DB:-vericap}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
 volumes:
-  valorae_pgdata:
+  vericap_pgdata:

@@ -112,7 +112,7 @@ export function recordAiExecution(input: {
 
   // Structured JSON log without API keys, PII, portfolio amounts, or private prompts.
   if (process.env.NODE_ENV !== "test") {
-    console.info(JSON.stringify({ event: "valorae_ai_execution", ...entry }));
+    console.info(JSON.stringify({ event: "vericap_ai_execution", ...entry }));
   }
 
   return entry;

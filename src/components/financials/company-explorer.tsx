@@ -62,7 +62,7 @@ export function CompanyExplorer({
         fairValue: savedFv?.fairValue ?? null,
         theme: isDark ? "dark" : "light",
       });
-      downloadBlob(blob, `${company.profile.ticker.toLowerCase()}-valorae-snapshot.png`);
+      downloadBlob(blob, `${company.profile.ticker.toLowerCase()}-vericap-snapshot.png`);
     } finally {
       setSnapshotting(false);
     }

@@ -83,7 +83,7 @@ export function DashboardView({ demoRows }: { demoRows: WatchlistRow[] }) {
         <div>
           <p className="eyebrow">{tr("Centro de análisis · Quality & GARP")}</p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
-            {tr("Panel de control Valorae")}
+            {tr("Panel de control VeriCap")}
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-[var(--muted)]">
             {tr("Prioriza negocios de calidad, compara su crecimiento frente al precio actual y gestiona tus posiciones y tesis en un solo lugar.")}

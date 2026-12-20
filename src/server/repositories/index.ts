@@ -13,7 +13,7 @@ export function isPostgresDocumentStoreEnabled(): boolean {
 
 /**
  * Repository factory decoupling domain services from storage backend.
- * Defaults to local file/memory store so Valorae stays runnable offline without PostgreSQL.
+ * Defaults to local file/memory store so VeriCap stays runnable offline without PostgreSQL.
  */
 export function getDocumentStore(): DocumentStore {
   if (isPostgresDocumentStoreEnabled()) {

@@ -8,7 +8,7 @@ describe("language selection", () => {
   it("keeps Spanish as written and translates labels in English", () => {
     expect(translator("es")("Mi Cartera")).toBe("Mi Cartera");
     expect(translator("en")("Mi Cartera")).toBe("My portfolio");
-    expect(translator("en")("Valorae")).toBe("Valorae");
+    expect(translator("en")("VeriCap")).toBe("VeriCap");
   });
 
   it("retains financial values and missing data", () => {

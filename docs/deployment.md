@@ -15,7 +15,7 @@ pnpm db:generate
 ```
 Set in `.env`:
 ```env
-DATABASE_URL="postgresql://valorae:valorae@localhost:5432/valorae?schema=public"
+DATABASE_URL="postgresql://vericap:vericap@localhost:5432/vericap?schema=public"
 USE_POSTGRES_DOCUMENT_STORE="true"
 ```
 

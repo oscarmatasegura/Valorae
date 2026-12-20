@@ -53,7 +53,7 @@ export function getEnvHealthReport(rawEnv: NodeJS.ProcessEnv = process.env): Env
     warnings.push("FINANCIAL_DATA_PROVIDER=massive requiere FINANCIAL_DATA_API_KEY.");
   }
   if (!aiConfigured) {
-    warnings.push("GEMINI_API_KEY no configurada: Valorae opera en modo determinista/RAG local sin LLM.");
+    warnings.push("GEMINI_API_KEY no configurada: VeriCap opera en modo determinista/RAG local sin LLM.");
   }
   if (env.USE_POSTGRES_DOCUMENT_STORE?.trim() === "true" && !postgresConfigured) {
     warnings.push("USE_POSTGRES_DOCUMENT_STORE=true pero falta DATABASE_URL; se usa caché local.");

@@ -1,4 +1,4 @@
-# CLAUDE.md — Valorae (Claude Code Pointer)
+# CLAUDE.md — VeriCap (Claude Code Pointer)
 
 `AGENTS.md` is the **single source of truth** for this repository. Follow it strictly.
 

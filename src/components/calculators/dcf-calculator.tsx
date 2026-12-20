@@ -65,7 +65,7 @@ function SliderInput({
         step={step}
         value={Math.max(min, Math.min(max, value))}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="valorae-slider"
+        className="vericap-slider"
       />
     </div>
   );
@@ -301,7 +301,7 @@ export function DcfCalculator() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `valorae-dcf-${selected?.ticker ?? "custom"}.csv`;
+    link.download = `vericap-dcf-${selected?.ticker ?? "custom"}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }

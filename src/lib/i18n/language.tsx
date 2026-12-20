@@ -21,7 +21,7 @@ export function LanguageSwitch() {
       value={language}
       disabled={pending}
       onChange={({target}) => {
-        document.cookie = "valorae-lang=" + target.value + "; Path=/; Max-Age=31536000; SameSite=Lax";
+        document.cookie = "vericap-lang=" + target.value + "; Path=/; Max-Age=31536000; SameSite=Lax";
         start(() => router.refresh());
       }}
     >

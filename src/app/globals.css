@@ -189,7 +189,7 @@ a {
 }
 
 /* Tactile sliders for Simple / Advanced valuation modes */
-.valorae-slider {
+.vericap-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
@@ -200,7 +200,7 @@ a {
   cursor: pointer;
 }
 
-.valorae-slider::-webkit-slider-thumb {
+.vericap-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 16px;
@@ -212,11 +212,11 @@ a {
   transition: transform 120ms ease;
 }
 
-.valorae-slider::-webkit-slider-thumb:hover {
+.vericap-slider::-webkit-slider-thumb:hover {
   transform: scale(1.14);
 }
 
-.valorae-slider::-moz-range-thumb {
+.vericap-slider::-moz-range-thumb {
   width: 16px;
   height: 16px;
   border-radius: 999px;

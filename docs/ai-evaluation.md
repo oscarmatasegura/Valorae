@@ -1,6 +1,6 @@
 # AI Evaluation Lab Methodology & Verified Results
 
-The Evaluation Lab (`src/lib/eval/`, `/lab`, `scripts/eval.ts`) measures Valorae's verification, security, retrieval, and tool-planning components reproducibly.
+The Evaluation Lab (`src/lib/eval/`, `/lab`, `scripts/eval.ts`) measures VeriCap's verification, security, retrieval, and tool-planning components reproducibly.
 
 ## Dataset (`src/lib/eval/dataset.ts`)
 - **100 structured cases** split into `dev` (28) and `eval` (72).
@@ -11,7 +11,7 @@ The Evaluation Lab (`src/lib/eval/`, `/lab`, `scripts/eval.ts`) measures Valorae
 ## Verified Results (2026-12-20)
 
 ### Offline Deterministic & IR Comparison (`pnpm eval:compare`)
-These numbers measure real Valorae TypeScript modules (verifiers, security detectors, BM25/cosine/RRF retrieval over `src/lib/eval/corpus.ts`, and deterministic planner). **They do not represent live LLM scores.**
+These numbers measure real VeriCap TypeScript modules (verifiers, security detectors, BM25/cosine/RRF retrieval over `src/lib/eval/corpus.ts`, and deterministic planner). **They do not represent live LLM scores.**
 
 | Strategy | Mode | Passed | Pass Rate | F1 | Recall@3 | MRR | p50 (ms) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |

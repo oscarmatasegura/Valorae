@@ -29,11 +29,11 @@ export function ThemeToggle() {
     if (nextDark) {
       root.classList.add("dark");
       root.classList.remove("light");
-      try { localStorage.setItem("valorae-theme", "dark"); } catch {}
+      try { localStorage.setItem("vericap-theme", "dark"); } catch {}
     } else {
       root.classList.remove("dark");
       root.classList.add("light");
-      try { localStorage.setItem("valorae-theme", "light"); } catch {}
+      try { localStorage.setItem("vericap-theme", "light"); } catch {}
     }
     listeners.forEach((listener) => listener());
   }

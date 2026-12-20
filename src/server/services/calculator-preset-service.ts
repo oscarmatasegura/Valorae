@@ -97,7 +97,7 @@ export async function getCalculatorPreset(
     totalDebt: round(latest?.totalDebt, 2),
     periodLabel: latest?.label ?? null,
     source: company.profile.demo
-      ? "Dataset demo Valorae (editable)"
+      ? "Dataset demo VeriCap (editable)"
       : latest
         ? latest.source
         : "Datos de mercado (SEC EDGAR / Yahoo Finance)",

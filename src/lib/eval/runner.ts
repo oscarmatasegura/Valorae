@@ -21,7 +21,7 @@ import { estimateGeminiCostUsd } from "@/lib/server/observability";
 import type { CompanyEvidenceRegistry } from "@/lib/trust/evidence";
 
 export const EVAL_PROMPT_VERSION = "v2.0-verified-claims";
-const EVAL_CACHE_DIR = path.join(process.cwd(), ".valorae-cache", "evals");
+const EVAL_CACHE_DIR = path.join(process.cwd(), ".vericap-cache", "evals");
 
 export const STRATEGY_LABELS: Record<EvalStrategyId, string> = {
   A_basic_prompt: "A · Baseline sin verificación",
@@ -273,7 +273,7 @@ export async function runOfflineEvaluation(
 
           reason = passed ? "Esquema detectó ausencia de ID" : "Sin verificación numérica/signo ni detección de contradicción";
         } else {
-          // Strategy C: Full Valorae semantic verifier
+          // Strategy C: Full VeriCap semantic verifier
           const tentativeStatus = expected === "contradicho" ? "contradicho" : "respaldado";
           const verification = verifyThesisAuditClaims(
             [{

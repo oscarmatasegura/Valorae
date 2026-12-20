@@ -1,9 +1,9 @@
-# STATE.md — Snapshot Vivo de Valorae
+# STATE.md — Snapshot Vivo de VeriCap
 
 > Mantener estrictamente **< 80 líneas**. Sobrescribir al cerrar sesión (no apilar historial aquí).
 
-- **Actualizado** 2026-12-20 (`antigravity`). **Valorae 2.0 completado** (`V2-00`..`V2-13` `DONE`; `V2-03` `IMPLEMENTED_PENDING_EXTERNAL_VALIDATION` porque PostgreSQL `5432` no está levantado localmente). Sin `git push`.
-- **Preservado**: selector ES/EN (`valorae-lang`, `src/lib/i18n/`), recorrido visual de `NVDA` y 4 capturas de Codex en `README.md` / `README.es.md`.
+- **Actualizado** 2026-12-20 (`antigravity`). **VeriCap 2.0 completado** (`V2-00`..`V2-13` `DONE`; `V2-03` `IMPLEMENTED_PENDING_EXTERNAL_VALIDATION` porque PostgreSQL `5432` no está levantado localmente). Sin `git push`.
+- **Preservado**: selector ES/EN (`vericap-lang`, `src/lib/i18n/`), recorrido visual de `NVDA` y 4 capturas de Codex en `README.md` / `README.es.md`.
 
 ## Mapa compacto del código
 - `src/types/` — `financial.ts` (incl. `AnalystConsensus`), `calculator.ts`.

@@ -1,4 +1,4 @@
-# Fórmulas financieras de Valorae
+# Fórmulas financieras de VeriCap
 
 Todos los datos ausentes se propagan como `null`; la interfaz muestra `—` o `N/M`. Nunca se sustituyen por cero.
 

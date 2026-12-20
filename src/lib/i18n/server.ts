@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
 
 export async function getLanguage() {
-  return (await cookies()).get("valorae-lang")?.value === "en" ? "en" : "es";
+  return (await cookies()).get("vericap-lang")?.value === "en" ? "en" : "es";
 }

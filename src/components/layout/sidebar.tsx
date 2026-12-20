@@ -106,7 +106,7 @@ export function Sidebar() {
             <Activity size={18} className="text-white" strokeWidth={2.5} />
           </span>
           <span>
-            <strong className="block text-[16px] font-extrabold tracking-tight leading-4">{tr("Valorae")}</strong>
+            <strong className="block text-[16px] font-extrabold tracking-tight leading-4">{tr("VeriCap")}</strong>
             <span className="text-[10px] font-medium text-slate-400">{tr("Research & Portfolio")}</span>
           </span>
         </Link>

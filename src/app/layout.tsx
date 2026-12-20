@@ -21,14 +21,14 @@ const mono = JetBrains_Mono({
 export async function generateMetadata(): Promise<Metadata> {
   const english = (await getLanguage()) === "en";
   return {
-    title: { default: "Valorae", template: "%s · Valorae" },
+    title: { default: "VeriCap", template: "%s · VeriCap" },
     description: english ? "Fundamental research, valuation and expected returns" : "Plataforma visual de análisis fundamental, valoración y retorno esperado",
   };
 }
 
 const themeInitScript = `
 try {
-  var saved = localStorage.getItem('valorae-theme');
+  var saved = localStorage.getItem('vericap-theme');
   var root = document.documentElement;
   if (saved === 'light') {
     root.classList.remove('dark');

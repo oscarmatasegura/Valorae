@@ -16,7 +16,7 @@ import type { CompanyDataset } from "@/types/financial";
 export async function POST(request: NextRequest) {
   const start = Date.now();
   const requestId = createRequestId("prt");
-  const english = request.cookies.get("valorae-lang")?.value === "en";
+  const english = request.cookies.get("vericap-lang")?.value === "en";
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return NextResponse.json(

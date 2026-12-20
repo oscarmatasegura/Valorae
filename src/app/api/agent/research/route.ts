@@ -14,7 +14,7 @@ const requestSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  const english = request.cookies.get("valorae-lang")?.value === "en";
+  const english = request.cookies.get("vericap-lang")?.value === "en";
   let raw: unknown;
   try {
     raw = await request.json();

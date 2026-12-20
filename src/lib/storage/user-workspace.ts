@@ -21,7 +21,7 @@ export type UserWorkspace = {
   lastPortfolioAudit?: PortfolioAuditResult;
 };
 
-const STORAGE_KEY = "valorae-workspace-v1";
+const STORAGE_KEY = "vericap-workspace-v1";
 
 export const DEFAULT_SETTINGS: UserSettings = {
   profileName: "Mi Perfil GARP",

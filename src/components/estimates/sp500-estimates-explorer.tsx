@@ -208,7 +208,7 @@ export function Sp500EstimatesExplorer() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `valorae-sp500-estimates-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `vericap-sp500-estimates-${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }

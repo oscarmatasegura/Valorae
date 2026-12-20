@@ -1,4 +1,4 @@
-name: Valorae CI
+name: VeriCap CI
 
 on:
   push:

@@ -1,6 +1,6 @@
 <div align="center">
 
-# Valorae
+# VeriCap
 
 **How fast would a company have to grow to justify today’s share price?**
 
@@ -8,7 +8,7 @@
 
 </div>
 
-Valorae brings company financials, valuation scenarios and a research assistant into one workspace. Choose **EN** or **ES** in the top bar. Valorae remembers your choice in this browser. Start with a stock, check what the price implies and record what would change your mind.
+VeriCap brings company financials, valuation scenarios and a research assistant into one workspace. Choose **EN** or **ES** in the top bar. VeriCap remembers your choice in this browser. Start with a stock, check what the price implies and record what would change your mind.
 
 ![Watchlist of nine public companies ranked by quality](docs/screenshots/dashboard.png)
 
@@ -104,7 +104,7 @@ flowchart TD
 
 ### AI Evaluation Lab (`/lab`)
 
-![Valorae AI Evaluation Lab comparing strategies A through G and a live Gemini run](docs/screenshots/lab.png)
+![VeriCap AI Evaluation Lab comparing strategies A through G and a live Gemini run](docs/screenshots/lab.png)
 
 #### Offline deterministic & RAG retrieval (`pnpm eval:compare`)
 Measures real TypeScript modules (semantic verifier, security detectors, BM25/cosine/RRF retrieval over `src/lib/eval/corpus.ts`, and tool planner). **Does not represent live LLM scores.**

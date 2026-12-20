@@ -446,7 +446,7 @@ export class SecCompanyFactsClient {
     if (cached && cached.expiresAt > Date.now()) return cached.value;
     const response = await fetch(`https://data.sec.gov/api/xbrl/companyfacts/CIK${paddedCik}.json`, {
       headers: {
-        "User-Agent": process.env.SEC_USER_AGENT ?? "Valorae local research contact@valorae.local",
+        "User-Agent": process.env.SEC_USER_AGENT ?? "VeriCap local research contact@vericap.local",
         Accept: "application/json",
       },
       cache: "no-store",

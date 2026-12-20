@@ -104,7 +104,7 @@ export function buildCompanyEvidenceRegistry(
     period: FinancialPeriod | null = latest,
   ) => {
     const val = rawValue !== null && rawValue !== undefined && Number.isFinite(rawValue) ? rawValue : null;
-    const src = period?.source ?? (dataset.profile.demo ? "Dataset demo Valorae" : "No disponible");
+    const src = period?.source ?? (dataset.profile.demo ? "Dataset demo VeriCap" : "No disponible");
     const acc = extractSecAccession(src);
     const id = `ev:${ticker}:${metric}:${periodKey(period)}`;
     push({
@@ -155,7 +155,7 @@ export function buildCompanyEvidenceRegistry(
       fiscalPeriod: period?.label ?? null,
       periodEnd: period?.periodEnd ?? null,
       filingDate: period?.filingDate ?? null,
-      source: dataset.profile.demo ? "Motor determinista Valorae (demo)" : "Motor determinista Valorae",
+      source: dataset.profile.demo ? "Motor determinista VeriCap (demo)" : "Motor determinista VeriCap",
       sourceUrl: null,
       accessionNumber: null,
       retrievedAt,
@@ -219,7 +219,7 @@ export function buildCompanyEvidenceRegistry(
     fiscalPeriod: "Spot",
     periodEnd: dataset.profile.updatedAt,
     filingDate: null,
-    source: dataset.profile.demo ? "Dataset demo Valorae" : "Yahoo Finance (cotización en vivo)",
+    source: dataset.profile.demo ? "Dataset demo VeriCap" : "Yahoo Finance (cotización en vivo)",
     sourceUrl: null,
     accessionNumber: null,
     retrievedAt,

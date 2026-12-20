@@ -4,7 +4,7 @@ Añadir nuevas entradas **arriba** (máx. 6 líneas por entrada). Eliminar la 6�
 
 ---
 
-## 2026-12-20 · antigravity · Wave 4 completada (Fases 9–13) · Valorae 2.0
+## 2026-12-20 · antigravity · Wave 4 completada (Fases 9–13) · VeriCap 2.0
 - Hecho: **V2-12** `src/lib/server/env.ts`, `GET /api/health` (sin secretos) y `.env.example`. **V2-09** enlaces contextuales (`Investigación IA` en ficha y `Ctrl+K`, `/alerts`, `/lab`). **V2-10** `tests/api-integration.test.ts` (incl. `PrismaDocumentStore` mock), `test:coverage` y `.github/workflows/ci.yml`. **V2-11** 8 guías en `docs/*.md`, `README.md`/`README.es.md` ampliados con métricas reales y guía privada de entrevista/CV fuera del repo.
 - Verificado: **13/13 rutas HTTP `200`** · `tsc 0` · `eslint 0` · `vitest 24/24 (87 tests)` · `eval:offline` (C `74/80`, F1 `0.9516`) · `eval:rag` (E/F `MRR 1.0`, `nDCG@5 1.0`) · `next build --webpack`.
 - Nota: `V2-03` sigue `IMPLEMENTED_PENDING_EXTERNAL_VALIDATION` (Postgres `5432` no activo). Sin `git push`.

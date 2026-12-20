@@ -1,4 +1,4 @@
-# AGENTS.md — Valorae Multi-Agent Entry Point
+# AGENTS.md — VeriCap Multi-Agent Entry Point
 
 Universal instructions for **Antigravity**, **Claude Code**, **Codex**, and **Cursor**.
 
@@ -22,8 +22,8 @@ Note: `pnpm` may not be on `PATH`. Do **not** use `&&` in PowerShell 5.1; use `;
 ```
 
 ## 3. Hard Project Invariants
-- **Brand & Language**: **Valorae**, UI 100% in **Spanish** (keep standard acronyms: `P/E`, `P/FCF`, `EV/EBIT`, `EV/EBITDA`, `ROIC`, `ROE`, `ROA`, `FCF`, `EPS`, `CAGR`, `TTM`, `NTM`, `SBC`, `WACC`, `DCF`).
-- **Default Theme**: **Dark Mode** default with instant, persistent Light toggle (`valorae-theme`).
+- **Brand & Language**: **VeriCap**, UI 100% in **Spanish** (keep standard acronyms: `P/E`, `P/FCF`, `EV/EBIT`, `EV/EBITDA`, `ROIC`, `ROE`, `ROA`, `FCF`, `EPS`, `CAGR`, `TTM`, `NTM`, `SBC`, `WACC`, `DCF`).
+- **Default Theme**: **Dark Mode** default with instant, persistent Light toggle (`vericap-theme`).
 - **Data Rigor**: `null` = missing (`—` / `N/M`). **Never** substitute `0` and **never** invent financial data with an LLM.
 - **Math Purity**: Financial/valuation formulas live in pure `src/lib/financial/` functions using `decimal.js` (zero React/DB imports).
 - **Security Boundary**: UI components never import Prisma or read server secrets (`FINANCIAL_DATA_API_KEY` stays server-only).

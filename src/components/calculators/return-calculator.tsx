@@ -99,7 +99,7 @@ function SliderInput({
         step={step}
         value={Math.max(min, Math.min(max, value))}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="valorae-slider"
+        className="vericap-slider"
       />
     </div>
   );
@@ -380,7 +380,7 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `valorae-${mode}-sensibilidad-${selected?.ticker ?? "manual"}.csv`;
+    link.download = `vericap-${mode}-sensibilidad-${selected?.ticker ?? "manual"}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }

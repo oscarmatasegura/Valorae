@@ -196,7 +196,7 @@ export async function exportSvgElementToPng({
     ctx.textAlign = "right";
     ctx.font = "800 13px Inter, system-ui, Arial, sans-serif";
     ctx.fillStyle = palette.brand;
-    ctx.fillText("Valorae", canvasW - padX, canvasH - 22);
+    ctx.fillText("VeriCap", canvasW - padX, canvasH - 22);
     ctx.textAlign = "left";
   }
 
@@ -394,7 +394,7 @@ export async function exportCompanySnapshotPng({
   ctx.textAlign = "right";
   ctx.fillStyle = p.brand;
   ctx.font = "800 18px Inter, system-ui, Arial, sans-serif";
-  ctx.fillText("Valorae", W - 56, H - 46);
+  ctx.fillText("VeriCap", W - 56, H - 46);
 
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {

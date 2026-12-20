@@ -197,7 +197,7 @@ export function ChartExportModal({
                 onChange={(e) => setWatermark(e.target.checked)}
                 className="accent-[var(--brand)]"
               />
-              {tr("Mostrar marca «Valorae»")}
+              {tr("Mostrar marca «VeriCap»")}
             </label>
 
             {error && <p className="rounded-lg bg-rose-500/10 p-2 text-[11px] text-[var(--negative)]">{tr(error)}</p>}
@@ -249,7 +249,7 @@ export function ChartExportModal({
             {watermark && (
               <div className="mt-2 flex items-center justify-between border-t border-white/10 pt-2 text-[10px] opacity-60">
                 <span>{new Date().toLocaleDateString(tr("es-ES"))}</span>
-                <strong className="font-extrabold text-blue-400 opacity-100">Valorae</strong>
+                <strong className="font-extrabold text-blue-400 opacity-100">VeriCap</strong>
               </div>
             )}
           </div>

@@ -2,7 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { DocumentStore, IndexedDocumentMeta, StoredDocumentChunk } from "@/server/repositories/types";
 
-const CACHE_ROOT = path.join(process.cwd(), ".valorae-cache", "rag");
+const CACHE_ROOT = path.join(process.cwd(), ".vericap-cache", "rag");
 
 function safeTicker(ticker: string): string {
   return ticker.trim().toUpperCase().replace(/[^A-Z0-9.-]/g, "");

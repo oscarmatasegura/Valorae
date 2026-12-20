@@ -244,7 +244,7 @@ model ManualDataOverride {
 }
 
 // =============================================================================
-// Valorae 2.0 — Workspaces, Portfolios, Structured Theses, RAG & Evaluations
+// VeriCap 2.0 — Workspaces, Portfolios, Structured Theses, RAG & Evaluations
 // =============================================================================
 
 model Workspace {

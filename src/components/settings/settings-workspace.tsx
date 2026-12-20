@@ -70,7 +70,7 @@ export function SettingsWorkspace() {
       root.classList.remove("dark");
       root.classList.add("light");
     }
-    try { localStorage.setItem("valorae-theme", theme); } catch {}
+    try { localStorage.setItem("vericap-theme", theme); } catch {}
     flashSaved();
   }
 
@@ -81,7 +81,7 @@ export function SettingsWorkspace() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `valorae-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `vericap-backup-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -106,7 +106,7 @@ export function SettingsWorkspace() {
           <p className="eyebrow">{tr("Personalización")}</p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">{tr("Configuración")}</h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            {tr("Ajusta Valorae a tu estilo de inversión. Todos los cambios se aplican al instante.")}
+            {tr("Ajusta VeriCap a tu estilo de inversión. Todos los cambios se aplican al instante.")}
           </p>
         </div>
         {savedNotice && (
@@ -321,7 +321,7 @@ export function SettingsWorkspace() {
                       [key]: Number(e.target.value),
                     },
                   })}
-                  className="valorae-slider"
+                  className="vericap-slider"
                 />
               </div>
             ))}

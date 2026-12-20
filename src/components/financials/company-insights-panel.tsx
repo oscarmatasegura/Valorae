@@ -165,7 +165,7 @@ export function CompanyInsightsPanel({
         <section className="panel overflow-hidden">
           <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-3">
             <div>
-              <p className="eyebrow">{tr("Señales Valorae")}</p>
+              <p className="eyebrow">{tr("Señales VeriCap")}</p>
               <h2 className="mt-0.5 text-sm font-bold">{tr("Lo más impactante de la empresa")}</h2>
             </div>
             <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--brand)]">

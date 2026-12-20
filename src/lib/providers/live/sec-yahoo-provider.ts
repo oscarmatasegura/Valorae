@@ -267,7 +267,7 @@ export class SecYahooFinancialDataProvider implements FinancialDataProvider {
     try {
       const response = await fetch("https://www.sec.gov/files/company_tickers.json", {
         headers: {
-          "User-Agent": process.env.SEC_USER_AGENT ?? "Valorae local research contact@valorae.local",
+          "User-Agent": process.env.SEC_USER_AGENT ?? "VeriCap local research contact@vericap.local",
           Accept: "application/json",
         },
         cache: "no-store",

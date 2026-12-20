@@ -82,6 +82,39 @@ export type ThesisAuditResult = {
   auditedAt: string;
 };
 
+export type PortfolioAuditVerdict = "equilibrada" | "con_matices" | "riesgo_elevado";
+
+export type PortfolioAuditFinding = {
+  title: string;
+  category: "concentracion" | "calidad" | "valoracion" | "riesgo_oculto" | "asignacion";
+  severity: "alta" | "media" | "positiva";
+  evidence: string;
+};
+
+export type PortfolioAuditAction = {
+  ticker: string;
+  action: "vigilar" | "revisar_peso" | "oportunidad" | "completar_tesis";
+  reason: string;
+};
+
+export type PortfolioAuditStressScenario = {
+  scenario: string;
+  impact: string;
+};
+
+export type PortfolioAuditResult = {
+  verdict: PortfolioAuditVerdict;
+  portfolioScore: number;
+  headline: string;
+  strengths: string[];
+  findings: PortfolioAuditFinding[];
+  positionActions: PortfolioAuditAction[];
+  stressScenarios: PortfolioAuditStressScenario[];
+  toughQuestions: string[];
+  modelUsed: string;
+  auditedAt: string;
+};
+
 export type CompanyThesis = {
   ticker: string;
   status: ThesisStatus;

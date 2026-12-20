@@ -16,7 +16,12 @@ describe("grounded Gemini thesis auditor", () => {
     const dossier = buildFinancialDossier(nova, analysis, { fairValue: 122, targetBuyPrice: 98 });
     expect(dossier.ticker).toBe("NOVA");
     expect(dossier.recentAnnual).toHaveLength(5);
-    expect(dossier.userFairValue).toEqual({ fairValue: 122, targetBuyPrice: 98 });
+    expect(dossier.userFairValue).toMatchObject({
+      fairValue: 122,
+      targetBuyPrice: 98,
+      priceVsTargetBuyStatus: "en_zona_de_compra",
+    });
+    expect(dossier.userFairValue?.upsideToFairValuePct).toMatch(/%$/);
     expect(dossier.metrics.roicMedian5y).toMatch(/%$/);
   });
 

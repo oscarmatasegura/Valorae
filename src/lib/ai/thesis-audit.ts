@@ -164,7 +164,22 @@ export function buildFinancialDossier(
       reverseDcfImpliedFcfCagr5y: pct(analysis.reverseDcfImpliedGrowth),
     },
     signals: analysis.highlights.map((h) => ({ kind: h.kind, title: h.title, metric: h.metric })),
-    userFairValue: fairValue ?? null,
+    userFairValue: fairValue
+      ? {
+          fairValue: fairValue.fairValue,
+          targetBuyPrice: fairValue.targetBuyPrice,
+          upsideToFairValuePct:
+            dataset.profile.price > 0 ? pct(fairValue.fairValue / dataset.profile.price - 1) : null,
+          marginOfSafetyPct:
+            fairValue.fairValue > 0 ? pct(1 - dataset.profile.price / fairValue.fairValue) : null,
+          distanceToTargetBuyPct:
+            fairValue.targetBuyPrice > 0 ? pct(dataset.profile.price / fairValue.targetBuyPrice - 1) : null,
+          priceVsTargetBuyStatus:
+            dataset.profile.price <= fairValue.targetBuyPrice
+              ? "en_zona_de_compra"
+              : "por_encima_del_precio_objetivo",
+        }
+      : null,
     recentAnnual,
   };
 }
@@ -182,7 +197,7 @@ export function buildThesisAuditPrompt(
 
 REGLAS ESTRICTAS:
 1. Responde ÚNICAMENTE en español.
-2. Usa EXCLUSIVAMENTE los datos del siguiente dossier JSON. NO inventes ninguna cifra, fecha ni estimación.
+2. Usa EXCLUSIVAMENTE los datos del siguiente dossier JSON. NO inventes ninguna cifra, fecha ni estimación. Usa los porcentajes y estados ya calculados en el dossier (como priceVsTargetBuyStatus y upsideToFairValuePct) sin recalcularlos.
 3. Si una afirmación de la tesis es cualitativa o no se puede confirmar con el dossier (p. ej. cuota de mercado o ventaja de producto), márcala obligatoriamente como "no_verificable".
 4. Si una afirmación contradice los números (p. ej. dice "recompra acciones" pero dilutedSharesM o shareChangeCagr suben, o dice "caja neta" con netDebtM positivo), márcala como "contradicho" citando la cifra exacta.
 5. alignmentScore es un entero de 0 a 100 que mide qué tan bien respaldada está la tesis por los fundamentales actuales.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import {
@@ -25,9 +25,10 @@ import {
 } from "@/lib/financial/portfolio";
 import { useUserWorkspace, workspaceActions } from "@/lib/storage/user-workspace";
 import { formatCurrency, formatPercent, formatSignedPercent } from "@/lib/formatting/numbers";
+import { PortfolioAiAuditor } from "@/components/portfolio/portfolio-ai-auditor";
 import { cn } from "@/lib/utils";
 
-type LowerTab = "fairvalues" | "movements" | "theses";
+type LowerTab = "fairvalues" | "movements" | "theses" | "audit";
 type DonutView = "company" | "sector" | "archetype";
 
 const DONUT_COLORS = ["#3b82f6", "#10b981", "#8b5cf6", "#f59e0b", "#06b6d4", "#f43f5e", "#ec4899"];
@@ -47,6 +48,8 @@ export function PortfolioWorkspace({
 }) {
   const workspace = useUserWorkspace();
   const [lowerTab, setLowerTab] = useState<LowerTab>("fairvalues");
+  const [auditRunSignal, setAuditRunSignal] = useState(0);
+  const lowerTabsRef = useRef<HTMLDivElement>(null);
   const [donutView, setDonutView] = useState<DonutView>("company");
   const [showAddTx, setShowAddTx] = useState(false);
   const [filterTicker, setFilterTicker] = useState("");
@@ -158,6 +161,16 @@ export function PortfolioWorkspace({
     ? calc.enrichedTransactions.filter((t) => t.ticker.includes(filterTicker.toUpperCase()))
     : calc.enrichedTransactions;
 
+  function openPortfolioAudit() {
+    setLowerTab("audit");
+    if (!workspace.lastPortfolioAudit) {
+      setAuditRunSignal((n) => n + 1);
+    }
+    window.setTimeout(() => {
+      lowerTabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
+  }
+
   const thesesList = Object.values(workspace.theses).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
   return (
@@ -175,6 +188,14 @@ export function PortfolioWorkspace({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={openPortfolioAudit}
+            className="focus-ring inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#3b82f6] to-[#06b6d4] px-3.5 text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-90"
+          >
+            <Sparkles size={14} />
+            Auditar cartera IA
+          </button>
           <button
             type="button"
             onClick={() => workspaceActions.togglePrivacyMode()}
@@ -540,12 +561,13 @@ export function PortfolioWorkspace({
         </section>
       </div>
 
-      {/* LOWER SECTION: Fair Values & MoS | Movements | Theses */}
-      <div className="mb-4 flex flex-wrap gap-1 border-b border-[var(--line)]">
+      {/* LOWER SECTION: Fair Values & MoS | Movements | Theses | AI Portfolio Audit */}
+      <div ref={lowerTabsRef} className="mb-4 flex flex-wrap gap-1 border-b border-[var(--line)] scroll-mt-4">
         {([
           ["fairvalues", `Fair Values y MoS (${fvTickers.length})`, Target],
           ["movements", `Movimientos y cerradas (${calc.enrichedTransactions.length})`, TrendingUp],
           ["theses", `Mis Tesis (${thesesList.length})`, BookOpen],
+          ["audit", "Auditoría IA", Sparkles],
         ] as [LowerTab, string, typeof Target][]).map(([key, label, Icon]) => (
           <button
             key={key}
@@ -560,6 +582,20 @@ export function PortfolioWorkspace({
           >
             <Icon size={14} />
             {label}
+            {key === "audit" && workspace.lastPortfolioAudit && (
+              <span
+                className={cn(
+                  "num ml-1 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold",
+                  workspace.lastPortfolioAudit.verdict === "equilibrada"
+                    ? "bg-emerald-500/15 text-[var(--positive)]"
+                    : workspace.lastPortfolioAudit.verdict === "con_matices"
+                      ? "bg-amber-500/15 text-[var(--warning)]"
+                      : "bg-rose-500/15 text-[var(--negative)]",
+                )}
+              >
+                {workspace.lastPortfolioAudit.portfolioScore}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -800,6 +836,11 @@ export function PortfolioWorkspace({
             Abrir centro de Tesis
           </Link>
         </div>
+      )}
+
+      {/* TAB 4: AI Portfolio Auditor */}
+      {lowerTab === "audit" && (
+        <PortfolioAiAuditor positions={calc.positions} autoRunSignal={auditRunSignal} />
       )}
     </div>
   );

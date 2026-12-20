@@ -4,6 +4,12 @@ Añadir nuevas entradas **arriba** (máx. 6 líneas por entrada). Eliminar la 6�
 
 ---
 
+## 2026-12-20 · antigravity · Auditor IA de Cartera + Fair Value precalculado
+- Hecho: Creado Auditor IA de Cartera grounded con Gemini (`src/lib/ai/portfolio-audit.ts`, `POST /api/assistant/portfolio-review`, `PortfolioAiAuditor` en `/portfolio` con botón superior y pestaña **Auditoría IA**, persistido en `localStorage` sin enviar importes absolutos). Precalculados `upsideToFairValuePct`, `marginOfSafetyPct` y `priceVsTargetBuyStatus` en `thesis-audit.ts` y `portfolio-audit.ts`.
+- Verificado: `tsc 0` · `eslint 0` · `vitest 10/10 (46 tests)` · `next build --webpack 17/17` · live `portfolio-review` y `thesis-review` (HTTP `200`, detectó zona de compra y riesgo de concentración/`VRTX`).
+- Bloqueos / Notas: Turbopack tuvo fallo transitorio con `next/font/google`; `next build --webpack` compiló limpio.
+- Siguiente paso: Conectar sync opcional PostgreSQL (`T-201`), KPIs sectoriales (`T-204`) o importador CSV (`T-301`).
+
 ## 2026-12-20 · antigravity · Upgrade Gemini 3.5 Flash-Lite + Prueba en vivo
 - Hecho: Actualizados defaults y presets de `/settings` y API routes a `gemini-3.5-flash-lite` (migración automática desde `2.x` en `user-workspace.ts`). Añadido `extractGeminiJsonText` en `thesis-audit.ts` para filtrar partes `thought: true` y *code fences*, relajados límites Zod y mejorado el diagnóstico de errores HTTP sin exponer la API key.
 - Verificado: `tsc 0` · `eslint 0` · `vitest 9/9 (43 tests)` · `next build 16/16` · live `/api/assistant/status` + `POST /api/assistant/thesis-review` (HTTP `200`, detectó contradicción de deuda neta en `NOVA`).
@@ -26,10 +32,4 @@ Añadir nuevas entradas **arriba** (máx. 6 líneas por entrada). Eliminar la 6�
 - Hecho: Quality Scorecard v2 separado en **Calidad del Negocio** (4 pilares ponderados 35/25/20/20, medianas 5A, ROIC sobre IC medio, FCF ex-SBC, penalización `0` real en estados negativos) vs **Score Valoración** independiente (FCF/EV, EV/EBIT, PEG con EPS, Reverse DCF 5A). Formateo sin `K`: millones enteros (`$7,000 M`) y `T` para trillions (`$3.42T`).
 - Verificado: `tsc 0` · `eslint 0` · `vitest 8/8 (36 tests)` · `next build`.
 - Bloqueos / Notas: Ninguno. Fix de `undefined !== null` en `insights.ts` detectado por test.
-- Siguiente paso: Conectar sync opcional PostgreSQL (`T-201`), KPIs sectoriales (`T-204`) o importador CSV (`T-301`).
-
-## 2026-12-20 · antigravity · T-151..T-155
-- Hecho: Revival visual (colores firma, sliders, `Ctrl+K`, copy limpio), gráficas individuales **5A por defecto** + Chart Studio + exportador PNG 2x + Snapshot 16:9, calculadoras EPS/FCF/DCF **Simple / Avanzado** en pestañas con "Guardar Fair Value", **Mi Cartera** (`/portfolio` con movimientos, P&L y modo privacidad) y **Mis Tesis** (`/theses` + pestaña en empresa).
-- Verificado: `tsc 0` · `eslint 0` · `vitest 7/7 (30 tests)` · `next build`.
-- Bloqueos / Notas: Ninguno. Repo en `main` (`https://github.com/oscarmatasegura/Valorae`).
 - Siguiente paso: Conectar sync opcional PostgreSQL (`T-201`), KPIs sectoriales (`T-204`) o importador CSV (`T-301`).

@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import type {
   CompanyThesis,
   FairValueEntry,
+  PortfolioAuditResult,
   PortfolioTransaction,
   ThesisAuditResult,
   UserSettings,
@@ -15,6 +16,7 @@ export type UserWorkspace = {
   transactions: PortfolioTransaction[];
   fairValues: Record<string, FairValueEntry>;
   theses: Record<string, CompanyThesis>;
+  lastPortfolioAudit?: PortfolioAuditResult;
 };
 
 const STORAGE_KEY = "valorae-workspace-v1";
@@ -158,6 +160,7 @@ function readSnapshot(): UserWorkspace {
       transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
       fairValues: parsed.fairValues ?? {},
       theses: parsed.theses ?? {},
+      lastPortfolioAudit: parsed.lastPortfolioAudit,
     };
     return cachedParsed;
   } catch {
@@ -316,6 +319,14 @@ export const workspaceActions = {
     });
   },
 
+  savePortfolioAudit(audit: PortfolioAuditResult) {
+    const current = readSnapshot();
+    persist({
+      ...current,
+      lastPortfolioAudit: audit,
+    });
+  },
+
   exportWorkspaceJson(): string {
     return JSON.stringify(readSnapshot(), null, 2);
   },
@@ -331,6 +342,7 @@ export const workspaceActions = {
         transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
         fairValues: parsed.fairValues ?? {},
         theses: parsed.theses ?? {},
+        lastPortfolioAudit: parsed.lastPortfolioAudit,
       });
       return true;
     } catch {
@@ -346,11 +358,12 @@ export const workspaceActions = {
       transactions: [],
       fairValues: {},
       theses: {},
+      lastPortfolioAudit: undefined,
     });
   },
 
   restoreSampleWorkspace() {
     const current = readSnapshot();
-    persist({ ...SAMPLE_WORKSPACE, settings: current.settings });
+    persist({ ...SAMPLE_WORKSPACE, settings: current.settings, lastPortfolioAudit: undefined });
   },
 };

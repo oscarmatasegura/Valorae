@@ -64,7 +64,7 @@ export function CompanySearch() {
         onFocus={() => query.trim() && setOpen(true)}
         onBlur={() => window.setTimeout(() => setOpen(false), 180)}
         aria-label="Buscar empresas"
-        placeholder="Buscar por ticker o nombre (NOVA, HARV, AAPL…)"
+        placeholder="Buscar por ticker o nombre (GOOGL, NVDA, TSM…)"
         className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] pl-9 pr-9 text-sm transition-colors placeholder:text-[var(--muted)] hover:border-[var(--line-strong)]"
       />
       {loading ? (

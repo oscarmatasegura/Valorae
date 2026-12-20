@@ -62,6 +62,16 @@ export function EstimatesPanel({
     : 50;
 
   const rec = consensus.recommendationKey ? REC_LABELS[consensus.recommendationKey] : null;
+  const fy1Period = consensus.periods.find((p) => p.period === "0y") ?? null;
+  const fy2Period = consensus.periods.find((p) => p.period === "+1y") ?? null;
+  const hasOneOffDip = Boolean(
+    fy1Period?.epsAvg !== null
+    && fy1Period?.epsAvg !== undefined
+    && fy2Period?.epsAvg !== null
+    && fy2Period?.epsAvg !== undefined
+    && fy1Period.epsAvg > 0
+    && fy2Period.epsAvg < fy1Period.epsAvg,
+  );
 
   return (
     <div className="space-y-5">
@@ -160,6 +170,18 @@ export function EstimatesPanel({
             </div>
           )}
         </section>
+      )}
+
+      {/* One-off FY1 alert */}
+      {hasOneOffDip && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] px-4 py-3 text-xs leading-5 text-[var(--warning)]">
+          <Info size={15} className="mt-0.5 shrink-0" />
+          <span>
+            <strong>Posibles extraordinarios en FY1:</strong> el consenso espera un EPS de{" "}
+            <strong className="num">{formatCurrency(fy2Period?.epsAvg ?? null, currency)}</strong> en FY2, inferior al de FY1 (
+            <strong className="num">{formatCurrency(fy1Period?.epsAvg ?? null, currency)}</strong>). Revisa si el año actual incluye partidas no recurrentes antes de valorar por Forward P/E FY1.
+          </span>
+        </div>
       )}
 
       {/* Consensus Estimates & Revisions Table */}

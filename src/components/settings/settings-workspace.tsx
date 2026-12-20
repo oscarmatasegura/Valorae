@@ -29,7 +29,11 @@ export function SettingsWorkspace() {
   const workspace = useUserWorkspace();
   const s = workspace.settings;
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [aiStatus, setAiStatus] = useState<{ configured: boolean; defaultModel: string } | null>(null);
+  const [aiStatus, setAiStatus] = useState<{
+    configured: boolean;
+    defaultModel: string;
+    rateLimit?: { perHour: number; dailyGlobal: number };
+  } | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
 
   useEffect(() => {
@@ -362,6 +366,12 @@ export function SettingsWorkspace() {
           </div>
           <p className="mt-2.5 text-[11px] leading-4 text-[var(--muted)]">
             La clave se lee exclusivamente en el servidor desde <code className="num text-[var(--foreground)]">.env</code> y nunca se envía al navegador.
+            {aiStatus?.rateLimit && (
+              <>
+                {" "}Límite activo: <strong className="num text-[var(--foreground)]">{aiStatus.rateLimit.perHour}/h por IP</strong> ·{" "}
+                <strong className="num text-[var(--foreground)]">{aiStatus.rateLimit.dailyGlobal}/día global</strong>.
+              </>
+            )}
           </p>
         </section>
 

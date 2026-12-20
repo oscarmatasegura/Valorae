@@ -61,11 +61,11 @@ export function PortfolioWorkspace({
   const [newFv, setNewFv] = useState({ ticker: "", fairValue: "", targetBuy: "", note: "" });
 
   // Transaction form state
-  const [txTicker, setTxTicker] = useState("NOVA");
+  const [txTicker, setTxTicker] = useState("GOOGL");
   const [txType, setTxType] = useState<TransactionType>("BUY");
   const [txDate, setTxDate] = useState(new Date().toISOString().slice(0, 10));
   const [txShares, setTxShares] = useState("10");
-  const [txPrice, setTxPrice] = useState("96.4");
+  const [txPrice, setTxPrice] = useState("");
   const [txFee, setTxFee] = useState("1.5");
   const [txNote, setTxNote] = useState("");
 

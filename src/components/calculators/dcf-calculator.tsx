@@ -106,7 +106,7 @@ function NumInput({
 export function DcfCalculator() {
   const workspace = useUserWorkspace();
   const searchParams = useSearchParams();
-  const initialTicker = searchParams.get("ticker")?.trim().toUpperCase() ?? "NOVA";
+  const initialTicker = searchParams.get("ticker")?.trim().toUpperCase() ?? "GOOGL";
 
   const [complexity, setComplexity] = useState<ComplexityMode>(workspace.settings.defaultCalculatorMode);
   const [outputTab, setOutputTab] = useState<OutputTab>("valuation");
@@ -342,7 +342,7 @@ export function DcfCalculator() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar empresa (NOVA, HARV, AAPL…)"
+              placeholder="Buscar empresa (GOOGL, NVDA, TSM…)"
               className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] pl-9 pr-8 text-xs font-medium"
             />
             {loading && <LoaderCircle className="absolute right-2.5 top-2.5 animate-spin text-[var(--brand)]" size={14} />}
@@ -364,7 +364,7 @@ export function DcfCalculator() {
           </div>
 
           <div className="mb-4 flex flex-wrap gap-1.5">
-            {["NOVA", "HARV", "VRTX", "ORBT", "CYCX"].map((t) => (
+            {["GOOGL", "META", "NVDA", "TSM", "ORCL", "MSFT"].map((t) => (
               <button
                 key={t}
                 type="button"

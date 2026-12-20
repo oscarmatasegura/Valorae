@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   LoaderCircle,
   Search,
+  Settings,
   TrendingUp,
   X,
 } from "lucide-react";
@@ -30,12 +31,14 @@ type PaletteItem = {
 
 const quickLinks: PaletteItem[] = [
   { id: "nav-dash", label: "Dashboard", subtitle: "Watchlist inteligente y oportunidades", href: "/dashboard", group: "Navegación", icon: LayoutDashboard },
-  { id: "nav-port", label: "Mi Cartera", subtitle: "Posiciones, movimientos, P&L y Fair Value", href: "/portfolio", group: "Navegación", icon: Briefcase },
+  { id: "nav-est", label: "Estimaciones S&P 500", subtitle: "503 empresas · Forward P/E y revisiones 90d", href: "/estimates", group: "Navegación", icon: TrendingUp },
+  { id: "nav-port", label: "Mi Cartera", subtitle: "Posiciones, movimientos, P&L y Auditor IA", href: "/portfolio", group: "Navegación", icon: Briefcase },
   { id: "nav-theses", label: "Mis Tesis", subtitle: "Diario de inversión y versiones históricas", href: "/theses", group: "Navegación", icon: BookOpen },
   { id: "nav-cmp", label: "Comparador", subtitle: "Evaluar hasta 4 empresas lado a lado", href: "/compare", group: "Navegación", icon: GitCompareArrows },
   { id: "nav-eps", label: "Calculadora Retorno EPS", subtitle: "Modo simple y avanzado con escenarios", href: "/calculators/eps-return", group: "Navegación", icon: Calculator },
   { id: "nav-fcf", label: "Calculadora Retorno FCF", subtitle: "Caja libre, recompras y dilución", href: "/calculators/fcf-return", group: "Navegación", icon: BarChart3 },
   { id: "nav-dcf", label: "DCF y Reverse DCF", subtitle: "Valor intrínseco y crecimiento implícito", href: "/calculators/dcf", group: "Navegación", icon: TrendingUp },
+  { id: "nav-set", label: "Configuración", subtitle: "Pesos Scorecard, modelo IA y backup JSON", href: "/settings", group: "Navegación", icon: Settings },
 ];
 
 export function CommandPalette() {

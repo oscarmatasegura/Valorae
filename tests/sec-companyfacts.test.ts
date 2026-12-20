@@ -160,4 +160,42 @@ describe("SEC Company Facts normalization", () => {
     expect(result.annual[0].eps).toBeCloseTo(6.8, 2);
     expect(result.annual[0].dilutedShares).toBeCloseTo(5_186, 0);
   });
+
+  it("derives positive Q4 accurately for non-calendar fiscal years (NVDA-style January year-end)", () => {
+    const nvdaLike: SecCompanyFacts = {
+      cik: 1045810,
+      entityName: "NVIDIA CORP",
+      facts: {
+        "us-gaap": {
+          Revenues: {
+            units: {
+              USD: [
+                // FY 2026 annual ending 2026-01-25
+                { start: "2025-01-27", end: "2026-01-25", val: 216_000_000_000, form: "10-K", fy: 2026, filed: "2026-02-25" },
+                // FY 2026 Q1-Q3 (ended in 2025)
+                { start: "2025-01-27", end: "2025-04-27", val: 44_000_000_000, form: "10-Q", fy: 2026, fp: "Q1", filed: "2025-05-28" },
+                { start: "2025-04-28", end: "2025-07-27", val: 47_000_000_000, form: "10-Q", fy: 2026, fp: "Q2", filed: "2025-08-27" },
+                { start: "2025-07-28", end: "2025-10-26", val: 57_000_000_000, form: "10-Q", fy: 2026, fp: "Q3", filed: "2025-11-19" },
+                // FY 2027 Q1-Q3 (ended in 2026 — must NOT be subtracted from FY 2026!)
+                { start: "2026-01-26", end: "2026-04-26", val: 82_000_000_000, form: "10-Q", fy: 2027, fp: "Q1", filed: "2026-05-27" },
+                { start: "2026-04-27", end: "2026-07-26", val: 96_000_000_000, form: "10-Q", fy: 2027, fp: "Q2", filed: "2026-08-26" },
+                { start: "2026-07-27", end: "2026-10-25", val: 116_000_000_000, form: "10-Q", fy: 2027, fp: "Q3", filed: "2026-11-18" },
+              ],
+            },
+          },
+          NetIncomeLoss: { units: { USD: [] } },
+          OperatingIncomeLoss: { units: { USD: [] } },
+          GrossProfit: { units: { USD: [] } },
+          NetCashProvidedByUsedInOperatingActivities: { units: { USD: [] } },
+          PaymentsToAcquirePropertyPlantAndEquipment: { units: { USD: [] } },
+        },
+      },
+    };
+
+    const result = normalizeSecCompanyFacts(nvdaLike);
+    const q4 = result.quarterly.find((q) => q.fiscalQuarter === 4);
+    expect(q4).toBeDefined();
+    expect(q4!.revenue).toBe(68_000); // 216 - (44 + 47 + 57) = 68B, NOT negative!
+    expect(result.quarterly.find((q) => q.periodEnd === "2026-10-25")?.fiscalYear).toBe(2027);
+  });
 });

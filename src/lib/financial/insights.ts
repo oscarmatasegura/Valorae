@@ -320,11 +320,12 @@ export function analyzeCompany(
   const sbcFcf = latest ? sbcToFcf(latest) : null;
   const sbcRev = latest ? sbcToRevenue(latest) : null;
   const ev = enterpriseValue(profile.marketCap, latest);
-  const fcfYieldVal = latest ? fcfYield(latest, profile.marketCap) : null;
-  const fcfYieldEv = latest ? fcfYieldOnEv(latest, ev) : null;
+  const fcfPeriod = latest && latest.freeCashFlow !== null ? latest : (latestAnnual ?? latest);
+  const fcfYieldVal = fcfPeriod ? fcfYield(fcfPeriod, profile.marketCap) : null;
+  const fcfYieldEv = fcfPeriod ? fcfYieldOnEv(fcfPeriod, ev) : null;
   const pe = latest?.eps && latest.eps > 0 && profile.price > 0 ? profile.price / latest.eps : null;
-  const pfcf = latest?.freeCashFlow && latest.freeCashFlow > 0 && latest.dilutedShares && latest.dilutedShares > 0 && profile.price > 0
-    ? profile.price / (latest.freeCashFlow / latest.dilutedShares)
+  const pfcf = fcfPeriod?.freeCashFlow && fcfPeriod.freeCashFlow > 0 && fcfPeriod.dilutedShares && fcfPeriod.dilutedShares > 0 && profile.price > 0
+    ? profile.price / (fcfPeriod.freeCashFlow / fcfPeriod.dilutedShares)
     : null;
   const evEbit = latest ? evToEbit(ev, latest) : null;
 
@@ -333,16 +334,16 @@ export function analyzeCompany(
   const growthRefForPeg = epsGrowthForPeg ?? expectedRevCagr ?? revenueCagr5y ?? revenueCagr3y;
   const peg = pegRatio(pe, growthRefForPeg);
 
-  const reverseDcf = latest && latest.freeCashFlow && latest.freeCashFlow > 0 && latest.dilutedShares && latest.dilutedShares > 0 && profile.price > 0
+  const reverseDcf = fcfPeriod && fcfPeriod.freeCashFlow && fcfPeriod.freeCashFlow > 0 && fcfPeriod.dilutedShares && fcfPeriod.dilutedShares > 0 && profile.price > 0
     ? calculateReverseDcf({
       currentPrice: profile.price,
-      baseFcf: latest.freeCashFlow,
+      baseFcf: fcfPeriod.freeCashFlow,
       years: 5,
       wacc: 0.1,
       terminalGrowth: 0.03,
-      debt: latest.totalDebt ?? 0,
-      cash: latest.cash ?? 0,
-      dilutedShares: latest.dilutedShares,
+      debt: latest?.totalDebt ?? fcfPeriod.totalDebt ?? 0,
+      cash: latest?.cash ?? fcfPeriod.cash ?? 0,
+      dilutedShares: fcfPeriod.dilutedShares,
     })
     : null;
   const reverseDcfImpliedGrowth = reverseDcf?.impliedFcfCagr ?? null;

@@ -39,7 +39,7 @@ const profileNav = [
 
 const mobileNav = [
   { href: "/dashboard", label: "Inicio", icon: LayoutDashboard, match: "/dashboard" },
-  { href: "/company/NOVA", label: "Empresa", icon: Building2, match: "/company" },
+  { href: "/company/GOOGL", label: "Empresa", icon: Building2, match: "/company" },
   { href: "/portfolio", label: "Cartera", icon: Briefcase, match: "/portfolio" },
   { href: "/calculators/eps-return", label: "Valorar", icon: Calculator, match: "/calculators" },
   { href: "/theses", label: "Tesis", icon: BookOpen, match: "/theses" },

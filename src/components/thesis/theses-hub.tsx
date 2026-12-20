@@ -59,7 +59,7 @@ export function ThesesHub() {
           <input
             value={newTicker}
             onChange={(e) => setNewTicker(e.target.value.toUpperCase())}
-            placeholder="Ticker (ej. HARV)"
+            placeholder="Ticker (ej. GOOGL, TSM)"
             className="focus-ring num h-9 w-36 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-xs font-bold"
           />
           <button

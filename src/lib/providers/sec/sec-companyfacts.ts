@@ -43,6 +43,8 @@ const concepts = {
   capitalExpenditures: [
     "PaymentsToAcquirePropertyPlantAndEquipment",
     "PaymentsForAdditionsToPropertyPlantAndEquipment",
+    "PaymentsToAcquireProductiveAssets",
+    "PaymentsToAcquirePropertyPlantAndEquipmentAndIntangibleAssets",
     "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
   ],
   dilutedShares: [
@@ -177,9 +179,14 @@ function selectStandaloneQuarterFlow(
 
   const quarter = Number(anchor.fp?.slice(1));
   if (!Number.isInteger(quarter) || quarter <= 1) return current.entry.val;
-  const previousAnchor = anchors.find(
-    (candidate) => candidate.fy === anchor.fy && candidate.fp === `Q${quarter - 1}`,
-  );
+  const anchorEndMs = Date.parse(anchor.end);
+  const previousAnchor = anchors
+    .filter((candidate) => {
+      if (candidate.fp !== `Q${quarter - 1}`) return false;
+      const diffDays = (anchorEndMs - Date.parse(candidate.end)) / 86_400_000;
+      return diffDays >= 60 && diffDays <= 130;
+    })
+    .sort((a, b) => b.end.localeCompare(a.end))[0];
   if (!previousAnchor) return null;
 
   const previousEntries = unitEntries(facts[current.conceptName], key)
@@ -236,9 +243,11 @@ function createPeriod(
   const dividendsPaid = absOrNull(scale(selectRawValue(facts, "dividendsPaid", anchor.end, mode)));
   const totalAssets = scale(selectRawValue(facts, "totalAssets", anchor.end, "balance"));
   const endYear = Number(anchor.end.slice(0, 4));
-  const fiscalYear = anchor.fy && anchor.fy <= endYear && endYear - anchor.fy <= 1
-    ? anchor.fy
-    : endYear;
+  // For annual 10-K comparative periods, anchor.fy may hold the filing year (endYear + 1),
+  // whereas for quarterly 10-Q non-calendar fiscal years (NVDA, ORCL), endYear + 1 is accurate.
+  const fiscalYear = mode === "annual"
+    ? (anchor.fy && anchor.fy <= endYear && endYear - anchor.fy <= 1 ? anchor.fy : endYear)
+    : (anchor.fy && Math.abs(anchor.fy - endYear) <= 1 ? anchor.fy : endYear);
   const fiscalQuarter = mode === "quarterly" && anchor.fp?.match(/^Q[1-4]$/)
     ? Number(anchor.fp.slice(1))
     : undefined;
@@ -343,10 +352,30 @@ const optionalFlowKeys = [
 function deriveFourthQuarters(annual: FinancialPeriod[], quarters: FinancialPeriod[]) {
   const derived: FinancialPeriod[] = [];
   for (const year of annual) {
-    const firstThree = quarters.filter(
-      (quarter) => quarter.fiscalYear === year.fiscalYear && [1, 2, 3].includes(quarter.fiscalQuarter ?? 0),
-    );
-    if (firstThree.length !== 3 || quarters.some((quarter) => quarter.fiscalYear === year.fiscalYear && quarter.fiscalQuarter === 4)) continue;
+    const yearEndMs = Date.parse(year.periodEnd);
+    const hasQ4 = quarters.some((quarter) => {
+      const qEndMs = Date.parse(quarter.periodEnd);
+      const diffDays = Math.abs(yearEndMs - qEndMs) / 86_400_000;
+      return quarter.fiscalQuarter === 4 && diffDays <= 20;
+    });
+    if (hasQ4) continue;
+
+    // Match strictly prior Q1-Q3 ending 45..335 days before the annual periodEnd
+    // so non-calendar fiscal years (NVDA, ORCL, MSFT, AAPL) never subtract next FY's quarters.
+    const candidatesByQuarter = new Map<number, FinancialPeriod>();
+    for (const quarter of quarters) {
+      const qNum = quarter.fiscalQuarter ?? 0;
+      if (![1, 2, 3].includes(qNum)) continue;
+      if (quarter.periodEnd >= year.periodEnd) continue;
+      const diffDays = (yearEndMs - Date.parse(quarter.periodEnd)) / 86_400_000;
+      if (diffDays < 45 || diffDays > 335) continue;
+      const existing = candidatesByQuarter.get(qNum);
+      if (!existing || quarter.periodEnd > existing.periodEnd) {
+        candidatesByQuarter.set(qNum, quarter);
+      }
+    }
+    if (candidatesByQuarter.size !== 3) continue;
+    const firstThree = [...candidatesByQuarter.values()];
     const q4: FinancialPeriod = {
       ...year,
       id: `sec-derived-${year.periodEnd}-q4`,

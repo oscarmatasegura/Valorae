@@ -8,6 +8,7 @@ import {
   Calculator,
   ChevronLeft,
   ChevronRight,
+  Download,
   LoaderCircle,
   RefreshCw,
   Search,
@@ -169,6 +170,47 @@ export function Sp500EstimatesExplorer() {
     setPage(0);
   }
 
+  function exportCsv() {
+    const header = [
+      "Ticker",
+      "Empresa",
+      "Sector",
+      "Precio",
+      "Fwd_PE_FY1",
+      "Fwd_PE_FY2",
+      "EPS_FY1",
+      "EPS_FY2",
+      "Crec_EPS_FY2_pct",
+      "Ingresos_FY1_M",
+      "Rev_90d_pct",
+      "Upside_Obj_pct",
+      "Analistas",
+    ];
+    const lines = sortedRows.map(({ company, est }) => [
+      company.ticker,
+      `"${company.name.replaceAll('"', '""')}"`,
+      `"${company.sector}"`,
+      est?.price ?? "",
+      est?.forwardPeFy1 !== null && est?.forwardPeFy1 !== undefined ? est.forwardPeFy1.toFixed(2) : "",
+      est?.forwardPeFy2 !== null && est?.forwardPeFy2 !== undefined ? est.forwardPeFy2.toFixed(2) : "",
+      est?.epsFy1 !== null && est?.epsFy1 !== undefined ? est.epsFy1.toFixed(2) : "",
+      est?.epsFy2 !== null && est?.epsFy2 !== undefined ? est.epsFy2.toFixed(2) : "",
+      est?.epsGrowthFy2 !== null && est?.epsGrowthFy2 !== undefined ? (est.epsGrowthFy2 * 100).toFixed(2) : "",
+      est?.revFy1M !== null && est?.revFy1M !== undefined ? Math.round(est.revFy1M) : "",
+      est?.epsRevision90dPct !== null && est?.epsRevision90dPct !== undefined ? (est.epsRevision90dPct * 100).toFixed(2) : "",
+      est?.targetUpsidePct !== null && est?.targetUpsidePct !== undefined ? (est.targetUpsidePct * 100).toFixed(2) : "",
+      est?.analysts ?? "",
+    ].join(","));
+    const csv = [header.join(","), ...lines].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `valorae-sp500-estimates-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="page">
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -182,15 +224,25 @@ export function Sp500EstimatesExplorer() {
           </p>
         </div>
 
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => setReloadNonce((n) => n + 1)}
-          className="focus-ring inline-flex h-9 items-center gap-1.5 self-start rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 text-xs font-bold hover:border-[var(--brand)] disabled:opacity-60 sm:self-auto"
-        >
-          {loading ? <LoaderCircle size={14} className="animate-spin" /> : <RefreshCw size={14} />}
-          {loading ? "Cargando…" : "Actualizar bloque"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={exportCsv}
+            className="focus-ring inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 text-xs font-bold hover:border-[var(--positive)] hover:text-[var(--positive)]"
+          >
+            <Download size={14} />
+            Exportar CSV
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => setReloadNonce((n) => n + 1)}
+            className="focus-ring inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 text-xs font-bold hover:border-[var(--brand)] disabled:opacity-60"
+          >
+            {loading ? <LoaderCircle size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+            {loading ? "Cargando…" : "Actualizar bloque"}
+          </button>
+        </div>
       </div>
 
       {/* Top KPI Strip */}

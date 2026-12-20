@@ -59,6 +59,9 @@ const comparisonRows: ComparisonRowDef[] = [
   { label: "SBC / FCF", higherIsBetter: false, format: (v) => formatPercent(v), getValue: (c) => { const p = c.ttm ?? c.annual.at(-1); return p ? sbcToFcf(p) : null; } },
   { label: "Cambio acciones (3A CAGR)", higherIsBetter: false, format: (v) => formatPercent(v), getValue: (_, a) => a.metrics.shareChangeCagr },
   { label: "P / E", higherIsBetter: false, format: (v) => formatMultiple(v), getValue: (_, a) => a.metrics.pe },
+  { label: "Forward P/E (FY1)", higherIsBetter: false, format: (v) => formatMultiple(v), getValue: (c) => c.consensus?.forwardPeFy1 ?? null },
+  { label: "Forward P/E (FY2)", higherIsBetter: false, format: (v) => formatMultiple(v), getValue: (c) => c.consensus?.forwardPeFy2 ?? null },
+  { label: "Revisión EPS 90d", higherIsBetter: true, format: (v) => (v !== null ? `${v >= 0 ? "+" : ""}${(v * 100).toFixed(1)}%` : "—"), getValue: (c) => c.consensus?.periods.find((p) => p.period === "0y")?.epsRevision90dPct ?? null },
   { label: "EV / EBIT", higherIsBetter: false, format: (v) => formatMultiple(v), getValue: (_, a) => a.metrics.evEbit },
   { label: "FCF Yield", higherIsBetter: true, format: (v) => formatPercent(v), getValue: (_, a) => a.metrics.fcfYieldVal },
   { label: "FCF impl. (Reverse DCF)", higherIsBetter: false, format: (v) => formatPercent(v), getValue: (_, a) => a.reverseDcfImpliedGrowth },
@@ -66,13 +69,13 @@ const comparisonRows: ComparisonRowDef[] = [
 
 export function CompanyComparator() {
   const searchParams = useSearchParams();
-  const initialParam = searchParams.get("tickers") ?? "NOVA,HARV,VRTX";
+  const initialParam = searchParams.get("tickers") ?? "GOOGL,META,NVDA";
   const initialTickers = useMemo(
     () => [...new Set(initialParam.split(",").map((t) => t.trim().toUpperCase()).filter(Boolean))].slice(0, 4),
     [initialParam],
   );
 
-  const [tickers, setTickers] = useState<string[]>(initialTickers.length > 0 ? initialTickers : ["NOVA", "HARV", "VRTX"]);
+  const [tickers, setTickers] = useState<string[]>(initialTickers.length > 0 ? initialTickers : ["GOOGL", "META", "NVDA"]);
   const [datasets, setDatasets] = useState<Record<string, CompanyDataset>>({});
   const [loadingTickers, setLoadingTickers] = useState(false);
   const [indexedMetric, setIndexedMetric] = useState<IndexedMetric>("revenue");

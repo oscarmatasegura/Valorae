@@ -120,4 +120,36 @@ describe("Yahoo Finance fundamentals normalizer & merger", () => {
     expect(merged[0].freeCashFlow).toBe(40);
     expect(merged[1].id).toBe("yahoo-q3");
   });
+
+  it("derives CapitalExpenditures from OCF minus FCF when Yahoo omits CapEx", () => {
+    const items: YahooTimeseriesItem[] = [
+      {
+        meta: { type: ["quarterlyOperatingRevenue"] },
+        quarterlyOperatingRevenue: [
+          { asOfDate: "2026-09-30", currencyCode: "CNY", reportedValue: { raw: 270_000_000_000 } },
+        ],
+      },
+      {
+        meta: { type: ["quarterlyOperatingCashFlow"] },
+        quarterlyOperatingCashFlow: [
+          { asOfDate: "2026-09-30", currencyCode: "CNY", reportedValue: { raw: 20_000_000_000 } },
+        ],
+      },
+      {
+        meta: { type: ["quarterlyFreeCashFlow"] },
+        quarterlyFreeCashFlow: [
+          { asOfDate: "2026-09-30", currencyCode: "CNY", reportedValue: { raw: 12_000_000_000 } },
+        ],
+      },
+    ];
+
+    const normalized = normalizeYahooTimeseries(items, {
+      fxToUsd: 8,
+      reportedCurrency: "CNY",
+    });
+    expect(normalized.quarterly).toHaveLength(1);
+    expect(normalized.quarterly[0].operatingCashFlow).toBeCloseTo(2_500, 1);
+    expect(normalized.quarterly[0].freeCashFlow).toBeCloseTo(1_500, 1);
+    expect(normalized.quarterly[0].capitalExpenditures).toBeCloseTo(1_000, 1);
+  });
 });

@@ -16,6 +16,28 @@ const archetypeStyles = {
   neutral: "bg-[var(--surface-muted)] text-[var(--muted)] ring-1 ring-[var(--line)]",
 };
 
+const SMART_PEERS: Record<string, string[]> = {
+  GOOGL: ["META", "MSFT"],
+  META: ["GOOGL", "AMZN"],
+  NVDA: ["TSM", "AMD"],
+  TSM: ["NVDA", "ASML"],
+  ORCL: ["MSFT", "AMZN"],
+  BABA: ["AMZN", "GOOGL"],
+  MSFT: ["GOOGL", "AMZN"],
+  AAPL: ["MSFT", "GOOGL"],
+  AMZN: ["GOOGL", "MSFT"],
+  ADBE: ["MSFT", "CRM"],
+  ASML: ["TSM", "NVDA"],
+  V: ["MA", "AXP"],
+  MA: ["V", "AXP"],
+};
+
+function compareHrefFor(ticker: string, demo: boolean) {
+  if (demo) return `/compare?tickers=${ticker},NOVA,HARV`;
+  const peers = SMART_PEERS[ticker] ?? ["GOOGL", "MSFT"].filter((p) => p !== ticker);
+  return `/compare?tickers=${[ticker, ...peers].slice(0, 3).join(",")}`;
+}
+
 export default async function CompanyPage({
   params,
 }: {
@@ -84,7 +106,7 @@ export default async function CompanyPage({
                   DCF / Reverse DCF
                 </Link>
                 <Link
-                  href={`/compare?tickers=${profile.ticker},NOVA,HARV`}
+                  href={compareHrefFor(profile.ticker, profile.demo)}
                   className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface-raised)] px-3 text-[11px] font-bold transition-colors hover:border-[var(--brand)]"
                 >
                   <GitCompareArrows size={13} />

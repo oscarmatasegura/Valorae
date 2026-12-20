@@ -25,7 +25,10 @@ export async function getCalculatorPreset(
   if (!company) return null;
 
   const ttm = company.ttm ?? calculateTtm(company.quarterly);
-  const latest = ttm ?? company.annual.at(-1) ?? null;
+  const latestAnnual = company.annual.at(-1) ?? null;
+  const rawLatest = ttm ?? latestAnnual;
+  const useAnnualFcfFallback = mode === "fcf" && rawLatest !== null && rawLatest.freeCashFlow === null && latestAnnual?.freeCashFlow !== null;
+  const latest = useAnnualFcfFallback ? latestAnnual : rawLatest;
   const baseMetric = latest ? metricFor(latest, mode) : null;
   const validMetric = baseMetric !== null && baseMetric > 0 ? baseMetric : null;
   const history = company.annual
@@ -35,19 +38,35 @@ export async function getCalculatorPreset(
   const first = history[0];
   const last = history.at(-1);
   const years = first && last ? last.period.fiscalYear - first.period.fiscalYear : 0;
-  const expectedGrowth = first && last && years > 0 ? cagr(first.metric, last.metric, years) : null;
-  const latestAnnual = company.annual.at(-1);
+  let expectedGrowth = first && last && years > 0 ? cagr(first.metric, last.metric, years) : null;
+  const warnings: string[] = [];
+  if (mode === "eps") {
+    const fy2Growth = company.consensus?.periods.find((p) => p.period === "+1y")?.epsGrowth ?? null;
+    if (
+      fy2Growth !== null
+      && Number.isFinite(fy2Growth)
+      && fy2Growth >= -0.5
+      && fy2Growth <= 0.8
+      && (expectedGrowth === null || expectedGrowth > 0.45)
+    ) {
+      expectedGrowth = fy2Growth;
+      warnings.push("Se usa el crecimiento EPS FY2 de consenso porque el histórico es extremo o insuficiente.");
+    }
+  }
   const previousAnnual = company.annual.at(-2);
   const companyShares = latest?.dilutedShares ?? latestAnnual?.dilutedShares ?? null;
   const annualShareChange = growth(
     latestAnnual?.dilutedShares ?? null,
     previousAnnual?.dilutedShares ?? null,
   );
-  const warnings: string[] = [];
   if (company.profile.demo) {
     warnings.push("Datos de demostración ficticios para pruebas sin API key.");
   }
-  if (!ttm) warnings.push("TTM no disponible; se usa el último ejercicio fiscal completo.");
+  if (useAnnualFcfFallback) {
+    warnings.push("FCF TTM incompleto en el último trimestre; se usa el último ejercicio fiscal anual.");
+  } else if (!ttm) {
+    warnings.push("TTM no disponible; se usa el último ejercicio fiscal completo.");
+  }
   if (validMetric === null) {
     warnings.push(
       mode === "eps"
@@ -80,8 +99,8 @@ export async function getCalculatorPreset(
     source: company.profile.demo
       ? "Dataset demo Valorae (editable)"
       : latest
-        ? `Massive · ${latest.source}`
-        : "Perfil Massive · estados SEC no disponibles",
+        ? latest.source
+        : "Datos de mercado (SEC EDGAR / Yahoo Finance)",
     warnings,
   };
 }

@@ -99,8 +99,16 @@ function buildPeriodsForMode(
     // Skip sparse balance-only dates with no income or cash-flow data.
     if (revenue === null && netIncome === null && operatingCashFlow === null) continue;
 
-    const capitalExpenditures = scaleMoneyAbs(b.CapitalExpenditure);
+    let capitalExpenditures = scaleMoneyAbs(b.CapitalExpenditure);
     const reportedFcf = scaleMoney(b.FreeCashFlow);
+    if (
+      capitalExpenditures === null
+      && operatingCashFlow !== null
+      && reportedFcf !== null
+      && operatingCashFlow >= reportedFcf
+    ) {
+      capitalExpenditures = operatingCashFlow - reportedFcf;
+    }
     const freeCashFlow = reportedFcf ?? (
       operatingCashFlow !== null && capitalExpenditures !== null
         ? operatingCashFlow - capitalExpenditures

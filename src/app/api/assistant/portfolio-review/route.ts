@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const model = parsed.data.model?.trim() || process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+  const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
   const uniqueTickers = [...new Set(parsed.data.positions.map((p) => p.ticker))];
 
   const resolvedEntries = await Promise.all(

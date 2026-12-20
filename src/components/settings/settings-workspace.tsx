@@ -31,7 +31,6 @@ export function SettingsWorkspace() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [aiStatus, setAiStatus] = useState<{
     configured: boolean;
-    defaultModel: string;
     rateLimit?: { perHour: number; dailyGlobal: number };
   } | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -41,7 +40,7 @@ export function SettingsWorkspace() {
     const timer = window.setTimeout(async () => {
       try {
         const res = await fetch("/api/assistant/status");
-        if (res.ok && active) setAiStatus(await res.json() as { configured: boolean; defaultModel: string });
+        if (res.ok && active) setAiStatus(await res.json() as { configured: boolean; rateLimit?: { perHour: number; dailyGlobal: number } });
       } catch {}
     }, 0);
     return () => {
@@ -311,12 +310,12 @@ export function SettingsWorkspace() {
           </div>
         </section>
 
-        {/* 4. Gemini Thesis Auditor */}
+        {/* 4. AI Thesis & Portfolio Auditor */}
         <section className="panel p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <p className="eyebrow flex items-center gap-1.5 text-[var(--accent)]">
               <Sparkles size={12} />
-              Auditor IA de Tesis (Gemini)
+              Auditor IA
             </p>
             <span
               className={cn(
@@ -329,29 +328,12 @@ export function SettingsWorkspace() {
               {aiStatus === null
                 ? "Comprobando…"
                 : aiStatus.configured
-                  ? "GEMINI_API_KEY activa"
-                  : "Añade GEMINI_API_KEY en .env"}
+                  ? "Asistente IA activo"
+                  : "Asistente IA inactivo"}
             </span>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-[var(--muted)]">Modelo de Gemini (ID exacto de AI Studio)</span>
-              <input
-                list="gemini-models"
-                value={s.aiModel}
-                onChange={(e) => update({ aiModel: e.target.value.trim() || "gemini-3.5-flash-lite" })}
-                placeholder="gemini-3.5-flash-lite"
-                className="focus-ring num h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-3 text-xs font-bold"
-              />
-              <datalist id="gemini-models">
-                <option value="gemini-3.5-flash-lite" />
-                <option value="gemini-3.1-flash-lite" />
-                <option value="gemini-3.8-flash" />
-                <option value="gemini-flash-lite-latest" />
-              </datalist>
-            </label>
-
+          <div className="max-w-sm">
             <label className="block">
               <span className="mb-1 block text-xs font-semibold text-[var(--muted)]">Estilo del analista</span>
               <select

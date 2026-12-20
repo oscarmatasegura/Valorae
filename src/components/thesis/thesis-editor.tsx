@@ -113,7 +113,6 @@ export function ThesisEditor({ ticker }: { ticker: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ticker: cleanTicker,
-          model: workspace.settings.aiModel,
           tone: workspace.settings.aiTone,
           thesis: { status, conviction, moatTrend, summary, catalysts, risks, redLines },
           fairValue: savedFv ? { fairValue: savedFv.fairValue, targetBuyPrice: savedFv.targetBuyPrice } : null,
@@ -227,7 +226,6 @@ export function ThesisEditor({ ticker }: { ticker: string }) {
               <Sparkles size={12} />
               Auditor IA · Gemini
             </p>
-            <span className="num text-[10px] text-[var(--muted)]">{workspace.settings.aiModel}</span>
           </div>
           <h3 className="mt-1 text-sm font-bold">Contrasta tu tesis con los datos</h3>
 
@@ -315,7 +313,7 @@ export function ThesisEditor({ ticker }: { ticker: string }) {
               </p>
 
               <p className="num text-[9.5px] text-[var(--muted)]">
-                Última auditoría: {audit.auditedAt} · {audit.modelUsed}
+                Última auditoría: {audit.auditedAt}
               </p>
             </div>
           )}

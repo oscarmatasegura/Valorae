@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
   }
 
   const { ticker, thesis, fairValue, tone } = parsed.data;
-  const model = parsed.data.model?.trim() || process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+  const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
 
   const dataset = await CompanyService.get(ticker);
   if (!dataset) {

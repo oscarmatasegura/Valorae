@@ -100,7 +100,6 @@ export function PortfolioAiAuditor({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: workspace.settings.aiModel,
           tone: workspace.settings.aiTone,
           profile: {
             targetAnnualReturn: workspace.settings.targetAnnualReturn,
@@ -144,9 +143,6 @@ export function PortfolioAiAuditor({
                 <Sparkles size={12} />
                 Auditor IA de Cartera · Gemini
               </p>
-              <span className="num rounded bg-[var(--surface-muted)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--muted)]">
-                {workspace.settings.aiModel}
-              </span>
             </div>
             <h2 className="text-lg font-extrabold tracking-tight">
               Revisión global estilo comité de inversión
@@ -211,7 +207,7 @@ export function PortfolioAiAuditor({
                 <p className="text-sm font-semibold leading-5">{audit.headline}</p>
               </div>
               <span className="num shrink-0 text-[10.5px] text-[var(--muted)]">
-                {audit.auditedAt} · {audit.modelUsed}
+                Última auditoría: {audit.auditedAt}
               </span>
             </div>
 

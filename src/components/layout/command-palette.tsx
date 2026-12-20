@@ -38,7 +38,7 @@ const quickLinks: PaletteItem[] = [
   { id: "nav-eps", label: "Calculadora Retorno EPS", subtitle: "Modo simple y avanzado con escenarios", href: "/calculators/eps-return", group: "Navegación", icon: Calculator },
   { id: "nav-fcf", label: "Calculadora Retorno FCF", subtitle: "Caja libre, recompras y dilución", href: "/calculators/fcf-return", group: "Navegación", icon: BarChart3 },
   { id: "nav-dcf", label: "DCF y Reverse DCF", subtitle: "Valor intrínseco y crecimiento implícito", href: "/calculators/dcf", group: "Navegación", icon: TrendingUp },
-  { id: "nav-set", label: "Configuración", subtitle: "Pesos Scorecard, modelo IA y backup JSON", href: "/settings", group: "Navegación", icon: Settings },
+  { id: "nav-set", label: "Configuración", subtitle: "Pesos Scorecard, perfil y backup JSON", href: "/settings", group: "Navegación", icon: Settings },
 ];
 
 export function CommandPalette() {

@@ -1,0 +1,244 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PeriodType {
+  ANNUAL
+  QUARTERLY
+}
+
+enum DataSourceKind {
+  MOCK
+  MANUAL
+  EXTERNAL
+  CALCULATED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String?
+  email     String   @unique
+  image     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  notes     UserCompanyNote[]
+  watchlists Watchlist[]
+  scenarios ValuationScenario[]
+  overrides ManualDataOverride[]
+}
+
+model Company {
+  id                String   @id @default(cuid())
+  ticker            String   @unique
+  name              String
+  exchange          String
+  sector            String?
+  industry          String?
+  country           String?
+  currency          String
+  reportingCurrency String
+  fiscalYearEnd     String?
+  description       String?
+  website           String?
+  logoUrl           String?
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  marketSnapshots   MarketSnapshot[]
+  financialPeriods  FinancialPeriod[]
+  analystEstimates  AnalystEstimate[]
+  notes             UserCompanyNote[]
+  watchlistItems    WatchlistItem[]
+  scenarios         ValuationScenario[]
+  overrides         ManualDataOverride[]
+}
+
+model MarketSnapshot {
+  id                String   @id @default(cuid())
+  companyId         String
+  date              DateTime
+  sharePrice        Decimal? @db.Decimal(24, 6)
+  marketCap         Decimal? @db.Decimal(30, 4)
+  enterpriseValue   Decimal? @db.Decimal(30, 4)
+  sharesOutstanding Decimal? @db.Decimal(30, 6)
+  netDebt           Decimal? @db.Decimal(30, 4)
+  currency          String
+  company           Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, date])
+  @@index([companyId, date])
+}
+
+model FinancialPeriod {
+  id            String       @id @default(cuid())
+  companyId     String
+  periodType    PeriodType
+  fiscalYear    Int
+  fiscalQuarter Int?
+  periodStart   DateTime
+  periodEnd     DateTime
+  filingDate    DateTime?
+  isEstimate    Boolean      @default(false)
+  dataSource    DataSourceKind
+  currency      String
+  company       Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  income        IncomeStatement?
+  cashFlow      CashFlowStatement?
+  balanceSheet  BalanceSheet?
+
+  @@unique([companyId, periodType, fiscalYear, fiscalQuarter, isEstimate])
+  @@index([companyId, periodEnd])
+}
+
+model IncomeStatement {
+  id                        String          @id @default(cuid())
+  financialPeriodId         String          @unique
+  revenue                   Decimal?        @db.Decimal(30, 4)
+  costOfRevenue             Decimal?        @db.Decimal(30, 4)
+  grossProfit               Decimal?        @db.Decimal(30, 4)
+  researchAndDevelopment    Decimal?        @db.Decimal(30, 4)
+  salesAndMarketing         Decimal?        @db.Decimal(30, 4)
+  generalAndAdministrative  Decimal?        @db.Decimal(30, 4)
+  operatingExpenses         Decimal?        @db.Decimal(30, 4)
+  operatingIncome           Decimal?        @db.Decimal(30, 4)
+  interestExpense           Decimal?        @db.Decimal(30, 4)
+  otherIncomeExpense        Decimal?        @db.Decimal(30, 4)
+  pretaxIncome              Decimal?        @db.Decimal(30, 4)
+  incomeTaxExpense          Decimal?        @db.Decimal(30, 4)
+  netIncome                 Decimal?        @db.Decimal(30, 4)
+  dilutedEPS                Decimal?        @db.Decimal(20, 8)
+  basicEPS                  Decimal?        @db.Decimal(20, 8)
+  dilutedShares             Decimal?        @db.Decimal(30, 6)
+  basicShares               Decimal?        @db.Decimal(30, 6)
+  stockBasedCompensation    Decimal?        @db.Decimal(30, 4)
+  financialPeriod           FinancialPeriod @relation(fields: [financialPeriodId], references: [id], onDelete: Cascade)
+}
+
+model CashFlowStatement {
+  id                     String          @id @default(cuid())
+  financialPeriodId      String          @unique
+  operatingCashFlow      Decimal?        @db.Decimal(30, 4)
+  capitalExpenditures    Decimal?        @db.Decimal(30, 4)
+  freeCashFlow           Decimal?        @db.Decimal(30, 4)
+  acquisitions           Decimal?        @db.Decimal(30, 4)
+  shareRepurchases       Decimal?        @db.Decimal(30, 4)
+  shareIssuance          Decimal?        @db.Decimal(30, 4)
+  dividendsPaid          Decimal?        @db.Decimal(30, 4)
+  debtIssued             Decimal?        @db.Decimal(30, 4)
+  debtRepaid             Decimal?        @db.Decimal(30, 4)
+  stockBasedCompensation Decimal?        @db.Decimal(30, 4)
+  financialPeriod        FinancialPeriod @relation(fields: [financialPeriodId], references: [id], onDelete: Cascade)
+}
+
+model BalanceSheet {
+  id                      String          @id @default(cuid())
+  financialPeriodId       String          @unique
+  cashAndEquivalents      Decimal?        @db.Decimal(30, 4)
+  shortTermInvestments    Decimal?        @db.Decimal(30, 4)
+  accountsReceivable      Decimal?        @db.Decimal(30, 4)
+  totalCurrentAssets      Decimal?        @db.Decimal(30, 4)
+  propertyPlantEquipment  Decimal?        @db.Decimal(30, 4)
+  goodwill                Decimal?        @db.Decimal(30, 4)
+  intangibleAssets        Decimal?        @db.Decimal(30, 4)
+  totalAssets             Decimal?        @db.Decimal(30, 4)
+  accountsPayable         Decimal?        @db.Decimal(30, 4)
+  totalCurrentLiabilities Decimal?        @db.Decimal(30, 4)
+  shortTermDebt           Decimal?        @db.Decimal(30, 4)
+  longTermDebt            Decimal?        @db.Decimal(30, 4)
+  totalDebt               Decimal?        @db.Decimal(30, 4)
+  totalLiabilities        Decimal?        @db.Decimal(30, 4)
+  retainedEarnings        Decimal?        @db.Decimal(30, 4)
+  totalEquity             Decimal?        @db.Decimal(30, 4)
+  financialPeriod         FinancialPeriod @relation(fields: [financialPeriodId], references: [id], onDelete: Cascade)
+}
+
+model AnalystEstimate {
+  id               String   @id @default(cuid())
+  companyId        String
+  fiscalYear       Int
+  metric           String
+  lowEstimate      Decimal? @db.Decimal(30, 6)
+  meanEstimate     Decimal? @db.Decimal(30, 6)
+  medianEstimate   Decimal? @db.Decimal(30, 6)
+  highEstimate     Decimal? @db.Decimal(30, 6)
+  numberOfAnalysts Int?
+  dataSource       DataSourceKind
+  updatedAt        DateTime @updatedAt
+  company          Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, fiscalYear, metric])
+}
+
+model UserCompanyNote {
+  id        String   @id @default(cuid())
+  userId    String
+  companyId String
+  title     String
+  content   String
+  reviewAt  DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([userId, companyId])
+}
+
+model Watchlist {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     WatchlistItem[]
+}
+
+model WatchlistItem {
+  watchlistId String
+  companyId   String
+  addedAt     DateTime  @default(now())
+  targetPrice Decimal?  @db.Decimal(24, 6)
+  notes       String?
+  sortOrder   Int       @default(0)
+  watchlist   Watchlist @relation(fields: [watchlistId], references: [id], onDelete: Cascade)
+  company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([watchlistId, companyId])
+}
+
+model ValuationScenario {
+  id              String   @id @default(cuid())
+  userId          String
+  companyId       String
+  name            String
+  modelType       String
+  assumptionsJson Json
+  resultsJson     Json
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company         Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([userId, companyId])
+}
+
+model ManualDataOverride {
+  id            String   @id @default(cuid())
+  companyId     String
+  metric        String
+  fiscalPeriod  String
+  originalValue Decimal? @db.Decimal(30, 6)
+  overrideValue Decimal  @db.Decimal(30, 6)
+  reason        String
+  userId        String
+  createdAt     DateTime @default(now())
+  company       Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, fiscalPeriod])
+}

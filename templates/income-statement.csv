@@ -1,0 +1,2 @@
+ticker,period_type,fiscal_year,fiscal_quarter,period_end,currency,unit,revenue,cost_of_revenue,gross_profit,operating_income,net_income,diluted_eps,diluted_shares,source
+NOVA,annual,2025,,2025-12-31,USD,millions,1850,388.5,1461.5,444,337.44,2.38,142,manual

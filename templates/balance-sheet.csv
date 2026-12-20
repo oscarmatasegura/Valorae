@@ -1,0 +1,2 @@
+ticker,period_type,fiscal_year,fiscal_quarter,period_end,currency,unit,cash_and_equivalents,total_current_assets,total_assets,total_current_liabilities,short_term_debt,long_term_debt,total_debt,total_liabilities,total_equity,source
+NOVA,annual,2025,,2025-12-31,USD,millions,890,1500,3100,480,20,100,120,1000,2100,manual

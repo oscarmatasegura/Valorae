@@ -1,0 +1,87 @@
+import { calculateTtm } from "@/lib/financial/ttm";
+import { cagr, growth } from "@/lib/financial/metrics";
+import { CompanyService } from "@/server/services/company-service";
+import type { CalculatorCompanyPreset } from "@/types/calculator";
+import type { FinancialPeriod } from "@/types/financial";
+
+function metricFor(period: FinancialPeriod, mode: "eps" | "fcf") {
+  if (mode === "eps") return period.eps;
+  return period.freeCashFlow !== null && period.dilutedShares && period.dilutedShares > 0
+    ? period.freeCashFlow / period.dilutedShares
+    : null;
+}
+
+function round(value: number | null | undefined, digits: number) {
+  if (value === null || value === undefined || !Number.isFinite(value)) return null;
+  const factor = 10 ** digits;
+  return Math.round(value * factor) / factor;
+}
+
+export async function getCalculatorPreset(
+  ticker: string,
+  mode: "eps" | "fcf",
+): Promise<CalculatorCompanyPreset | null> {
+  const company = await CompanyService.get(ticker);
+  if (!company) return null;
+
+  const ttm = company.ttm ?? calculateTtm(company.quarterly);
+  const latest = ttm ?? company.annual.at(-1) ?? null;
+  const baseMetric = latest ? metricFor(latest, mode) : null;
+  const validMetric = baseMetric !== null && baseMetric > 0 ? baseMetric : null;
+  const history = company.annual
+    .map((period) => ({ period, metric: metricFor(period, mode) }))
+    .filter((item): item is { period: FinancialPeriod; metric: number } => item.metric !== null && item.metric > 0)
+    .slice(-4);
+  const first = history[0];
+  const last = history.at(-1);
+  const years = first && last ? last.period.fiscalYear - first.period.fiscalYear : 0;
+  const expectedGrowth = first && last && years > 0 ? cagr(first.metric, last.metric, years) : null;
+  const latestAnnual = company.annual.at(-1);
+  const previousAnnual = company.annual.at(-2);
+  const companyShares = latest?.dilutedShares ?? latestAnnual?.dilutedShares ?? null;
+  const annualShareChange = growth(
+    latestAnnual?.dilutedShares ?? null,
+    previousAnnual?.dilutedShares ?? null,
+  );
+  const warnings: string[] = [];
+  if (company.profile.demo) {
+    warnings.push("Datos de demostración ficticios para pruebas sin API key.");
+  }
+  if (!ttm) warnings.push("TTM no disponible; se usa el último ejercicio fiscal completo.");
+  if (validMetric === null) {
+    warnings.push(
+      mode === "eps"
+        ? "No hay EPS diluido positivo disponible. Introduce un EPS normalizado manualmente."
+        : "No hay FCF por acción positivo disponible. Introduce un FCF manual para modelizar.",
+    );
+  }
+  if (expectedGrowth === null) {
+    warnings.push("No hay suficiente histórico positivo para inferir crecimiento; parte de 0%.");
+  }
+  if (!companyShares) {
+    warnings.push("Faltan acciones diluidas; el modo FCF total requiere introducirlas manualmente.");
+  }
+
+  return {
+    ticker: company.profile.ticker,
+    name: company.profile.name,
+    currency: company.profile.currency,
+    price: round(company.profile.price, 2) ?? 0,
+    demo: company.profile.demo,
+    baseMetric: round(baseMetric, 4),
+    currentMultiple: round(validMetric ? company.profile.price / validMetric : null, 2),
+    expectedGrowth: round(expectedGrowth, 6),
+    companyShares: round(companyShares, 3),
+    annualShareChange: round(annualShareChange, 6),
+    totalFcf: round(latest?.freeCashFlow, 2),
+    cash: round(latest?.cash, 2),
+    totalDebt: round(latest?.totalDebt, 2),
+    periodLabel: latest?.label ?? null,
+    source: company.profile.demo
+      ? "Dataset demo Valorae (editable)"
+      : latest
+        ? `Massive · ${latest.source}`
+        : "Perfil Massive · estados SEC no disponibles",
+    warnings,
+  };
+}

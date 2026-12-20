@@ -1,0 +1,12 @@
+node_modules
+.pnpm-store
+.next
+coverage
+playwright-report
+test-results
+.env
+.env.local
+*.log
+*.tsbuildinfo
+prisma/dev.db
+prisma/dev.db-journal

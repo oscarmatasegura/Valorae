@@ -1,0 +1,2 @@
+ticker,period_type,fiscal_year,fiscal_quarter,period_end,currency,unit,operating_cash_flow,capital_expenditures,free_cash_flow,acquisitions,share_repurchases,share_issuance,dividends_paid,debt_issued,debt_repaid,stock_based_compensation,source
+NOVA,annual,2025,,2025-12-31,USD,millions,601.25,83.25,518,0,0,0,0,0,0,40,manual

@@ -1,0 +1,248 @@
+"use client";
+
+import { useState } from "react";
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Info, ShieldCheck } from "lucide-react";
+import type { CompanyAnalysisSummary } from "@/lib/financial/insights";
+import { cn } from "@/lib/utils";
+
+function ScoreRing({ score, grade }: { score: number | null; grade: string }) {
+  const radius = 40;
+  const circumference = 2 * Math.PI * radius;
+  const pct = score !== null ? Math.max(0, Math.min(100, score)) : 0;
+  const dashOffset = circumference - (pct / 100) * circumference;
+  const color = score === null
+    ? "var(--line-strong)"
+    : score >= 75
+      ? "var(--positive)"
+      : score >= 58
+        ? "var(--brand)"
+        : score >= 42
+          ? "var(--warning)"
+          : "var(--negative)";
+
+  return (
+    <div className="relative grid size-24 shrink-0 place-items-center">
+      <svg className="size-24 -rotate-90" viewBox="0 0 96 96">
+        <circle
+          cx="48"
+          cy="48"
+          r={radius}
+          fill="none"
+          stroke="var(--line)"
+          strokeWidth="8"
+        />
+        <circle
+          cx="48"
+          cy="48"
+          r={radius}
+          fill="none"
+          stroke={color}
+          strokeWidth="8"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={dashOffset}
+        />
+      </svg>
+      <div className="absolute text-center">
+        <strong className="num block text-2xl font-extrabold leading-none">{score ?? "—"}</strong>
+        <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
+          Grado {grade}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function barColor(score: number | null) {
+  if (score === null) return "bg-[var(--line-strong)]";
+  if (score >= 75) return "bg-[var(--positive)]";
+  if (score >= 58) return "bg-[var(--brand)]";
+  if (score >= 42) return "bg-[var(--warning)]";
+  return "bg-[var(--negative)]";
+}
+
+export function CompanyInsightsPanel({
+  analysis,
+  currency,
+  fiscalYearEnd,
+  demo,
+}: {
+  analysis: CompanyAnalysisSummary;
+  currency: string;
+  fiscalYearEnd: string;
+  demo: boolean;
+}) {
+  const [expandedPillar, setExpandedPillar] = useState<string | null>(null);
+  const strengths = analysis.highlights.filter((h) => h.kind === "strength");
+  const risks = analysis.highlights.filter((h) => h.kind === "risk");
+
+  return (
+    <div className="mb-6 grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      {/* Left: Executive Summary + Lo más impactante (ProTips) */}
+      <div className="space-y-4">
+        <section className="panel p-5">
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <p className="eyebrow flex items-center gap-1.5">
+              <Info size={12} className="text-[var(--brand)]" />
+              Resumen del negocio · ¿De qué trata?
+            </p>
+            <span className="text-[10px] font-semibold text-[var(--muted)]">
+              Moneda: {currency} · Cierre fiscal: {fiscalYearEnd}
+            </span>
+          </div>
+          <p className="text-[13.5px] leading-6 text-[var(--foreground)]/92">
+            {analysis.executiveSummary}
+          </p>
+          <p className="mt-2.5 text-[11px] leading-4 text-[var(--muted)]">
+            {analysis.archetype.description}{" "}
+            {demo ? "Resumen y cifras sintéticas de demostración." : "Generado determinísticamente desde estados SEC/Massive sin IA."}
+          </p>
+        </section>
+
+        <section className="panel overflow-hidden">
+          <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-3">
+            <div>
+              <p className="eyebrow">Señales automáticas · Estilo ProTips</p>
+              <h2 className="mt-0.5 text-sm font-bold">Lo más impactante de la empresa</h2>
+            </div>
+            <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--brand)]">
+              100% verificable
+            </span>
+          </div>
+          <div className="grid divide-y divide-[var(--line)] md:grid-cols-2 md:divide-x md:divide-y-0">
+            <div className="p-4">
+              <p className="mb-3 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--positive)]">
+                <CheckCircle2 size={14} />
+                Fortalezas clave ({strengths.length})
+              </p>
+              {strengths.length === 0 ? (
+                <p className="text-xs text-[var(--muted)]">
+                  No se detectan fortalezas cuantitativas destacadas con los datos disponibles.
+                </p>
+              ) : (
+                <ul className="space-y-2.5">
+                  {strengths.map((item) => (
+                    <li
+                      key={item.title}
+                      className="rounded-lg border border-emerald-500/20 bg-emerald-500/[0.05] p-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <strong className="text-xs leading-snug">{item.title}</strong>
+                        <span className="num shrink-0 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-[var(--positive)]">
+                          {item.metric}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-4 text-[var(--muted)]">{item.detail}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="p-4">
+              <p className="mb-3 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--warning)]">
+                <AlertTriangle size={14} />
+                Alertas y riesgos ({risks.length})
+              </p>
+              {risks.length === 0 ? (
+                <p className="text-xs text-[var(--muted)]">
+                  Sin alertas cuantitativas críticas detectadas. Revisa riesgos cualitativos y competencia.
+                </p>
+              ) : (
+                <ul className="space-y-2.5">
+                  {risks.map((item) => (
+                    <li
+                      key={item.title}
+                      className="rounded-lg border border-amber-500/20 bg-amber-500/[0.05] p-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <strong className="text-xs leading-snug">{item.title}</strong>
+                        <span className="num shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-[var(--warning)]">
+                          {item.metric}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-4 text-[var(--muted)]">{item.detail}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Right: Quality Scorecard (5 transparent pillars) */}
+      <section className="panel flex flex-col p-5">
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <p className="eyebrow flex items-center gap-1.5">
+              <ShieldCheck size={12} className="text-[var(--positive)]" />
+              Quality Scorecard
+            </p>
+            <h2 className="mt-0.5 text-sm font-bold">Salud fundamental (0–100)</h2>
+          </div>
+          <span className="text-[10px] text-[var(--muted)]">Clic en pilar para ver fórmula</span>
+        </div>
+
+        <div className="mb-5 flex items-center gap-5 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/60 p-4">
+          <ScoreRing score={analysis.healthScore.total} grade={analysis.healthScore.grade} />
+          <div className="min-w-0 flex-1">
+            <strong className="block text-sm font-bold">{analysis.archetype.label}</strong>
+            <p className="mt-1 text-[11.5px] leading-4 text-[var(--muted)]">
+              Media transparente de los 5 pilares con datos disponibles. Los datos ausentes (<span className="num">—</span>) se excluyen del denominador.
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-2.5">
+          {analysis.healthScore.pillars.map((pillar) => {
+            const isOpen = expandedPillar === pillar.key;
+            return (
+              <div
+                key={pillar.key}
+                className="overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--surface-muted)]/35"
+              >
+                <button
+                  type="button"
+                  onClick={() => setExpandedPillar(isOpen ? null : pillar.key)}
+                  className="focus-ring flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--surface-muted)]"
+                >
+                  <span className="w-36 shrink-0 text-xs font-semibold">{pillar.label}</span>
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--line)]">
+                    <div
+                      className={cn("h-full rounded-full transition-all", barColor(pillar.score))}
+                      style={{ width: `${pillar.score ?? 0}%` }}
+                    />
+                  </div>
+                  <span className="num w-8 text-right text-xs font-extrabold">
+                    {pillar.score ?? "—"}
+                  </span>
+                  {isOpen ? (
+                    <ChevronUp size={14} className="text-[var(--muted)]" />
+                  ) : (
+                    <ChevronDown size={14} className="text-[var(--muted)]" />
+                  )}
+                </button>
+                {isOpen && (
+                  <div className="border-t border-[var(--line)] bg-[var(--surface)] px-3.5 py-2.5">
+                    <dl className="space-y-2 text-[11px]">
+                      {pillar.metrics.map((metric) => (
+                        <div key={metric.label} className="flex items-start justify-between gap-2">
+                          <div>
+                            <dt className="font-semibold text-[var(--foreground)]">{metric.label}</dt>
+                            <dd className="text-[10px] text-[var(--muted)]">{metric.formula}</dd>
+                          </div>
+                          <span className="num shrink-0 font-bold">{metric.value}</span>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}

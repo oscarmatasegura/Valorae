@@ -32,20 +32,39 @@ export const thesisAuditRequestSchema = z.object({
 export const thesisAuditResponseSchema = z.object({
   verdict: z.enum(["solida", "con_matices", "vulnerable"]),
   alignmentScore: z.number().min(0).max(100),
-  headline: z.string().min(5).max(300),
+  headline: z.string().min(5).max(350),
   claims: z.array(z.object({
-    claim: z.string().max(300),
+    claim: z.string().max(350),
     status: z.enum(["respaldado", "contradicho", "no_verificable"]),
-    evidence: z.string().max(400),
+    evidence: z.string().max(550),
   })).min(1).max(8),
   blindSpots: z.array(z.object({
-    title: z.string().max(140),
-    detail: z.string().max(400),
+    title: z.string().max(180),
+    detail: z.string().max(550),
     severity: z.enum(["alta", "media"]),
   })).min(1).max(5),
-  toughQuestions: z.array(z.string().max(260)).min(2).max(5),
-  fairValueCheck: z.string().max(450),
+  toughQuestions: z.array(z.string().max(320)).min(2).max(5),
+  fairValueCheck: z.string().max(650),
 });
+
+export function extractGeminiJsonText(
+  parts?: { text?: string; thought?: boolean }[],
+): string | null {
+  if (!Array.isArray(parts) || parts.length === 0) return null;
+  const answerPart = parts.find(
+    (p) => !p.thought && typeof p.text === "string" && p.text.trim().length > 0,
+  );
+  const fallbackPart = [...parts]
+    .reverse()
+    .find((p) => typeof p.text === "string" && p.text.trim().length > 0);
+  const raw = answerPart?.text ?? fallbackPart?.text ?? null;
+  if (!raw) return null;
+  return raw
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
+}
 
 export type ThesisAuditRequest = z.infer<typeof thesisAuditRequestSchema>;
 export type ThesisAuditPayload = z.infer<typeof thesisAuditResponseSchema>;
@@ -166,7 +185,7 @@ REGLAS ESTRICTAS:
 2. Usa EXCLUSIVAMENTE los datos del siguiente dossier JSON. NO inventes ninguna cifra, fecha ni estimación.
 3. Si una afirmación de la tesis es cualitativa o no se puede confirmar con el dossier (p. ej. cuota de mercado o ventaja de producto), márcala obligatoriamente como "no_verificable".
 4. Si una afirmación contradice los números (p. ej. dice "recompra acciones" pero dilutedSharesM o shareChangeCagr suben, o dice "caja neta" con netDebtM positivo), márcala como "contradicho" citando la cifra exacta.
-5.alignmentScore es un entero de 0 a 100 que mide qué tan bien respaldada está la tesis por los fundamentales actuales.
+5. alignmentScore es un entero de 0 a 100 que mide qué tan bien respaldada está la tesis por los fundamentales actuales.
 6. Mantén cada texto breve, directo y accionable.
 
 DOSSIER FINANCIERO VERIFICADO (JSON):

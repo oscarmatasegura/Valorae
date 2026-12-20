@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildFinancialDossier,
   buildThesisAuditPrompt,
+  extractGeminiJsonText,
   thesisAuditResponseSchema,
 } from "@/lib/ai/thesis-audit";
 import { analyzeCompany } from "@/lib/financial/insights";
@@ -62,5 +63,19 @@ describe("grounded Gemini thesis auditor", () => {
       alignmentScore: 150,
     });
     expect(invalid.success).toBe(false);
+  });
+
+  it("extracts JSON from Gemini parts while skipping thinking parts and code fences", () => {
+    const withThought = extractGeminiJsonText([
+      { thought: true, text: "Analizando el dossier paso a paso..." },
+      { thought: false, text: '```json\n{"verdict":"solida"}\n```' },
+    ]);
+    expect(withThought).toBe('{"verdict":"solida"}');
+
+    const plain = extractGeminiJsonText([{ text: '  {"ok":true}  ' }]);
+    expect(plain).toBe('{"ok":true}');
+
+    expect(extractGeminiJsonText([])).toBeNull();
+    expect(extractGeminiJsonText(undefined)).toBeNull();
   });
 });

@@ -4,6 +4,7 @@ import { analyzeCompany } from "@/lib/financial/insights";
 import {
   buildFinancialDossier,
   buildThesisAuditPrompt,
+  extractGeminiJsonText,
   GEMINI_RESPONSE_JSON_SCHEMA,
   thesisAuditRequestSchema,
   thesisAuditResponseSchema,
@@ -34,7 +35,7 @@ export async function POST(request: NextRequest) {
   }
 
   const { ticker, thesis, fairValue, tone } = parsed.data;
-  const model = parsed.data.model?.trim() || process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash-lite";
+  const model = parsed.data.model?.trim() || process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
 
   const dataset = await CompanyService.get(ticker);
   if (!dataset) {
@@ -76,16 +77,23 @@ export async function POST(request: NextRequest) {
           { status: 404 },
         );
       }
+      let detail = "";
+      try {
+        const errBody = await geminiRes.json() as { error?: { message?: string } };
+        if (typeof errBody.error?.message === "string") {
+          detail = ` (${errBody.error.message.slice(0, 180)})`;
+        }
+      } catch {}
       return NextResponse.json(
-        { error: `Gemini respondió con error HTTP ${geminiRes.status}.` },
+        { error: `Gemini respondió con error HTTP ${geminiRes.status}${detail}.` },
         { status: 502 },
       );
     }
 
     const data = await geminiRes.json() as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[];
+      candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
     };
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    const text = extractGeminiJsonText(data.candidates?.[0]?.content?.parts);
     if (!text) {
       return NextResponse.json({ error: "Gemini no devolvió texto analizable." }, { status: 502 });
     }

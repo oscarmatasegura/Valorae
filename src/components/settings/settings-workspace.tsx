@@ -336,14 +336,15 @@ export function SettingsWorkspace() {
               <input
                 list="gemini-models"
                 value={s.aiModel}
-                onChange={(e) => update({ aiModel: e.target.value.trim() || "gemini-2.5-flash-lite" })}
-                placeholder="gemini-2.5-flash-lite"
+                onChange={(e) => update({ aiModel: e.target.value.trim() || "gemini-3.5-flash-lite" })}
+                placeholder="gemini-3.5-flash-lite"
                 className="focus-ring num h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-3 text-xs font-bold"
               />
               <datalist id="gemini-models">
-                <option value="gemini-2.5-flash-lite" />
-                <option value="gemini-2.5-flash" />
-                <option value="gemini-2.0-flash" />
+                <option value="gemini-3.5-flash-lite" />
+                <option value="gemini-3.1-flash-lite" />
+                <option value="gemini-3.8-flash" />
+                <option value="gemini-flash-lite-latest" />
               </datalist>
             </label>
 

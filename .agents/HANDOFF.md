@@ -4,6 +4,12 @@ Añadir nuevas entradas **arriba** (máx. 6 líneas por entrada). Eliminar la 6�
 
 ---
 
+## 2026-12-20 · antigravity · Upgrade Gemini 3.5 Flash-Lite + Prueba en vivo
+- Hecho: Actualizados defaults y presets de `/settings` y API routes a `gemini-3.5-flash-lite` (migración automática desde `2.x` en `user-workspace.ts`). Añadido `extractGeminiJsonText` en `thesis-audit.ts` para filtrar partes `thought: true` y *code fences*, relajados límites Zod y mejorado el diagnóstico de errores HTTP sin exponer la API key.
+- Verificado: `tsc 0` · `eslint 0` · `vitest 9/9 (43 tests)` · `next build 16/16` · live `/api/assistant/status` + `POST /api/assistant/thesis-review` (HTTP `200`, detectó contradicción de deuda neta en `NOVA`).
+- Bloqueos / Notas: `.env` ignorado por `.gitignore`. Dev server reiniciado con `.env` cargado.
+- Siguiente paso: Conectar sync opcional PostgreSQL (`T-201`), KPIs sectoriales (`T-204`) o importador CSV (`T-301`).
+
 ## 2026-12-20 · antigravity · Perfil + Settings + Auditor Gemini
 - Hecho: Rediseñado `/portfolio` (KPIs ponderados + Donut Empresa/Sector/Tipo a la izq., Posiciones con peso/retorno a la dcha., pestañas Fair Values y MoS / Movimientos / Tesis). Creado `/settings` (objetivo anual, WACC, MoS, horizonte, etiquetas, privacidad, pesos Scorecard con 4 presets, modelo IA y backup JSON) conectado en tiempo real. Implementado **Auditor IA de Tesis con Gemini** (`src/lib/ai/thesis-audit.ts`, `/api/assistant/{status,thesis-review}`, UI en `ThesisEditor`).
 - Verificado: `tsc 0` · `eslint 0` · `vitest 9/9 (42 tests)` · `next build 16/16 rutas`.
@@ -27,9 +33,3 @@ Añadir nuevas entradas **arriba** (máx. 6 líneas por entrada). Eliminar la 6�
 - Verificado: `tsc 0` · `eslint 0` · `vitest 7/7 (30 tests)` · `next build`.
 - Bloqueos / Notas: Ninguno. Repo en `main` (`https://github.com/oscarmatasegura/Valorae`).
 - Siguiente paso: Conectar sync opcional PostgreSQL (`T-201`), KPIs sectoriales (`T-204`) o importador CSV (`T-301`).
-
-## 2026-12-20 · antigravity · T-101..T-106 + OPS-01
-- Hecho: Fase 1 completa (FinScope → Valorae, UI español Dark/Light, motores `metrics/ttm/returns/dcf/insights/valuation-history`, SEC XBRL ampliado, Massive EV/52s, Demo 10A, Chart Wall, Bandas históricas, Calculadoras, Comparador) y push inicial a GitHub.
-- Verificado: `tsc 0` · `eslint 0` · `vitest 6/6 (26 tests)` · `next build 11/11 rutas`.
-- Bloqueos / Notas: Ninguno.
-- Siguiente paso: Mejora visual y perfil inversor (`T-151`..`T-155`).

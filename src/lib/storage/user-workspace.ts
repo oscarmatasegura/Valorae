@@ -35,7 +35,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
     capital: 20,
     solvency: 20,
   },
-  aiModel: "gemini-2.5-flash-lite",
+  aiModel: "gemini-3.5-flash-lite",
   aiTone: "critical",
 };
 
@@ -114,10 +114,20 @@ const SAMPLE_WORKSPACE: UserWorkspace = {
   },
 };
 
+const LEGACY_GEMINI_MODELS = new Set([
+  "gemini-2.5-flash-lite",
+  "gemini-2.5-flash",
+  "gemini-2.0-flash",
+]);
+
 function mergeSettings(raw?: Partial<UserSettings>): UserSettings {
+  const aiModel = raw?.aiModel && !LEGACY_GEMINI_MODELS.has(raw.aiModel)
+    ? raw.aiModel
+    : DEFAULT_SETTINGS.aiModel;
   return {
     ...DEFAULT_SETTINGS,
     ...raw,
+    aiModel,
     qualityWeights: {
       ...DEFAULT_SETTINGS.qualityWeights,
       ...(raw?.qualityWeights ?? {}),

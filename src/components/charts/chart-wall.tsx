@@ -29,6 +29,7 @@ import { ChartStudio } from "@/components/charts/chart-studio";
 import { ChartExportModal, type ChartHorizon } from "@/components/charts/chart-export-modal";
 import { PriceChart } from "@/components/charts/price-chart";
 import { formatCompact, formatMillions, formatPercent } from "@/lib/formatting/numbers";
+import { useUserWorkspace } from "@/lib/storage/user-workspace";
 import { cn } from "@/lib/utils";
 
 const tooltipStyle = {
@@ -109,8 +110,8 @@ export function ChartWall({
   company: CompanyDataset;
   ttm: FinancialPeriod | null;
 }) {
-  // Default to 5Y so bars are wide, crisp and immediately readable!
-  const [horizon, setHorizon] = useState<ChartHorizon>("5y");
+  const workspace = useUserWorkspace();
+  const [horizon, setHorizon] = useState<ChartHorizon>(workspace.settings.defaultChartHorizon);
   const [viewMode, setViewMode] = useState<"individual" | "studio">("individual");
 
   const periodsForHorizon = useCallback(

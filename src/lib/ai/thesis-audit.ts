@@ -1,0 +1,185 @@
+import { z } from "zod";
+import type { CompanyAnalysisSummary } from "@/lib/financial/insights";
+import {
+  fcfMargin,
+  grossMargin,
+  interestCoverage,
+  netDebt,
+  operatingMargin,
+  returnOnInvestedCapital,
+} from "@/lib/financial/metrics";
+import type { CompanyDataset } from "@/types/financial";
+
+export const thesisAuditRequestSchema = z.object({
+  ticker: z.string().trim().toUpperCase().regex(/^[A-Z0-9.-]{1,15}$/),
+  model: z.string().trim().min(3).max(80).optional(),
+  tone: z.enum(["critical", "balanced"]).default("critical"),
+  thesis: z.object({
+    status: z.string().max(40),
+    conviction: z.string().max(20),
+    moatTrend: z.string().max(30),
+    summary: z.string().trim().min(10, "Escribe un resumen de al menos 10 caracteres").max(3000),
+    catalysts: z.string().max(2000).default(""),
+    risks: z.string().max(2000).default(""),
+    redLines: z.string().max(2000).default(""),
+  }),
+  fairValue: z.object({
+    fairValue: z.number().positive(),
+    targetBuyPrice: z.number().positive(),
+  }).nullable().optional(),
+});
+
+export const thesisAuditResponseSchema = z.object({
+  verdict: z.enum(["solida", "con_matices", "vulnerable"]),
+  alignmentScore: z.number().min(0).max(100),
+  headline: z.string().min(5).max(300),
+  claims: z.array(z.object({
+    claim: z.string().max(300),
+    status: z.enum(["respaldado", "contradicho", "no_verificable"]),
+    evidence: z.string().max(400),
+  })).min(1).max(8),
+  blindSpots: z.array(z.object({
+    title: z.string().max(140),
+    detail: z.string().max(400),
+    severity: z.enum(["alta", "media"]),
+  })).min(1).max(5),
+  toughQuestions: z.array(z.string().max(260)).min(2).max(5),
+  fairValueCheck: z.string().max(450),
+});
+
+export type ThesisAuditRequest = z.infer<typeof thesisAuditRequestSchema>;
+export type ThesisAuditPayload = z.infer<typeof thesisAuditResponseSchema>;
+
+export const GEMINI_RESPONSE_JSON_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    verdict: { type: "STRING", enum: ["solida", "con_matices", "vulnerable"] },
+    alignmentScore: { type: "INTEGER" },
+    headline: { type: "STRING" },
+    claims: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          claim: { type: "STRING" },
+          status: { type: "STRING", enum: ["respaldado", "contradicho", "no_verificable"] },
+          evidence: { type: "STRING" },
+        },
+        required: ["claim", "status", "evidence"],
+      },
+    },
+    blindSpots: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          title: { type: "STRING" },
+          detail: { type: "STRING" },
+          severity: { type: "STRING", enum: ["alta", "media"] },
+        },
+        required: ["title", "detail", "severity"],
+      },
+    },
+    toughQuestions: {
+      type: "ARRAY",
+      items: { type: "STRING" },
+    },
+    fairValueCheck: { type: "STRING" },
+  },
+  required: ["verdict", "alignmentScore", "headline", "claims", "blindSpots", "toughQuestions", "fairValueCheck"],
+};
+
+function pct(value: number | null | undefined) {
+  if (value === null || value === undefined || !Number.isFinite(value)) return null;
+  return `${(value * 100).toFixed(1)}%`;
+}
+
+function round(value: number | null | undefined, digits = 2) {
+  if (value === null || value === undefined || !Number.isFinite(value)) return null;
+  const f = 10 ** digits;
+  return Math.round(value * f) / f;
+}
+
+export function buildFinancialDossier(
+  dataset: CompanyDataset,
+  analysis: CompanyAnalysisSummary,
+  fairValue?: { fairValue: number; targetBuyPrice: number } | null,
+) {
+  const recentAnnual = dataset.annual.slice(-5).map((p) => ({
+    year: p.fiscalYear,
+    revenueM: round(p.revenue, 1),
+    grossMargin: pct(grossMargin(p)),
+    opMargin: pct(operatingMargin(p)),
+    fcfMargin: pct(fcfMargin(p)),
+    roic: pct(returnOnInvestedCapital(p)),
+    eps: round(p.eps, 2),
+    fcfM: round(p.freeCashFlow, 1),
+    sbcM: round(p.stockBasedCompensation, 1),
+    dilutedSharesM: round(p.dilutedShares, 1),
+    netDebtM: round(netDebt(p), 1),
+    interestCoverage: round(interestCoverage(p), 1),
+  }));
+
+  return {
+    ticker: dataset.profile.ticker,
+    name: dataset.profile.name,
+    sector: dataset.profile.sector,
+    currency: dataset.profile.currency,
+    price: dataset.profile.price,
+    marketCapM: round(dataset.profile.marketCap / 1_000_000, 0),
+    evM: analysis.metrics.ev !== null ? round(analysis.metrics.ev / 1_000_000, 0) : null,
+    archetype: analysis.archetype.label,
+    qualityScore: analysis.healthScore.total,
+    valuationScore: analysis.valuationScore.total,
+    metrics: {
+      revenueCagr3y: pct(analysis.metrics.revenueCagr3y),
+      revenueCagr5y: pct(analysis.metrics.revenueCagr5y),
+      epsCagr5y: pct(analysis.metrics.epsCagr5y),
+      fcfCagr5y: pct(analysis.metrics.fcfCagr5y),
+      shareChangeCagr: pct(analysis.metrics.shareChangeCagr),
+      roicMedian5y: pct(analysis.metrics.roicMedian5y),
+      opMarginMedian5y: pct(analysis.metrics.opMarginMedian5y),
+      pe: round(analysis.metrics.pe, 1),
+      evEbit: round(analysis.metrics.evEbit, 1),
+      fcfYieldEv: pct(analysis.metrics.fcfYieldEv),
+      reverseDcfImpliedFcfCagr5y: pct(analysis.reverseDcfImpliedGrowth),
+    },
+    signals: analysis.highlights.map((h) => ({ kind: h.kind, title: h.title, metric: h.metric })),
+    userFairValue: fairValue ?? null,
+    recentAnnual,
+  };
+}
+
+export function buildThesisAuditPrompt(
+  dossier: ReturnType<typeof buildFinancialDossier>,
+  thesis: ThesisAuditRequest["thesis"],
+  tone: "critical" | "balanced",
+) {
+  const roleInstruction = tone === "critical"
+    ? "Actúa como un analista financiero senior escéptico y abogado del diablo. Tu misión es detectar sesgos de confirmación, contradicciones y riesgos subestimados."
+    : "Actúa como un analista financiero senior equilibrado y riguroso. Contrasta objetivamente fortalezas y debilidades sin exagerar ni complacer.";
+
+  return `${roleInstruction}
+
+REGLAS ESTRICTAS:
+1. Responde ÚNICAMENTE en español.
+2. Usa EXCLUSIVAMENTE los datos del siguiente dossier JSON. NO inventes ninguna cifra, fecha ni estimación.
+3. Si una afirmación de la tesis es cualitativa o no se puede confirmar con el dossier (p. ej. cuota de mercado o ventaja de producto), márcala obligatoriamente como "no_verificable".
+4. Si una afirmación contradice los números (p. ej. dice "recompra acciones" pero dilutedSharesM o shareChangeCagr suben, o dice "caja neta" con netDebtM positivo), márcala como "contradicho" citando la cifra exacta.
+5.alignmentScore es un entero de 0 a 100 que mide qué tan bien respaldada está la tesis por los fundamentales actuales.
+6. Mantén cada texto breve, directo y accionable.
+
+DOSSIER FINANCIERO VERIFICADO (JSON):
+${JSON.stringify(dossier)}
+
+TESIS DEL INVERSOR:
+- Estado: ${thesis.status}
+- Convicción: ${thesis.conviction}
+- Evolución del Moat según el inversor: ${thesis.moatTrend}
+- Resumen: ${thesis.summary}
+- Catalizadores: ${thesis.catalysts || "(no especificado)"}
+- Riesgos identificados: ${thesis.risks || "(no especificado)"}
+- Líneas rojas: ${thesis.redLines || "(no especificado)"}
+
+Devuelve exclusivamente el JSON ajustado al esquema solicitado.`;
+}

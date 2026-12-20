@@ -36,7 +36,7 @@ import {
   maximumPurchasePrice,
   probabilityWeightedResult,
 } from "@/lib/financial/returns";
-import { workspaceActions } from "@/lib/storage/user-workspace";
+import { useUserWorkspace, workspaceActions } from "@/lib/storage/user-workspace";
 import { formatCurrency, formatPercent, formatSignedPercent } from "@/lib/formatting/numbers";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -138,10 +138,11 @@ function CompactInput({
 }
 
 export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
+  const workspace = useUserWorkspace();
   const searchParams = useSearchParams();
   const initialTicker = searchParams.get("ticker")?.trim().toUpperCase() ?? "NOVA";
 
-  const [complexity, setComplexity] = useState<ComplexityMode>("simple");
+  const [complexity, setComplexity] = useState<ComplexityMode>(workspace.settings.defaultCalculatorMode);
   const [outputTab, setOutputTab] = useState<OutputTab>("summary");
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<CompanySearchResult[]>([]);
@@ -155,7 +156,7 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
   const [years, setYears] = useState(5);
   const [simpleGrowth, setSimpleGrowth] = useState(0.16);
   const [simpleExitMultiple, setSimpleExitMultiple] = useState(24);
-  const [requiredReturn, setRequiredReturn] = useState(0.15);
+  const [requiredReturn, setRequiredReturn] = useState(workspace.settings.targetAnnualReturn);
 
   // Advanced-only controls
   const [dividend, setDividend] = useState(0);

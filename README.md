@@ -19,6 +19,9 @@ Funciona sin claves API en **modo demo** (5 empresas contrastadas con **10 años
 - **Calculadoras de retorno EPS y FCF**: funcionan en modo **Demo**, **Live** y **Manual**, con crecimiento año por año editable, descomposición del retorno (sin doble conteo), modo inverso para tu objetivo (15% por defecto), stress tests rápidos y exportación **CSV**.
 - **DCF y Reverse DCF**: proyecciones editables año a año, salida por perpetuidad o múltiplo EV/FCF, tabla de sensibilidad 5×5 con CSV y cálculo automático de qué crecimiento exige el precio actual.
 - **Comparador multi-empresa (`/compare`)**: hasta 4 compañías con gráfico radar de 5 pilares, evolución indexada Base 100 y matriz resaltando el líder de cada fila.
+- **Mi Perfil y Cartera (`/portfolio`)**: KPIs ponderados por peso (Quality Score, ROIC, FCF Yield/EV, Upside a Fair Value, Concentración Top-3) + Donut por Empresa/Sector/Arquetipo a la izquierda; posiciones con peso visual y rentabilidad respecto a compra a la derecha; pestañas de **Fair Values y Margen de Seguridad (MoS)**, **Movimientos/Cerradas** y **Mis Tesis**; con **Modo Privacidad** para ocultar importes.
+- **Configuración personalizable (`/settings`)**: ajusta tu objetivo anual, WACC, MoS, horizonte por defecto de gráficas, etiquetas sobre barras, **pesos personalizados del Quality Scorecard** (con presets) y backup JSON.
+- **Auditor IA de Tesis (*Grounded Gemini*)**: analiza tu tesis escrita frente a un **dossier financiero JSON verificado** en servidor (`POST /api/assistant/thesis-review` con `GEMINI_API_KEY` server-only), devolviendo salida JSON estructurada validada con Zod: veredicto, puntuación de alineación, *fact-check* de afirmaciones (`respaldado` / `contradicho` / `no_verificable`), puntos ciegos, preguntas incómodas y coherencia con tu Fair Value.
 
 ## Arranque local
 

@@ -34,6 +34,54 @@ export type ThesisVersion = {
   note: string;
 };
 
+export type QualityWeights = {
+  profitability: number;
+  growth: number;
+  capital: number;
+  solvency: number;
+};
+
+export type UserSettings = {
+  profileName: string;
+  baseCurrency: "USD" | "EUR";
+  targetAnnualReturn: number;
+  defaultWacc: number;
+  defaultMarginOfSafety: number;
+  defaultCalculatorMode: "simple" | "advanced";
+  defaultChartHorizon: "3y" | "5y" | "10y" | "quarterly";
+  showBarLabels: boolean;
+  privacyByDefault: boolean;
+  qualityWeights: QualityWeights;
+  aiModel: string;
+  aiTone: "critical" | "balanced";
+};
+
+export type ThesisAuditVerdict = "solida" | "con_matices" | "vulnerable";
+
+export type ThesisAuditClaim = {
+  claim: string;
+  status: "respaldado" | "contradicho" | "no_verificable";
+  evidence: string;
+};
+
+export type ThesisAuditBlindSpot = {
+  title: string;
+  detail: string;
+  severity: "alta" | "media";
+};
+
+export type ThesisAuditResult = {
+  verdict: ThesisAuditVerdict;
+  alignmentScore: number;
+  headline: string;
+  claims: ThesisAuditClaim[];
+  blindSpots: ThesisAuditBlindSpot[];
+  toughQuestions: string[];
+  fairValueCheck: string;
+  modelUsed: string;
+  auditedAt: string;
+};
+
 export type CompanyThesis = {
   ticker: string;
   status: ThesisStatus;
@@ -46,8 +94,38 @@ export type CompanyThesis = {
   preEarnings?: string;
   postEarnings?: string;
   postMortem?: string;
+  lastAudit?: ThesisAuditResult;
   updatedAt: string;
   versions: ThesisVersion[];
+};
+
+export type PortfolioCompanyMeta = {
+  name: string;
+  currency: string;
+  sector: string;
+  archetype: string;
+  accent: string;
+  qualityScore: number | null;
+  valuationScore: number | null;
+  roic: number | null;
+  fcfYield: number | null;
+  reverseDcfImpliedGrowth: number | null;
+};
+
+export type PortfolioBreakdownSlice = {
+  name: string;
+  weight: number;
+  color: string;
+};
+
+export type PortfolioQualitySummary = {
+  weightedQualityScore: number | null;
+  weightedRoic: number | null;
+  weightedFcfYield: number | null;
+  weightedUpsideToFv: number | null;
+  top3Concentration: number;
+  bySector: PortfolioBreakdownSlice[];
+  byArchetype: PortfolioBreakdownSlice[];
 };
 
 export type OpenPosition = {
@@ -260,5 +338,73 @@ export function calculatePortfolio(
         ? totalPnl.div(totalBoughtAll).toDecimalPlaces(4).toNumber()
         : null,
     },
+  };
+}
+
+const SLICE_PALETTE = ["#3b82f6", "#10b981", "#8b5cf6", "#f59e0b", "#06b6d4", "#f43f5e", "#ec4899"];
+
+function weightedAvg(
+  positions: OpenPosition[],
+  getter: (p: OpenPosition) => number | null | undefined,
+): number | null {
+  let num = 0;
+  let den = 0;
+  for (const pos of positions) {
+    const val = getter(pos);
+    const w = pos.weight;
+    if (val !== null && val !== undefined && Number.isFinite(val) && w !== null && w > 0) {
+      num += val * w;
+      den += w;
+    }
+  }
+  return den > 0 ? num / den : null;
+}
+
+export function calculatePortfolioQuality(
+  positions: OpenPosition[],
+  meta: Record<string, PortfolioCompanyMeta>,
+): PortfolioQualitySummary {
+  const weightedQualityScore = weightedAvg(positions, (p) => meta[p.ticker]?.qualityScore);
+  const weightedRoic = weightedAvg(positions, (p) => meta[p.ticker]?.roic);
+  const weightedFcfYield = weightedAvg(positions, (p) => meta[p.ticker]?.fcfYield);
+  const weightedUpsideToFv = weightedAvg(positions, (p) => p.upsideToFairValue);
+
+  const sortedWeights = positions
+    .map((p) => p.weight ?? 0)
+    .sort((a, b) => b - a);
+  const top3Concentration = Number(
+    sortedWeights.slice(0, 3).reduce((sum, w) => sum + w, 0).toFixed(4),
+  );
+
+  const sectorMap = new Map<string, number>();
+  const archetypeMap = new Map<string, number>();
+
+  for (const pos of positions) {
+    const w = pos.weight ?? 0;
+    if (w <= 0) continue;
+    const m = meta[pos.ticker];
+    const sector = m?.sector ?? "Otros";
+    const archetype = m?.archetype ?? "Sin clasificar";
+    sectorMap.set(sector, (sectorMap.get(sector) ?? 0) + w);
+    archetypeMap.set(archetype, (archetypeMap.get(archetype) ?? 0) + w);
+  }
+
+  const toSlices = (map: Map<string, number>): PortfolioBreakdownSlice[] =>
+    [...map.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, weight], idx) => ({
+        name,
+        weight: Number(weight.toFixed(4)),
+        color: SLICE_PALETTE[idx % SLICE_PALETTE.length],
+      }));
+
+  return {
+    weightedQualityScore: weightedQualityScore !== null ? Math.round(weightedQualityScore) : null,
+    weightedRoic,
+    weightedFcfYield,
+    weightedUpsideToFv,
+    top3Concentration,
+    bySector: toSlices(sectorMap),
+    byArchetype: toSlices(archetypeMap),
   };
 }

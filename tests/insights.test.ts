@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyzeCompany } from "@/lib/financial/insights";
+import { analyzeCompany, recalculateQualityScore } from "@/lib/financial/insights";
 import { mockCompanies } from "@/lib/providers/mock/data";
 
 describe("company insights engine (Quality Scorecard v2)", () => {
@@ -75,5 +75,19 @@ describe("company insights engine (Quality Scorecard v2)", () => {
     expect(analysis.healthScore.grade).toBe("—");
     expect(analysis.valuationScore.total).toBeNull();
     expect(analysis.reverseDcfImpliedGrowth).toBeNull();
+  });
+
+  it("recalculates quality score cleanly with custom user weights", () => {
+    const nova = mockCompanies.find((c) => c.profile.ticker === "NOVA")!;
+    const base = analyzeCompany(nova);
+    const growthHeavy = recalculateQualityScore(base.healthScore.pillars, {
+      profitability: 10,
+      growth: 70,
+      capital: 10,
+      solvency: 10,
+    });
+    expect(growthHeavy.total).not.toBeNull();
+    const growthPillar = growthHeavy.pillars.find((p) => p.key === "growth")!;
+    expect(growthPillar.weight).toBe(70);
   });
 });

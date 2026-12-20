@@ -5,10 +5,13 @@ import type {
   CompanyThesis,
   FairValueEntry,
   PortfolioTransaction,
+  ThesisAuditResult,
+  UserSettings,
 } from "@/lib/financial/portfolio";
 
 export type UserWorkspace = {
   privacyMode: boolean;
+  settings: UserSettings;
   transactions: PortfolioTransaction[];
   fairValues: Record<string, FairValueEntry>;
   theses: Record<string, CompanyThesis>;
@@ -16,8 +19,29 @@ export type UserWorkspace = {
 
 const STORAGE_KEY = "valorae-workspace-v1";
 
+export const DEFAULT_SETTINGS: UserSettings = {
+  profileName: "Mi Perfil GARP",
+  baseCurrency: "EUR",
+  targetAnnualReturn: 0.15,
+  defaultWacc: 0.1,
+  defaultMarginOfSafety: 0.2,
+  defaultCalculatorMode: "simple",
+  defaultChartHorizon: "5y",
+  showBarLabels: true,
+  privacyByDefault: false,
+  qualityWeights: {
+    profitability: 35,
+    growth: 25,
+    capital: 20,
+    solvency: 20,
+  },
+  aiModel: "gemini-2.5-flash-lite",
+  aiTone: "critical",
+};
+
 const SAMPLE_WORKSPACE: UserWorkspace = {
   privacyMode: false,
+  settings: DEFAULT_SETTINGS,
   transactions: [
     { id: "tx-1", ticker: "NOVA", type: "BUY", date: "2024-03-14", shares: 45, price: 68.5, fee: 1.5, note: "Entrada inicial tras caída de resultados" },
     { id: "tx-2", ticker: "NOVA", type: "BUY", date: "2025-01-22", shares: 25, price: 82.0, fee: 1.5, note: "Refuerzo por aceleración de FCF" },
@@ -90,12 +114,16 @@ const SAMPLE_WORKSPACE: UserWorkspace = {
   },
 };
 
-const EMPTY_WORKSPACE: UserWorkspace = {
-  privacyMode: false,
-  transactions: [],
-  fairValues: {},
-  theses: {},
-};
+function mergeSettings(raw?: Partial<UserSettings>): UserSettings {
+  return {
+    ...DEFAULT_SETTINGS,
+    ...raw,
+    qualityWeights: {
+      ...DEFAULT_SETTINGS.qualityWeights,
+      ...(raw?.qualityWeights ?? {}),
+    },
+  };
+}
 
 let cachedRaw: string | null = null;
 let cachedParsed: UserWorkspace = SAMPLE_WORKSPACE;
@@ -111,10 +139,12 @@ function readSnapshot(): UserWorkspace {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return SAMPLE_WORKSPACE;
     if (raw === cachedRaw) return cachedParsed;
-    const parsed = JSON.parse(raw) as UserWorkspace;
+    const parsed = JSON.parse(raw) as Partial<UserWorkspace>;
+    const settings = mergeSettings(parsed.settings);
     cachedRaw = raw;
     cachedParsed = {
-      privacyMode: Boolean(parsed.privacyMode),
+      privacyMode: parsed.privacyMode ?? settings.privacyByDefault,
+      settings,
       transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
       fairValues: parsed.fairValues ?? {},
       theses: parsed.theses ?? {},
@@ -163,6 +193,28 @@ export const workspaceActions = {
     persist({ ...current, privacyMode: !current.privacyMode });
   },
 
+  updateSettings(partial: Partial<UserSettings>) {
+    const current = readSnapshot();
+    const nextSettings = mergeSettings({
+      ...current.settings,
+      ...partial,
+      qualityWeights: {
+        ...current.settings.qualityWeights,
+        ...(partial.qualityWeights ?? {}),
+      },
+    });
+    persist({
+      ...current,
+      settings: nextSettings,
+      privacyMode: partial.privacyByDefault !== undefined ? partial.privacyByDefault : current.privacyMode,
+    });
+  },
+
+  resetSettings() {
+    const current = readSnapshot();
+    persist({ ...current, settings: DEFAULT_SETTINGS });
+  },
+
   addTransaction(tx: Omit<PortfolioTransaction, "id">) {
     const current = readSnapshot();
     const id = `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -206,7 +258,7 @@ export const workspaceActions = {
     persist({ ...current, fairValues: next });
   },
 
-  saveThesis(thesis: Omit<CompanyThesis, "updatedAt" | "versions">, versionNote?: string) {
+  saveThesis(thesis: Omit<CompanyThesis, "updatedAt" | "versions" | "lastAudit">, versionNote?: string) {
     const clean = thesis.ticker.trim().toUpperCase();
     const current = readSnapshot();
     const existing = current.theses[clean];
@@ -229,8 +281,26 @@ export const workspaceActions = {
         [clean]: {
           ...thesis,
           ticker: clean,
+          lastAudit: existing?.lastAudit,
           updatedAt: today,
           versions: nextVersions,
+        },
+      },
+    });
+  },
+
+  saveThesisAudit(ticker: string, audit: ThesisAuditResult) {
+    const clean = ticker.trim().toUpperCase();
+    const current = readSnapshot();
+    const existing = current.theses[clean];
+    if (!existing) return;
+    persist({
+      ...current,
+      theses: {
+        ...current.theses,
+        [clean]: {
+          ...existing,
+          lastAudit: audit,
         },
       },
     });
@@ -242,10 +312,12 @@ export const workspaceActions = {
 
   importWorkspaceJson(raw: string): boolean {
     try {
-      const parsed = JSON.parse(raw) as UserWorkspace;
+      const parsed = JSON.parse(raw) as Partial<UserWorkspace>;
       if (!parsed || typeof parsed !== "object") return false;
+      const settings = mergeSettings(parsed.settings);
       persist({
         privacyMode: Boolean(parsed.privacyMode),
+        settings,
         transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
         fairValues: parsed.fairValues ?? {},
         theses: parsed.theses ?? {},
@@ -257,10 +329,18 @@ export const workspaceActions = {
   },
 
   clearWorkspace() {
-    persist(EMPTY_WORKSPACE);
+    const current = readSnapshot();
+    persist({
+      privacyMode: current.privacyMode,
+      settings: current.settings,
+      transactions: [],
+      fairValues: {},
+      theses: {},
+    });
   },
 
   restoreSampleWorkspace() {
-    persist(SAMPLE_WORKSPACE);
+    const current = readSnapshot();
+    persist({ ...SAMPLE_WORKSPACE, settings: current.settings });
   },
 };

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Info, ShieldCheck, Tag } from "lucide-react";
-import type { CompanyAnalysisSummary, HealthPillar } from "@/lib/financial/insights";
+import { recalculateQualityScore, type CompanyAnalysisSummary, type HealthPillar } from "@/lib/financial/insights";
+import { useUserWorkspace } from "@/lib/storage/user-workspace";
 import { cn } from "@/lib/utils";
 
 function ScoreRing({ score, grade }: { score: number | null; grade: string }) {
@@ -125,7 +126,12 @@ export function CompanyInsightsPanel({
   fiscalYearEnd: string;
   demo?: boolean;
 }) {
+  const workspace = useUserWorkspace();
   const [expandedPillar, setExpandedPillar] = useState<string | null>(null);
+  const customQuality = recalculateQualityScore(
+    analysis.healthScore.pillars,
+    workspace.settings.qualityWeights,
+  );
   const strengths = analysis.highlights.filter((h) => h.kind === "strength");
   const risks = analysis.highlights.filter((h) => h.kind === "risk");
   const valScore = analysis.valuationScore;
@@ -239,7 +245,7 @@ export function CompanyInsightsPanel({
 
         <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto]">
           <div className="flex items-center gap-4 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/60 p-3.5">
-            <ScoreRing score={analysis.healthScore.total} grade={analysis.healthScore.grade} />
+            <ScoreRing score={customQuality.total} grade={customQuality.grade} />
             <div className="min-w-0 flex-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--positive)]">
                 Calidad del negocio
@@ -277,7 +283,7 @@ export function CompanyInsightsPanel({
         </div>
 
         <div className="space-y-2">
-          {analysis.healthScore.pillars.map((pillar) => (
+          {customQuality.pillars.map((pillar) => (
             <PillarRow
               key={pillar.key}
               pillar={pillar}

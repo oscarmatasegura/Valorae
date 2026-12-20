@@ -24,4 +24,5 @@ Estados: `TODO` | `IN_PROGRESS (<agente>)` | `REVIEW` | `DONE` | `BLOCKED (<moti
 | :--- | :--- | :--- | :--- | :--- |
 | `T-301` | `TODO` | Data | Importador guiado CSV (`templates/*.csv`) para consenso y globales | `src/components/import/*`, `src/lib/import/*` |
 | `T-302` | `TODO` | Data | Adaptador opcional (FMP / EODHD) detrás de `FinancialDataProvider` | `src/lib/providers/external/*` |
-| `T-303` | `TODO` | AI + Backend | Analista IA crítico BYOK conectado al slot de revisión en `ThesisEditor` | `src/app/api/assistant/*`, `src/components/assistant/*` |
+- [x] `T-303` `DONE` (`antigravity`) **Auditor IA de Tesis (Gemini)** server-side (`POST /api/assistant/thesis-review` + `GET /api/assistant/status`), dossier verificado, Zod/JSON Schema y UI en `ThesisEditor`.
+- [x] `T-205` `DONE` (`antigravity`) **Perfil rediseñado (`/portfolio`)** (KPIs izq. + Posiciones dcha. + Fair Values/MoS + Movimientos + Tesis) y **`/settings`** (pesos Scorecard, objetivo, WACC, MoS, horizonte, modelo Gemini).

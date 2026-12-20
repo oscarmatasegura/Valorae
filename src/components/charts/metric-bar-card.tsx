@@ -17,6 +17,7 @@ import type { FinancialPeriod } from "@/types/financial";
 import { ChartExportModal, type ChartHorizon } from "@/components/charts/chart-export-modal";
 import { cagr } from "@/lib/financial/metrics";
 import { formatCompact, formatCurrency, formatMillions, formatSignedPercent } from "@/lib/formatting/numbers";
+import { useUserWorkspace } from "@/lib/storage/user-workspace";
 import { cn } from "@/lib/utils";
 
 type MetricFormat = "millions" | "perShare" | "shares";
@@ -46,6 +47,7 @@ export function MetricBarCard({
   smartShareColor?: boolean;
   compact?: boolean;
 }) {
+  const workspace = useUserWorkspace();
   const [modalOpen, setModalOpen] = useState(false);
 
   const periods = periodsForHorizon(currentHorizon);
@@ -91,7 +93,7 @@ export function MetricBarCard({
       value: getter(p) ?? null,
       kind: p.kind,
     }));
-    const showLabels = data.length <= 7;
+    const showLabels = workspace.settings.showBarLabels && data.length <= 7;
     const gradId = `bar-grad-${title.replace(/\W+/g, "")}-${horizon}`;
 
     return (

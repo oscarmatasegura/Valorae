@@ -11,8 +11,11 @@ import {
   Calculator,
   GitCompareArrows,
   LayoutDashboard,
+  Settings,
   TrendingUp,
 } from "lucide-react";
+import { useUserWorkspace } from "@/lib/storage/user-workspace";
+import { formatPercent } from "@/lib/formatting/numbers";
 import { cn } from "@/lib/utils";
 
 const primaryNav = [
@@ -30,6 +33,7 @@ const valuationNav = [
 const profileNav = [
   { href: "/portfolio", label: "Mi Cartera", icon: Briefcase, match: "/portfolio" },
   { href: "/theses", label: "Mis Tesis", icon: BookOpen, match: "/theses" },
+  { href: "/settings", label: "Configuración", icon: Settings, match: "/settings" },
 ];
 
 const mobileNav = [
@@ -80,6 +84,7 @@ function NavGroup({
 
 export function Sidebar() {
   const pathname = usePathname();
+  const workspace = useUserWorkspace();
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[240px] flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar)] px-3.5 py-5 text-slate-300 lg:flex">
@@ -105,10 +110,10 @@ export function Sidebar() {
             className="block rounded-xl border border-white/10 bg-gradient-to-br from-blue-500/10 via-transparent to-emerald-500/10 p-3 transition-colors hover:border-blue-400/35"
           >
             <p className="text-[10px] font-bold uppercase tracking-wider text-[#60a5fa]">
-              Objetivo anual
+              {workspace.settings.profileName}
             </p>
             <p className="mt-1 text-[11px] leading-4 text-slate-400">
-              Hurdle GARP: <strong className="num text-white">15.0%</strong> CAGR. Controla pesos, P&amp;L y Fair Value.
+              Objetivo anual: <strong className="num text-white">{formatPercent(workspace.settings.targetAnnualReturn, 1)}</strong> · MoS: <strong className="num text-white">{formatPercent(workspace.settings.defaultMarginOfSafety, 0)}</strong>.
             </p>
           </Link>
         </div>

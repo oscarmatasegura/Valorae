@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculatePortfolio } from "@/lib/financial/portfolio";
+import { calculatePortfolio, calculatePortfolioQuality } from "@/lib/financial/portfolio";
 
 describe("portfolio engine", () => {
   it("computes weighted average cost, unrealized P&L, dividends and weights", () => {
@@ -50,5 +50,51 @@ describe("portfolio engine", () => {
     expect(res.closedPositions).toHaveLength(0);
     expect(res.totals.marketValue).toBe(0);
     expect(res.totals.totalReturnPct).toBeNull();
+  });
+
+  it("computes weighted portfolio quality, ROIC, concentration and groupings", () => {
+    const calc = calculatePortfolio(
+      [
+        { id: "1", ticker: "NOVA", type: "BUY", date: "2024-01-01", shares: 10, price: 80, fee: 0 },
+        { id: "2", ticker: "HARV", type: "BUY", date: "2024-01-01", shares: 20, price: 50, fee: 0 },
+      ],
+      { NOVA: 100, HARV: 50 },
+      {
+        NOVA: { ticker: "NOVA", fairValue: 120, targetBuyPrice: 96, updatedAt: "2026-12-20" },
+        HARV: { ticker: "HARV", fairValue: 60, targetBuyPrice: 48, updatedAt: "2026-12-20" },
+      },
+    );
+    const summary = calculatePortfolioQuality(calc.positions, {
+      NOVA: {
+        name: "NovaCloud",
+        currency: "USD",
+        sector: "Tecnología",
+        archetype: "Compounder",
+        accent: "#3b82f6",
+        qualityScore: 90,
+        valuationScore: 60,
+        roic: 0.24,
+        fcfYield: 0.04,
+        reverseDcfImpliedGrowth: 0.12,
+      },
+      HARV: {
+        name: "Harbor",
+        currency: "USD",
+        sector: "Consumo",
+        archetype: "Madura",
+        accent: "#10b981",
+        qualityScore: 70,
+        valuationScore: 75,
+        roic: 0.16,
+        fcfYield: 0.06,
+        reverseDcfImpliedGrowth: 0.05,
+      },
+    });
+    expect(summary.weightedQualityScore).toBe(80);
+    expect(summary.weightedRoic).toBeCloseTo(0.2, 4);
+    expect(summary.weightedFcfYield).toBeCloseTo(0.05, 4);
+    expect(summary.top3Concentration).toBe(1);
+    expect(summary.bySector).toHaveLength(2);
+    expect(summary.byArchetype).toHaveLength(2);
   });
 });

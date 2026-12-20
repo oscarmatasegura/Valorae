@@ -4,6 +4,12 @@ Añadir nuevas entradas **arriba** (máx. 6 líneas por entrada). Eliminar la 6�
 
 ---
 
+## 2026-12-20 · antigravity · Perfil + Settings + Auditor Gemini
+- Hecho: Rediseñado `/portfolio` (KPIs ponderados + Donut Empresa/Sector/Tipo a la izq., Posiciones con peso/retorno a la dcha., pestañas Fair Values y MoS / Movimientos / Tesis). Creado `/settings` (objetivo anual, WACC, MoS, horizonte, etiquetas, privacidad, pesos Scorecard con 4 presets, modelo IA y backup JSON) conectado en tiempo real. Implementado **Auditor IA de Tesis con Gemini** (`src/lib/ai/thesis-audit.ts`, `/api/assistant/{status,thesis-review}`, UI en `ThesisEditor`).
+- Verificado: `tsc 0` · `eslint 0` · `vitest 9/9 (42 tests)` · `next build 16/16 rutas`.
+- Bloqueos / Notas: Añadir `GEMINI_API_KEY` (y opcionalmente `GEMINI_MODEL`) en `.env` local para probar el auditor en vivo.
+- Siguiente paso: Conectar sync opcional PostgreSQL (`T-201`), KPIs sectoriales (`T-204`) o importador CSV (`T-301`).
+
 ## 2026-12-20 · antigravity · Fix duplicate SEC keys
 - Hecho: Corregido `sec-companyfacts.ts`: `id` ahora usa `sec-${anchor.end}-${mode}` (y `sec-derived-${year.periodEnd}-q4`) evitando colisiones React cuando un mismo 10-K (`accn`) reporta varios años comparativos; `uniqueAnchors` conserva el primer `filed` (*point-in-time*) y `fiscalYear` evita copiar el `fy` del filing posterior.
 - Verificado: `tsc 0` · `eslint 0` · `vitest 8/8 (37 tests)` · `next build`.

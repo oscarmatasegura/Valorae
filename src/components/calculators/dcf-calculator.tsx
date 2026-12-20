@@ -23,7 +23,7 @@ import {
   Target,
 } from "lucide-react";
 import { calculateDcf, calculateReverseDcf, type TerminalMethod } from "@/lib/financial/dcf";
-import { workspaceActions } from "@/lib/storage/user-workspace";
+import { useUserWorkspace, workspaceActions } from "@/lib/storage/user-workspace";
 import { formatCurrency, formatMillions, formatPercent, formatSignedPercent } from "@/lib/formatting/numbers";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -104,10 +104,11 @@ function NumInput({
 }
 
 export function DcfCalculator() {
+  const workspace = useUserWorkspace();
   const searchParams = useSearchParams();
   const initialTicker = searchParams.get("ticker")?.trim().toUpperCase() ?? "NOVA";
 
-  const [complexity, setComplexity] = useState<ComplexityMode>("simple");
+  const [complexity, setComplexity] = useState<ComplexityMode>(workspace.settings.defaultCalculatorMode);
   const [outputTab, setOutputTab] = useState<OutputTab>("valuation");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<CompanySearchResult[]>([]);
@@ -120,14 +121,14 @@ export function DcfCalculator() {
   const [simpleGrowth, setSimpleGrowth] = useState(0.14);
   const [years, setYears] = useState(5);
   const [growthRates, setGrowthRates] = useState<number[]>([0.16, 0.14, 0.13, 0.11, 0.1]);
-  const [wacc, setWacc] = useState(0.1);
+  const [wacc, setWacc] = useState(workspace.settings.defaultWacc);
   const [terminalMethod, setTerminalMethod] = useState<TerminalMethod>("perpetuity");
   const [terminalGrowth, setTerminalGrowth] = useState(0.03);
   const [exitMultiple, setExitMultiple] = useState(20);
   const [debt, setDebt] = useState(120);
   const [cash, setCash] = useState(920);
   const [shares, setShares] = useState(142);
-  const [marginOfSafety, setMarginOfSafety] = useState(0.2);
+  const [marginOfSafety, setMarginOfSafety] = useState(workspace.settings.defaultMarginOfSafety);
 
   const loadCompany = useCallback(async (ticker: string) => {
     setLoading(true);

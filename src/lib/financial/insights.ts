@@ -25,6 +25,54 @@ import { calculateReverseDcf } from "@/lib/financial/dcf";
 import { calculateTtm } from "@/lib/financial/ttm";
 import { formatCompact, formatPercent } from "@/lib/formatting/numbers";
 import type { CompanyDataset, FinancialPeriod } from "@/types/financial";
+import type { QualityWeights } from "@/lib/financial/portfolio";
+
+export const DEFAULT_QUALITY_WEIGHTS: QualityWeights = {
+  profitability: 35,
+  growth: 25,
+  capital: 20,
+  solvency: 20,
+};
+
+export function recalculateQualityScore(
+  pillars: HealthPillar[],
+  weights: Partial<QualityWeights>,
+): { total: number | null; grade: "A" | "B" | "C" | "D" | "—"; pillars: HealthPillar[] } {
+  const merged: QualityWeights = {
+    profitability: Math.max(0, weights.profitability ?? DEFAULT_QUALITY_WEIGHTS.profitability),
+    growth: Math.max(0, weights.growth ?? DEFAULT_QUALITY_WEIGHTS.growth),
+    capital: Math.max(0, weights.capital ?? DEFAULT_QUALITY_WEIGHTS.capital),
+    solvency: Math.max(0, weights.solvency ?? DEFAULT_QUALITY_WEIGHTS.solvency),
+  };
+
+  const sumWeights = merged.profitability + merged.growth + merged.capital + merged.solvency;
+  const norm = sumWeights > 0
+    ? {
+      profitability: Math.round((merged.profitability / sumWeights) * 100),
+      growth: Math.round((merged.growth / sumWeights) * 100),
+      capital: Math.round((merged.capital / sumWeights) * 100),
+      solvency: Math.round((merged.solvency / sumWeights) * 100),
+    }
+    : DEFAULT_QUALITY_WEIGHTS;
+
+  const updatedPillars = pillars.map((pillar) => {
+    const w = pillar.key === "valuation" ? pillar.weight : norm[pillar.key];
+    return { ...pillar, weight: w };
+  });
+
+  const total = weightedScores(
+    updatedPillars.map((pillar) => ({
+      score: pillar.score,
+      weight: pillar.key === "valuation" ? 0 : (pillar.weight ?? 0),
+    })),
+  );
+
+  return {
+    total,
+    grade: gradeFor(total),
+    pillars: updatedPillars,
+  };
+}
 
 export type HealthPillarKey = "growth" | "profitability" | "solvency" | "capital" | "valuation";
 
@@ -168,7 +216,10 @@ function safeCagrOrZeroOnTurnNegative(
   return { cagrVal: cagr(start, end, years), turnedNegative: false };
 }
 
-export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary {
+export function analyzeCompany(
+  dataset: CompanyDataset,
+  customWeights?: Partial<QualityWeights>,
+): CompanyAnalysisSummary {
   const { profile, annual, quarterly, estimates } = dataset;
   const ttm = dataset.ttm ?? calculateTtm(quarterly);
   const latest = ttm ?? annual.at(-1) ?? null;
@@ -485,9 +536,9 @@ export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary 
     { key: "solvency", label: "Salud Financiera", weight: 20, score: averageScores(solvencyMetrics.map((m) => m.score)), metrics: solvencyMetrics },
   ];
 
-  const totalQualityScore = weightedScores(
-    qualityPillars.map((pillar) => ({ score: pillar.score, weight: pillar.weight ?? 0 })),
-  );
+  const qualityScoreResult = recalculateQualityScore(qualityPillars, customWeights ?? DEFAULT_QUALITY_WEIGHTS);
+  const totalQualityScore = qualityScoreResult.total;
+  const finalQualityPillars = qualityScoreResult.pillars;
 
   // =========================================================================
   // VALUATION SCORE (SEPARATE — Never contaminates business quality!)
@@ -773,7 +824,7 @@ export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary 
     healthScore: {
       total: totalQualityScore,
       grade: gradeFor(totalQualityScore),
-      pillars: qualityPillars,
+      pillars: finalQualityPillars,
     },
     valuationScore: {
       total: valuationPillar.score,

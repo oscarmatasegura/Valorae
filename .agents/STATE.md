@@ -3,27 +3,28 @@
 > Mantener estrictamente **< 80 líneas**. Sobrescribir al cerrar sesión (no apilar historial aquí).
 
 - **Actualizado**: 2026-12-20 (`antigravity`)
-- **Fase actual**: **Revival Visual + Chart Studio + Simple/Avanzado + Cartera/Tesis completados**
-- **Siguiente hito**: Persistencia PostgreSQL (`T-201`), importador CSV (`T-301`) o revisión IA BYOK (`T-303`).
+- **Fase actual**: **Perfil rediseñado (`/portfolio`) + `/settings` + Auditor IA de Tesis con Gemini completados**
+- **Siguiente hito**: Persistencia PostgreSQL (`T-201`), KPIs sectoriales (`T-204`) o importador CSV (`T-301`).
 - **Git**: Rama `main` sincronizada con `https://github.com/oscarmatasegura/Valorae`.
 
 ## Mapa compacto del código
 - `src/types/` — `financial.ts`, `calculator.ts`.
 - `src/lib/formatting/numbers.ts` — sin `K`: millones enteros (`$7,000 M`) y `T` para trillions (`$3.42T`).
 - `src/lib/financial/` — `metrics.ts` (incl. `returnOnAverageInvestedCapital`, `fcfExSbcConversion`, `fcfYieldOnEv`), `ttm.ts`, `returns.ts`, `dcf.ts`, `insights.ts` (Quality Scorecard v2 separado de Valoración), `valuation-history.ts`, `portfolio.ts`.
-- `src/lib/storage/user-workspace.ts` — Store reactivo `localStorage` (`valorae-workspace-v1`) con `useSyncExternalStore`, backup JSON y modo privacidad.
+- `src/lib/ai/thesis-audit.ts` — Dossier financiero compacto, prompt grounded anti-alucinación y esquemas Zod/JSON para Gemini.
+- `src/lib/storage/user-workspace.ts` — Store reactivo `localStorage` (`valorae-workspace-v1`) con `settings` (objetivo anual, WACC, MoS, horizonte, pesos Scorecard, modelo IA), backup JSON y auditorías.
 - `src/lib/export/chart-png.ts` — Exportador nativo SVG → Canvas PNG 2x y Snapshot Card 16:9.
 - `src/lib/providers/` — `mock/` (5 empresas, 10A), `massive/`, `sec/sec-companyfacts.ts`.
 - `src/server/services/` — `company-service.ts`, `calculator-preset-service.ts`.
-- `src/app/` — `/dashboard`, `/company/[ticker]`, `/compare`, `/portfolio`, `/theses`, `/calculators/{eps-return,fcf-return,dcf}`, `/api/{companies,calculator-preset,company-dataset}`.
-- `src/components/` — `layout/` (incl. `command-palette.tsx` `Ctrl+K`), `charts/` (`metric-bar-card.tsx`, `chart-studio.tsx`, `chart-export-modal.tsx`, `chart-wall.tsx` 5A default), `calculators/` (modos `Simple`/`Avanzado` + pestañas), `portfolio/`, `thesis/`, `financials/`, `compare/`, `dashboard/`.
-- `tests/` — 8 suites (**37 tests**).
+- `src/app/` — `/dashboard`, `/company/[ticker]`, `/compare`, `/portfolio`, `/theses`, `/settings`, `/calculators/{eps-return,fcf-return,dcf}`, `/api/{companies,calculator-preset,company-dataset,assistant/status,assistant/thesis-review}`.
+- `src/components/` — `layout/`, `charts/`, `calculators/`, `portfolio/`, `thesis/`, `settings/`, `financials/`, `compare/`, `dashboard/`.
+- `tests/` — 9 suites (**42 tests**).
 
 ## Última verificación (2026-12-20)
 - `tsc --noEmit`: exit `0`
 - `eslint .`: exit `0` (0 errores, 0 warnings)
-- `vitest run`: exit `0` (**8 suites / 37 tests**)
-- `next build`: exit `0`
+- `vitest run`: exit `0` (**9 suites / 42 tests**)
+- `next build`: exit `0` (**16/16 rutas**)
 
 ## Trampas conocidas del entorno
 1. **PowerShell 5.1**: usar `;` (no `&&`) y `.\node_modules\.bin\<tool>.cmd`.

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpDown, Calculator, GitCompareArrows, TrendingUp } from "lucide-react";
 import { Sparkline } from "@/components/charts/sparkline";
+import { useUserWorkspace } from "@/lib/storage/user-workspace";
 import { formatCompact, formatCurrency, formatMultiple, formatPercent, formatSignedPercent } from "@/lib/formatting/numbers";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +50,7 @@ function scoreColor(score: number | null) {
 }
 
 export function WatchlistBoard({ rows }: { rows: WatchlistRow[] }) {
+  const workspace = useUserWorkspace();
   const [sortBy, setSortBy] = useState<SortKey>("qualityScore");
   const [sortDesc, setSortDesc] = useState(true);
   const [filterText, setFilterText] = useState("");
@@ -146,6 +148,8 @@ export function WatchlistBoard({ rows }: { rows: WatchlistRow[] }) {
           <tbody>
             {filtered.map((row) => {
               const attractive = row.gapToAttractive !== null && row.gapToAttractive > 0.02;
+              const fv = workspace.fairValues[row.ticker];
+              const inBuyZone = Boolean(fv && row.price <= fv.targetBuyPrice);
               return (
                 <tr
                   key={row.ticker}
@@ -165,6 +169,11 @@ export function WatchlistBoard({ rows }: { rows: WatchlistRow[] }) {
                           <span className={cn("rounded-full px-1.5 py-0.5 text-[9px] font-bold", toneClasses[row.archetypeTone])}>
                             {row.archetypeLabel}
                           </span>
+                          {inBuyZone && (
+                            <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-bold text-[var(--positive)] ring-1 ring-emerald-500/35">
+                              Bajo tu FV
+                            </span>
+                          )}
                         </span>
                         <span className="block truncate text-[11px] text-[var(--muted)]">
                           {row.name} · {formatCompact(row.marketCap, row.currency)}

@@ -1,31 +1,27 @@
 # TASKS.md — Tablero Compartido de Tareas
 
 Estados: `TODO` | `IN_PROGRESS (<agente>)` | `REVIEW` | `DONE` | `BLOCKED (<motivo>)`.
-Antes de editar, cambia el estado de tu tarea para evitar colisiones con otro agente.
 
 ## Fase 1 — Base Valorae (Completada)
-- [x] `T-101` `DONE` (`antigravity`) Tipos, formateo y motores puros (`metrics`, `ttm`, `returns`, `dcf`, `insights`, `valuation-history`).
-- [x] `T-102` `DONE` (`antigravity`) Proveedores (`SEC XBRL` ampliado, `Massive` EV/52s, `Mock` 10A) y APIs con manejo `429`/`502`.
-- [x] `T-103` `DONE` (`antigravity`) Rediseño visual Valorae: Dark default + Light toggle, `Plus Jakarta Sans` + `JetBrains Mono`, UI español.
-- [x] `T-104` `DONE` (`antigravity`) Dashboard Watchlist Inteligente + Ficha empresa (Resumen, Scorecard, ProTips, Chart Wall, Bandas P/E-P/FCF, Tabla CSV).
-- [x] `T-105` `DONE` (`antigravity`) Calculadoras EPS/FCF (año a año, atribución, inverso, estrés, demo/live/manual) + DCF/Reverse DCF + Comparador.
-- [x] `T-106` `DONE` (`antigravity`) Tests (26/26), docs (`README.md`, `PRODUCT_ROADMAP.md`, `FINANCIAL_FORMULAS.md`) y build verde.
+- [x] `T-101`..`T-106` `DONE` (`antigravity`) Tipos, motores puros, proveedores (`SEC`/`Massive`/`Mock` 10A), tema Dark/Light, Dashboard, Ficha empresa, Calculadoras, Comparador y tests.
+- [x] `OPS-01` `DONE` (`antigravity`) Commit inicial y push a `https://github.com/oscarmatasegura/Valorae`.
 
-## Fase 2 — Persistencia, Tesis y Seguimiento
+## Fase 1.5 — Visual Alive, Chart Studio, Simple/Avanzado y Perfil (Completada)
+- [x] `T-151` `DONE` (`antigravity`) Paleta viva con colores firma por métrica, sliders táctiles, limpieza de copy defensivo y paleta `Ctrl+K`.
+- [x] `T-152` `DONE` (`antigravity`) Gráficas individuales **5A por defecto** con etiquetas de valor, **Chart Studio** combinador libre y exportador **PNG 2x** + Snapshot Card 16:9.
+- [x] `T-153` `DONE` (`antigravity`) Calculadoras EPS/FCF/DCF rediseñadas con toggle **Simple / Avanzado**, pestañas de resultado y botón **Guardar como mi Fair Value**.
+- [x] `T-154` `DONE` (`antigravity`) **Mi Cartera** (`/portfolio`) con movimientos, P&L realizado/no realizado, dividendos, Fair Values, **Modo Privacidad** y backup JSON.
+- [x] `T-155` `DONE` (`antigravity`) **Mis Tesis** (`/theses` + pestaña en empresa) con versiones históricas, pre/post earnings, post-mortem y tests (`portfolio.test.ts`).
+
+## Fase 2 — Persistencia PostgreSQL y Datos Sectoriales
 | ID | Estado | Rol / Área | Tarea | Archivos principales |
 | :--- | :--- | :--- | :--- | :--- |
-| `T-201` | `TODO` | Data & Backend | Capa `src/server/repositories/` con Prisma/PostgreSQL + fallback automático a `localStorage` en modo sin DB | `src/server/repositories/*`, `src/lib/storage/*` |
-| `T-202` | `TODO` | UI + Backend | Pestaña "Tesis, Moat y Diario versionado" en `/company/[ticker]` con snapshots históricos comparables | `src/components/thesis/*`, `src/components/financials/company-explorer.tsx` |
-| `T-203` | `TODO` | UI + Backend | Módulo pre/post Earnings (fecha, consenso manual, líneas rojas, beat/miss, cambios en tesis) | `src/components/earnings/*`, `src/app/api/earnings/*` |
-| `T-204` | `TODO` | UI + Backend | KPIs personalizados por empresa/sector (SaaS/ARR, Cloud/RPO, Semis/Backlog, Banca/ROE) con gráfica | `src/components/kpis/*`, `src/types/kpis.ts` |
-| `T-205` | `TODO` | UI + Backend | Watchlist persistente editable (añadir/quitar tickers, precio objetivo, alertas MoS, guardar escenarios) | `src/components/dashboard/watchlist-board.tsx`, `src/app/api/watchlist/*` |
+| `T-201` | `TODO` | Data & Backend | Conectar `src/server/repositories/` con Prisma/PostgreSQL como sync opcional del store `user-workspace` | `src/server/repositories/*` |
+| `T-204` | `TODO` | UI + Backend | KPIs personalizados por empresa/sector (SaaS/ARR, Cloud/RPO, Semis/Backlog, Banca/ROE) | `src/components/kpis/*`, `src/types/kpis.ts` |
 
 ## Fase 3 — Datos Externos, CSV e IA Crítica
 | ID | Estado | Rol / Área | Tarea | Archivos principales |
 | :--- | :--- | :--- | :--- | :--- |
-| `T-301` | `TODO` | Data | Importador guiado CSV (`templates/*.csv`) para consenso, guidance y empresas internacionales | `src/components/import/*`, `src/lib/import/*` |
-| `T-302` | `TODO` | Data | Adaptador opcional (FMP / EODHD) detrás de `FinancialDataProvider` para estimaciones y globales | `src/lib/providers/external/*` |
-| `T-303` | `TODO` | AI + Backend | Analista IA crítico BYOK con citas obligatorias y llamadas deterministas a `src/lib/financial/` | `src/app/api/assistant/*`, `src/components/assistant/*` |
-
-## Pendientes operativos
-- [x] `OPS-01` `DONE` (`antigravity`) Commit inicial limpio y `git push` a `https://github.com/oscarmatasegura/Valorae`.
+| `T-301` | `TODO` | Data | Importador guiado CSV (`templates/*.csv`) para consenso y globales | `src/components/import/*`, `src/lib/import/*` |
+| `T-302` | `TODO` | Data | Adaptador opcional (FMP / EODHD) detrás de `FinancialDataProvider` | `src/lib/providers/external/*` |
+| `T-303` | `TODO` | AI + Backend | Analista IA crítico BYOK conectado al slot de revisión en `ThesisEditor` | `src/app/api/assistant/*`, `src/components/assistant/*` |

@@ -13,19 +13,61 @@ import {
 } from "recharts";
 import {
   AlertTriangle,
-  Building2,
+  BookmarkCheck,
+  Check,
   Download,
   LoaderCircle,
   Search,
+  SlidersHorizontal,
+  Sparkles,
   Target,
-  TrendingUp,
 } from "lucide-react";
 import { calculateDcf, calculateReverseDcf, type TerminalMethod } from "@/lib/financial/dcf";
+import { workspaceActions } from "@/lib/storage/user-workspace";
 import { formatCompact, formatCurrency, formatPercent, formatSignedPercent } from "@/lib/formatting/numbers";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { CalculatorCompanyPreset } from "@/types/calculator";
 import type { CompanySearchResult } from "@/types/financial";
+
+type ComplexityMode = "simple" | "advanced";
+type OutputTab = "valuation" | "flows" | "sensitivity";
+
+function SliderInput({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  step,
+  display,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  min: number;
+  max: number;
+  step: number;
+  display: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-[var(--muted)]">{label}</span>
+        <span className="num rounded-md bg-[var(--surface-muted)] px-2 py-0.5 text-xs font-extrabold">{display}</span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={Math.max(min, Math.min(max, value))}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="valorae-slider"
+      />
+    </div>
+  );
+}
 
 function NumInput({
   label,
@@ -49,7 +91,7 @@ function NumInput({
           step={step}
           value={Number.isFinite(value) ? value : 0}
           onChange={(e) => onChange(Number(e.target.value))}
-          className="focus-ring num h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 pr-11 text-right text-sm font-semibold"
+          className="focus-ring num h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 pr-10 text-right text-sm font-semibold"
         />
         {suffix && (
           <span className="pointer-events-none absolute right-2.5 top-2.5 text-[10px] font-bold text-[var(--muted)]">
@@ -65,14 +107,17 @@ export function DcfCalculator() {
   const searchParams = useSearchParams();
   const initialTicker = searchParams.get("ticker")?.trim().toUpperCase() ?? "NOVA";
 
+  const [complexity, setComplexity] = useState<ComplexityMode>("simple");
+  const [outputTab, setOutputTab] = useState<OutputTab>("valuation");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<CompanySearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<CalculatorCompanyPreset | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [savedFv, setSavedFv] = useState(false);
 
   const [currentPrice, setCurrentPrice] = useState(96.4);
   const [baseFcf, setBaseFcf] = useState(536);
+  const [simpleGrowth, setSimpleGrowth] = useState(0.14);
   const [years, setYears] = useState(5);
   const [growthRates, setGrowthRates] = useState<number[]>([0.16, 0.14, 0.13, 0.11, 0.1]);
   const [wacc, setWacc] = useState(0.1);
@@ -86,26 +131,23 @@ export function DcfCalculator() {
 
   const loadCompany = useCallback(async (ticker: string) => {
     setLoading(true);
-    setError(null);
     setResults([]);
+    setSavedFv(false);
     try {
       const response = await fetch(`/api/calculator-preset?mode=fcf&ticker=${encodeURIComponent(ticker)}`);
       const payload = await response.json() as CalculatorCompanyPreset | { error?: string };
-      if (!response.ok || !("ticker" in payload)) {
-        throw new Error("error" in payload ? payload.error : "Empresa no disponible");
-      }
-      const g = Math.max(-0.1, Math.min(0.35, payload.expectedGrowth ?? 0.1));
+      if (!response.ok || !("ticker" in payload)) return;
+      const g = Math.max(-0.08, Math.min(0.35, payload.expectedGrowth ?? 0.1));
       setSelected(payload);
       setCurrentPrice(payload.price || 1);
       setBaseFcf(payload.totalFcf ?? 100);
+      setSimpleGrowth(Number(g.toFixed(3)));
       setDebt(payload.totalDebt ?? 0);
       setCash(payload.cash ?? 0);
       setShares(payload.companyShares ?? 100);
       setGrowthRates(Array.from({ length: 5 }, (_, i) => Number((g * (1 - i * 0.08)).toFixed(3))));
       setYears(5);
       setQuery("");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudieron cargar los datos");
     } finally {
       setLoading(false);
     }
@@ -129,17 +171,20 @@ export function DcfCalculator() {
       } catch {
         if (!controller.signal.aborted) setResults([]);
       }
-    }, 200);
+    }, 180);
     return () => {
       window.clearTimeout(timeout);
       controller.abort();
     };
   }, [query]);
 
-  const safeYears = Math.max(1, Math.min(10, Math.trunc(years) || 5));
+  const isAdvanced = complexity === "advanced";
+  const safeYears = isAdvanced ? Math.max(1, Math.min(10, Math.trunc(years) || 5)) : 5;
   const activeRates = useMemo(
-    () => Array.from({ length: safeYears }, (_, i) => growthRates[i] ?? growthRates.at(-1) ?? 0.08),
-    [safeYears, growthRates],
+    () => (isAdvanced
+      ? Array.from({ length: safeYears }, (_, i) => growthRates[i] ?? growthRates.at(-1) ?? 0.08)
+      : Array.from({ length: 5 }, () => simpleGrowth)),
+    [isAdvanced, safeYears, growthRates, simpleGrowth],
   );
 
   const dcfResult = useMemo(() => {
@@ -150,7 +195,7 @@ export function DcfCalculator() {
           annualGrowthRates: activeRates,
           wacc,
           terminalGrowth,
-          terminalMethod,
+          terminalMethod: isAdvanced ? terminalMethod : "perpetuity",
           exitMultiple,
           debt,
           cash,
@@ -163,10 +208,10 @@ export function DcfCalculator() {
     } catch (err) {
       return {
         data: null,
-        error: err instanceof Error ? err.message : "Revisa los parámetros DCF",
+        error: err instanceof Error ? err.message : "Revisa los supuestos DCF",
       };
     }
-  }, [baseFcf, activeRates, wacc, terminalGrowth, terminalMethod, exitMultiple, debt, cash, shares, marginOfSafety, currentPrice]);
+  }, [baseFcf, activeRates, wacc, terminalGrowth, isAdvanced, terminalMethod, exitMultiple, debt, cash, shares, marginOfSafety, currentPrice]);
 
   const reverseDcf = useMemo(
     () => calculateReverseDcf({
@@ -175,17 +220,18 @@ export function DcfCalculator() {
       years: safeYears,
       wacc,
       terminalGrowth,
-      terminalMethod,
+      terminalMethod: isAdvanced ? terminalMethod : "perpetuity",
       exitMultiple,
       debt,
       cash,
       dilutedShares: shares,
     }),
-    [currentPrice, baseFcf, safeYears, wacc, terminalGrowth, terminalMethod, exitMultiple, debt, cash, shares],
+    [currentPrice, baseFcf, safeYears, wacc, terminalGrowth, isAdvanced, terminalMethod, exitMultiple, debt, cash, shares],
   );
 
   const waccSteps = [-0.02, -0.01, 0, 0.01, 0.02].map((d) => Number(Math.max(0.03, wacc + d).toFixed(3)));
-  const termSteps = terminalMethod === "perpetuity"
+  const activeMethod = isAdvanced ? terminalMethod : "perpetuity";
+  const termSteps = activeMethod === "perpetuity"
     ? [-0.01, -0.005, 0, 0.005, 0.01].map((d) => Number(Math.max(0, terminalGrowth + d).toFixed(3)))
     : [-4, -2, 0, 2, 4].map((d) => Math.max(4, exitMultiple + d));
 
@@ -198,9 +244,9 @@ export function DcfCalculator() {
             baseFcf,
             annualGrowthRates: activeRates,
             wacc: w,
-            terminalGrowth: terminalMethod === "perpetuity" ? t : terminalGrowth,
-            terminalMethod,
-            exitMultiple: terminalMethod === "multiple" ? t : exitMultiple,
+            terminalGrowth: activeMethod === "perpetuity" ? t : terminalGrowth,
+            terminalMethod: activeMethod,
+            exitMultiple: activeMethod === "multiple" ? t : exitMultiple,
             debt,
             cash,
             dilutedShares: shares,
@@ -211,12 +257,36 @@ export function DcfCalculator() {
         }
       }),
     }));
-  }, [waccSteps, termSteps, baseFcf, activeRates, terminalMethod, terminalGrowth, exitMultiple, debt, cash, shares]);
+  }, [waccSteps, termSteps, baseFcf, activeRates, activeMethod, terminalGrowth, exitMultiple, debt, cash, shares]);
+
+  const currency = selected?.currency ?? "USD";
+  const fair = dcfResult.data?.fairValuePerShare ?? null;
+  const buyPrice = dcfResult.data?.buyPrice ?? null;
+  const historicalBenchmark = selected?.expectedGrowth ?? null;
+  const reverseSpread = reverseDcf.impliedFcfCagr !== null && historicalBenchmark !== null
+    ? historicalBenchmark - reverseDcf.impliedFcfCagr
+    : null;
+
+  // Gauge positioning
+  const gaugeMax = Math.max(currentPrice, fair ?? 1, buyPrice ?? 1) * 1.2;
+  const pctFor = (val: number | null) => (val === null ? 0 : Math.max(4, Math.min(96, (val / Math.max(1, gaugeMax)) * 100)));
+
+  function saveFairValue() {
+    if (!selected || fair === null || buyPrice === null) return;
+    workspaceActions.upsertFairValue(
+      selected.ticker,
+      fair,
+      buyPrice,
+      `DCF ${safeYears}A · WACC ${formatPercent(wacc)} · MoS ${formatPercent(marginOfSafety, 0)}`,
+    );
+    setSavedFv(true);
+    window.setTimeout(() => setSavedFv(false), 2600);
+  }
 
   function exportCsv() {
     const header = [
-      terminalMethod === "perpetuity" ? "WACC \\ g term." : "WACC \\ Múlt. EV/FCF",
-      ...termSteps.map((t) => (terminalMethod === "perpetuity" ? formatPercent(t) : `${t.toFixed(1)}x`)),
+      activeMethod === "perpetuity" ? "WACC \\ g term." : "WACC \\ Múlt. EV/FCF",
+      ...termSteps.map((t) => (activeMethod === "perpetuity" ? formatPercent(t) : `${t.toFixed(1)}x`)),
     ].join(",");
     const lines = sensitivityMatrix.map((row) => [
       formatPercent(row.wacc),
@@ -231,34 +301,48 @@ export function DcfCalculator() {
     URL.revokeObjectURL(url);
   }
 
-  const currency = selected?.currency ?? "USD";
-  const fair = dcfResult.data?.fairValuePerShare ?? null;
-  const buyPrice = dcfResult.data?.buyPrice ?? null;
-  const historicalBenchmark = selected?.expectedGrowth ?? null;
-  const reverseSpread = reverseDcf.impliedFcfCagr !== null && historicalBenchmark !== null
-    ? historicalBenchmark - reverseDcf.impliedFcfCagr
-    : null;
-
   return (
     <div className="page">
-      <div className="mb-6">
-        <p className="eyebrow">Valoración intrínseca</p>
-        <h1 className="mt-1 text-2xl font-extrabold tracking-tight">DCF y Reverse DCF</h1>
-        <p className="mt-1 max-w-3xl text-sm text-[var(--muted)]">
-          Descuenta flujos de caja libres editables año a año y comprueba con el <strong>Reverse DCF</strong> qué crecimiento exige hoy el precio de mercado frente al histórico.
-        </p>
+      <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <div>
+          <p className="eyebrow">Valoración intrínseca</p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">DCF y Reverse DCF</h1>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            {isAdvanced
+              ? "Modelo completo con proyección año por año, balance y valor terminal dual."
+              : "Estima valor intrínseco en segundos y descubre qué crecimiento exige el precio actual."}
+          </p>
+        </div>
+
+        <div className="flex rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] p-1 self-start md:self-auto">
+          <button
+            type="button"
+            onClick={() => setComplexity("simple")}
+            className={cn("focus-ring inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold", !isAdvanced ? "bg-[var(--brand)] text-white" : "text-[var(--muted)]")}
+          >
+            <Sparkles size={13} />
+            Simple
+          </button>
+          <button
+            type="button"
+            onClick={() => setComplexity("advanced")}
+            className={cn("focus-ring inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold", isAdvanced ? "bg-gradient-to-r from-[#3b82f6] to-[#06b6d4] text-white" : "text-[var(--muted)]")}
+          >
+            <SlidersHorizontal size={13} />
+            Avanzado
+          </button>
+        </div>
       </div>
 
-      <div className="mb-5 grid gap-5 xl:grid-cols-[370px_minmax(0,1fr)]">
-        <aside className="panel self-start p-4">
-          <p className="eyebrow">Cargar empresa</p>
-          <div className="relative mt-2 mb-3">
+      <div className="grid gap-6 xl:grid-cols-[380px_minmax(0,1fr)]">
+        <aside className="panel self-start p-5">
+          <div className="relative mb-3">
             <Search className="pointer-events-none absolute left-3 top-2.5 text-[var(--muted)]" size={14} />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar ticker (NOVA, HARV, AAPL…)"
-              className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] pl-9 pr-8 text-sm"
+              placeholder="Buscar empresa (NOVA, HARV, AAPL…)"
+              className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] pl-9 pr-8 text-xs font-medium"
             />
             {loading && <LoaderCircle className="absolute right-2.5 top-2.5 animate-spin text-[var(--brand)]" size={14} />}
             {query.trim() && results.length > 0 && (
@@ -285,10 +369,8 @@ export function DcfCalculator() {
                 type="button"
                 onClick={() => void loadCompany(t)}
                 className={cn(
-                  "num rounded-md px-2 py-1 text-[10.5px] font-bold transition-colors",
-                  selected?.ticker === t
-                    ? "bg-[var(--brand)] text-white"
-                    : "bg-[var(--surface-muted)] text-[var(--muted)] hover:text-[var(--foreground)]",
+                  "num rounded-lg px-2.5 py-1 text-[11px] font-bold",
+                  selected?.ticker === t ? "bg-[var(--brand)] text-white" : "bg-[var(--surface-muted)] text-[var(--muted)] hover:text-[var(--foreground)]",
                 )}
               >
                 {t}
@@ -296,25 +378,197 @@ export function DcfCalculator() {
             ))}
           </div>
 
-          {error && (
-            <p className="mb-3 flex gap-2 rounded-lg bg-rose-500/10 p-2.5 text-xs text-[var(--negative)]">
-              <AlertTriangle size={14} className="shrink-0" />
-              {error}
-            </p>
+          {!isAdvanced ? (
+            <div className="space-y-5 border-t border-[var(--line)] pt-4">
+              <NumInput label="FCF actual (millones)" value={baseFcf} onChange={setBaseFcf} step={10} />
+
+              <SliderInput
+                label="Crecimiento anual FCF (5A)"
+                value={simpleGrowth * 100}
+                onChange={(v) => setSimpleGrowth(v / 100)}
+                min={-5}
+                max={35}
+                step={0.5}
+                display={`${simpleGrowth >= 0 ? "+" : ""}${(simpleGrowth * 100).toFixed(1)}%`}
+              />
+
+              <SliderInput
+                label="Tasa de descuento (WACC)"
+                value={wacc * 100}
+                onChange={(v) => setWacc(v / 100)}
+                min={6}
+                max={16}
+                step={0.25}
+                display={formatPercent(wacc)}
+              />
+
+              <SliderInput
+                label="Crecimiento terminal"
+                value={terminalGrowth * 100}
+                onChange={(v) => setTerminalGrowth(v / 100)}
+                min={1}
+                max={5}
+                step={0.25}
+                display={formatPercent(terminalGrowth)}
+              />
+
+              <div className="rounded-xl bg-[var(--surface-muted)]/70 p-3 text-[11px] text-[var(--muted)]">
+                Caja ({formatCompact(cash)} M), deuda ({formatCompact(debt)} M) y acciones ({shares.toFixed(0)} M) cargadas automáticamente. Edítalas en <strong className="text-[var(--brand)]">Avanzado</strong>.
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4 border-t border-[var(--line)] pt-4">
+              <div className="grid grid-cols-2 rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-0.5">
+                {([
+                  ["perpetuity", "Perpetuidad"],
+                  ["multiple", "Múltiplo salida"],
+                ] as [TerminalMethod, string][]).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setTerminalMethod(key)}
+                    className={cn("rounded-md py-1.5 text-[11px] font-bold", terminalMethod === key ? "bg-[var(--brand)] text-white" : "text-[var(--muted)]")}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <NumInput label="Precio actual" value={currentPrice} onChange={setCurrentPrice} suffix={currency} step={0.5} />
+                <NumInput label="FCF base (M)" value={baseFcf} onChange={setBaseFcf} step={5} />
+                <NumInput label="WACC" value={Number((wacc * 100).toFixed(1))} onChange={(v) => setWacc(v / 100)} suffix="%" step={0.5} />
+                {terminalMethod === "perpetuity" ? (
+                  <NumInput label="Crec. terminal" value={Number((terminalGrowth * 100).toFixed(2))} onChange={(v) => setTerminalGrowth(v / 100)} suffix="%" step={0.25} />
+                ) : (
+                  <NumInput label="EV / FCF salida" value={exitMultiple} onChange={setExitMultiple} suffix="x" />
+                )}
+                <NumInput label="Caja (M)" value={cash} onChange={setCash} step={10} />
+                <NumInput label="Deuda total (M)" value={debt} onChange={setDebt} step={10} />
+                <NumInput label="Acciones dil. (M)" value={shares} onChange={setShares} step={1} />
+                <NumInput label="Margen seguridad" value={Number((marginOfSafety * 100).toFixed(0))} onChange={(v) => setMarginOfSafety(v / 100)} suffix="%" step={5} />
+              </div>
+
+              <div className="border-t border-[var(--line)] pt-3">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--muted)]">FCF año por año</span>
+                  <select value={safeYears} onChange={(e) => setYears(Number(e.target.value))} className="rounded border border-[var(--line)] bg-[var(--surface-muted)] px-2 py-0.5 text-[11px] font-bold">
+                    <option value={5}>5 años</option>
+                    <option value={7}>7 años</option>
+                    <option value={10}>10 años</option>
+                  </select>
+                </div>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {activeRates.map((rate, i) => (
+                    <label key={i} className="block text-center">
+                      <span className="text-[9px] text-[var(--muted)]">A{i + 1}</span>
+                      <input
+                        type="number"
+                        step="1"
+                        value={Number((rate * 100).toFixed(0))}
+                        onChange={(e) => setGrowthRates((prev) => {
+                          const copy = Array.from({ length: safeYears }, (_, idx) => prev[idx] ?? 0.08);
+                          copy[i] = Number(e.target.value) / 100;
+                          return copy;
+                        })}
+                        className="focus-ring num h-8 w-full rounded border border-[var(--line)] bg-[var(--surface-muted)] px-1 text-center text-[11px] font-bold"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </aside>
+
+        {/* RIGHT: Clean Hero + Output Tabs */}
+        <div className="min-w-0 space-y-5">
+          {/* Fair Value + Reverse DCF Hero */}
+          {dcfResult.error ? (
+            <div className="panel flex items-center gap-2 border-rose-500/30 p-6 text-sm text-[var(--negative)]">
+              <AlertTriangle size={18} />
+              {dcfResult.error}
+            </div>
+          ) : (
+            <section className="panel-hero p-6">
+              <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                  <span className="eyebrow">{selected ? `${selected.ticker} · ${selected.name}` : "DCF"}</span>
+                  <div className="mt-2 flex flex-wrap items-baseline gap-4">
+                    <strong className="num text-5xl font-extrabold tracking-tight">
+                      {formatCurrency(fair, currency)}
+                    </strong>
+                    <span className={cn("num rounded-full px-3 py-1 text-xs font-extrabold", (dcfResult.data?.impliedUpside ?? 0) >= 0 ? "bg-emerald-500/15 text-[var(--positive)]" : "bg-rose-500/15 text-[var(--negative)]")}>
+                      {formatSignedPercent(dcfResult.data?.impliedUpside)} potencial
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs text-[var(--muted)]">
+                    Precio actual: <strong className="num text-[var(--foreground)]">{formatCurrency(currentPrice, currency)}</strong> · Compra con MoS ({formatPercent(marginOfSafety, 0)}):{" "}
+                    <strong className="num text-[var(--positive)]">{formatCurrency(buyPrice, currency)}</strong>
+                  </p>
+                </div>
+
+                {selected && (
+                  <button
+                    type="button"
+                    onClick={saveFairValue}
+                    className={cn(
+                      "focus-ring inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold transition-all",
+                      savedFv
+                        ? "bg-emerald-500/20 text-[var(--positive)] ring-1 ring-emerald-500/40"
+                        : "bg-[var(--brand)] text-white shadow-lg shadow-blue-500/20 hover:opacity-90",
+                    )}
+                  >
+                    {savedFv ? <Check size={15} /> : <BookmarkCheck size={15} />}
+                    {savedFv ? "Guardado en tu Cartera" : "Guardar como mi Fair Value"}
+                  </button>
+                )}
+              </div>
+
+              {/* Visual Thermometer */}
+              <div className="mt-6">
+                <div className="relative h-3.5 rounded-full bg-gradient-to-r from-emerald-500/30 via-amber-500/25 to-rose-500/30">
+                  <div
+                    title={`Precio compra MoS: ${formatCurrency(buyPrice, currency)}`}
+                    className="absolute top-1/2 h-5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--positive)]"
+                    style={{ left: `${pctFor(buyPrice)}%` }}
+                  />
+                  <div
+                    title={`Valor intrínseco: ${formatCurrency(fair, currency)}`}
+                    className="absolute top-1/2 h-5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--brand)]"
+                    style={{ left: `${pctFor(fair)}%` }}
+                  />
+                  <div
+                    title={`Precio actual: ${formatCurrency(currentPrice, currency)}`}
+                    className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--surface)] bg-white shadow-lg"
+                    style={{ left: `${pctFor(currentPrice)}%` }}
+                  />
+                </div>
+                <div className="mt-2 flex flex-wrap justify-between gap-2 text-[10.5px] font-bold">
+                  <span className="text-[var(--positive)]">● Compra MoS {formatCurrency(buyPrice, currency)}</span>
+                  <span className="text-[var(--foreground)]">● Precio actual {formatCurrency(currentPrice, currency)}</span>
+                  <span className="text-[var(--brand)]">● Valor intrínseco {formatCurrency(fair, currency)}</span>
+                </div>
+              </div>
+            </section>
           )}
 
-          <div className="mb-3 grid grid-cols-2 rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-0.5">
+          {/* Clean Tabs */}
+          <div className="flex flex-wrap gap-1 border-b border-[var(--line)]">
             {([
-              ["perpetuity", "Crec. perpetuo"],
-              ["multiple", "Múltiplo salida"],
-            ] as [TerminalMethod, string][]).map(([key, label]) => (
+              ["valuation", "Reverse DCF y resumen"],
+              ["flows", "Flujos proyectados"],
+              ["sensitivity", "Sensibilidad 5×5"],
+            ] as [OutputTab, string][]).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
-                onClick={() => setTerminalMethod(key)}
+                onClick={() => setOutputTab(key)}
                 className={cn(
-                  "rounded-md py-1.5 text-[11px] font-bold",
-                  terminalMethod === key ? "bg-[var(--brand)] text-white" : "text-[var(--muted)]",
+                  "focus-ring border-b-2 px-4 pb-3 pt-1 text-xs font-bold transition-colors",
+                  outputTab === key
+                    ? "border-[var(--brand)] text-[var(--brand)]"
+                    : "border-transparent text-[var(--muted)] hover:text-[var(--foreground)]",
                 )}
               >
                 {label}
@@ -322,226 +576,111 @@ export function DcfCalculator() {
             ))}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <NumInput label="Precio actual" value={currentPrice} onChange={setCurrentPrice} suffix={currency} step={0.5} />
-            <NumInput label="FCF base (M)" value={baseFcf} onChange={setBaseFcf} step={5} />
-            <NumInput label="WACC" value={Number((wacc * 100).toFixed(1))} onChange={(v) => setWacc(v / 100)} suffix="%" step={0.5} />
-            {terminalMethod === "perpetuity" ? (
-              <NumInput label="Crec. terminal" value={Number((terminalGrowth * 100).toFixed(1))} onChange={(v) => setTerminalGrowth(v / 100)} suffix="%" step={0.25} />
-            ) : (
-              <NumInput label="Múlt. EV/FCF" value={exitMultiple} onChange={setExitMultiple} suffix="x" step={1} />
-            )}
-            <NumInput label="Caja (M)" value={cash} onChange={setCash} step={10} />
-            <NumInput label="Deuda total (M)" value={debt} onChange={setDebt} step={10} />
-            <NumInput label="Acciones dil. (M)" value={shares} onChange={setShares} step={1} />
-            <NumInput label="Margen seguridad" value={Number((marginOfSafety * 100).toFixed(0))} onChange={(v) => setMarginOfSafety(v / 100)} suffix="%" step={5} />
-          </div>
-
-          <div className="mt-4 border-t border-[var(--line)] pt-3">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Crecimiento FCF año por año
-              </span>
-              <select
-                value={safeYears}
-                onChange={(e) => setYears(Number(e.target.value))}
-                className="rounded border border-[var(--line)] bg-[var(--surface-muted)] px-2 py-0.5 text-[11px] font-bold"
-              >
-                <option value={5}>5 años</option>
-                <option value={7}>7 años</option>
-                <option value={10}>10 años</option>
-              </select>
-            </div>
-            <div className="grid grid-cols-5 gap-1.5">
-              {activeRates.map((rate, i) => (
-                <label key={i} className="block text-center">
-                  <span className="text-[9px] font-semibold text-[var(--muted)]">A{i + 1}</span>
-                  <input
-                    type="number"
-                    step="1"
-                    value={Number((rate * 100).toFixed(1))}
-                    onChange={(e) => {
-                      const next = Number(e.target.value) / 100;
-                      setGrowthRates((prev) => {
-                        const copy = Array.from({ length: safeYears }, (_, idx) => prev[idx] ?? 0.08);
-                        copy[i] = next;
-                        return copy;
-                      });
-                    }}
-                    className="focus-ring num h-8 w-full rounded border border-[var(--line)] bg-[var(--surface-muted)] px-1 text-center text-[11px] font-bold"
-                  />
-                </label>
-              ))}
-            </div>
-          </div>
-        </aside>
-
-        <div className="min-w-0 space-y-5">
-          {/* Reverse DCF Spotlight */}
-          <section className="panel-hero p-5">
-            <div className="grid gap-5 md:grid-cols-[1.2fr_1fr] md:items-center">
+          {outputTab === "valuation" && (
+            <section className="panel grid gap-5 p-6 md:grid-cols-[1.3fr_1fr] md:items-center">
               <div>
                 <p className="eyebrow flex items-center gap-1.5 text-[var(--accent)]">
                   <Target size={13} />
-                  Reverse DCF · Expectativas del mercado
+                  Reverse DCF · Expectativa implícita
                 </p>
-                <h2 className="mt-1.5 text-lg font-extrabold tracking-tight">
-                  Al precio actual ({formatCurrency(currentPrice, currency)}), el mercado descuenta:
-                </h2>
+                <h2 className="mt-1 text-base font-extrabold">¿Qué crecimiento exige el precio actual?</h2>
                 <p className="mt-1.5 text-xs leading-5 text-[var(--muted)]">
-                  Crecimiento anual compuesto constante del Free Cash Flow durante {safeYears} años necesario para justificar exactamente el precio de hoy con WACC {formatPercent(wacc)}.
+                  Para justificar <strong className="num text-[var(--foreground)]">{formatCurrency(currentPrice, currency)}</strong> hoy con WACC {formatPercent(wacc)}, el FCF tendría que crecer al ritmo de la derecha durante {safeYears} años.
                 </p>
                 {historicalBenchmark !== null && (
-                  <p className="mt-2.5 text-xs">
-                    Referencia histórica ({selected?.ticker}):{" "}
+                  <p className="mt-3 text-xs">
+                    Crecimiento histórico de referencia:{" "}
                     <strong className="num">{formatPercent(historicalBenchmark)}</strong>{" "}
                     {reverseSpread !== null && (
                       <span className={reverseSpread >= 0 ? "positive font-bold" : "warning font-bold"}>
-                        ({reverseSpread >= 0 ? `+${(reverseSpread * 100).toFixed(1)} pp de colchón` : `${(reverseSpread * 100).toFixed(1)} pp más exigente`})
+                        ({reverseSpread >= 0 ? `+${(reverseSpread * 100).toFixed(1)} pp de margen` : `${(reverseSpread * 100).toFixed(1)} pp exigente`})
                       </span>
                     )}
                   </p>
                 )}
               </div>
-              <div className="rounded-xl border border-[var(--line-strong)] bg-[var(--surface)]/80 p-4 text-center">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                  CAGR de FCF implícito
-                </p>
-                <strong className="num mt-1 block text-4xl font-extrabold text-[var(--brand)]">
+
+              <div className="rounded-2xl border border-[var(--line-strong)] bg-[var(--surface-muted)]/70 p-5 text-center">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">CAGR FCF implícito</p>
+                <strong className="num mt-1 block text-4xl font-extrabold text-[var(--accent)]">
                   {formatPercent(reverseDcf.impliedFcfCagr)}
                 </strong>
                 {!reverseDcf.reachable && (
-                  <p className="mt-1 text-[10px] text-[var(--warning)]">Fuera del rango estándar (−40% a +150%)</p>
+                  <p className="mt-1 text-[10px] text-[var(--warning)]">Fuera de rango estándar</p>
                 )}
               </div>
-            </div>
-          </section>
-
-          {/* Fair Value Summary */}
-          {dcfResult.error ? (
-            <div className="panel flex items-center gap-2 border-rose-500/30 p-5 text-sm text-[var(--negative)]">
-              <AlertTriangle size={16} />
-              {dcfResult.error}
-            </div>
-          ) : (
-            <div className="grid gap-3.5 sm:grid-cols-3">
-              <div className="panel p-4">
-                <p className="eyebrow flex items-center gap-1.5"><TrendingUp size={12} />Valor intrínseco</p>
-                <strong className="num mt-1 block text-3xl font-extrabold text-[var(--foreground)]">
-                  {formatCurrency(fair, currency)}
-                </strong>
-                <p className={cn("num mt-1 text-xs font-bold", (dcfResult.data?.impliedUpside ?? 0) >= 0 ? "positive" : "negative")}>
-                  Potencial: {formatSignedPercent(dcfResult.data?.impliedUpside)}
-                </p>
-              </div>
-
-              <div className="panel p-4">
-                <p className="eyebrow">Precio objetivo (MoS {formatPercent(marginOfSafety, 0)})</p>
-                <strong className="num mt-1 block text-3xl font-extrabold text-[var(--positive)]">
-                  {formatCurrency(buyPrice, currency)}
-                </strong>
-                <p className="mt-1 text-[11px] text-[var(--muted)]">
-                  {buyPrice !== null && buyPrice >= currentPrice ? "En zona de compra" : "Por debajo del precio actual"}
-                </p>
-              </div>
-
-              <div className="panel p-4">
-                <p className="eyebrow flex items-center gap-1.5"><Building2 size={12} />Composición EV</p>
-                <strong className="num mt-1 block text-2xl font-extrabold">
-                  {formatCompact((dcfResult.data?.enterpriseValue ?? 0) * 1_000_000, currency)}
-                </strong>
-                <p className="mt-1 text-[11px] text-[var(--muted)]">
-                  VP terminal:{" "}
-                  <span className="num font-bold text-[var(--foreground)]">
-                    {dcfResult.data && dcfResult.data.enterpriseValue > 0
-                      ? formatPercent(dcfResult.data.presentValueTerminal / dcfResult.data.enterpriseValue, 0)
-                      : "—"}
-                  </span>{" "}
-                  del valor total
-                </p>
-              </div>
-            </div>
+            </section>
           )}
 
-          {/* Projected FCF Chart */}
-          {dcfResult.data && (
-            <section className="panel p-4">
-              <div className="mb-3">
-                <p className="eyebrow">Proyección de flujos</p>
-                <h3 className="mt-0.5 text-sm font-bold">FCF proyectado vs Valor presente (M)</h3>
-              </div>
-              <div className="h-56">
+          {outputTab === "flows" && dcfResult.data && (
+            <section className="panel p-5">
+              <p className="eyebrow">Descuento de flujos</p>
+              <h2 className="mt-0.5 mb-3 text-sm font-bold">FCF proyectado vs Valor presente (M)</h2>
+              <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={dcfResult.data.projectedFcfs} margin={{ left: -12, right: 8 }}>
                     <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
                     <XAxis dataKey="year" tickFormatter={(v: number) => `Año ${v}`} axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
                     <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
                     <Tooltip contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--line-strong)", borderRadius: 10, fontSize: 12 }} formatter={(v, name) => [`${formatCompact(Number(v))} M`, name === "fcf" ? "FCF nominal" : "Valor presente"]} />
-                    <Bar dataKey="fcf" fill="#5b8cff" radius={[4, 4, 0, 0]} maxBarSize={28} />
-                    <Bar dataKey="pv" fill="#10b981" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                    <Bar dataKey="fcf" fill="#3b82f6" radius={[5, 5, 0, 0]} maxBarSize={32} />
+                    <Bar dataKey="pv" fill="#10b981" radius={[5, 5, 0, 0]} maxBarSize={32} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </section>
           )}
+
+          {outputTab === "sensitivity" && (
+            <section className="panel overflow-hidden">
+              <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-3.5">
+                <div>
+                  <p className="eyebrow">Sensibilidad DCF</p>
+                  <h2 className="mt-0.5 text-sm font-bold">
+                    WACC vs {activeMethod === "perpetuity" ? "Crecimiento terminal" : "EV/FCF de salida"}
+                  </h2>
+                </div>
+                <Button onClick={exportCsv}>
+                  <Download size={13} />
+                  CSV
+                </Button>
+              </div>
+              <div className="overflow-x-auto p-5 scrollbar-thin">
+                <table className="w-full min-w-[520px] text-xs">
+                  <thead>
+                    <tr>
+                      <th className="p-2.5 text-left text-[var(--muted)]">WACC ↓ / {activeMethod === "perpetuity" ? "g term." : "EV/FCF"} →</th>
+                      {termSteps.map((s) => (
+                        <th key={s} className="num p-2.5 text-right">{activeMethod === "perpetuity" ? formatPercent(s) : `${s.toFixed(1)}x`}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sensitivityMatrix.map((row, rowIndex) => (
+                      <tr key={row.wacc}>
+                        <th className="num border-t border-[var(--line)] p-2.5 text-left">{formatPercent(row.wacc)}</th>
+                        {row.cells.map((cell, colIndex) => (
+                          <td
+                            key={colIndex}
+                            className={cn(
+                              "num border-t border-[var(--line)] p-2.5 text-right font-bold",
+                              cell !== null && cell >= currentPrice * (1 + marginOfSafety) && "bg-emerald-500/15 text-[var(--positive)]",
+                              cell !== null && cell < currentPrice && "bg-rose-500/10 text-[var(--negative)]",
+                              rowIndex === 2 && colIndex === 2 && "outline outline-2 outline-[var(--brand)]",
+                            )}
+                          >
+                            {cell !== null ? formatCurrency(cell, currency) : "N/M"}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
         </div>
       </div>
-
-      {/* 5x5 Sensitivity Table */}
-      <section className="panel overflow-hidden">
-        <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
-          <div>
-            <p className="eyebrow">Sensibilidad de valoración intrínseca</p>
-            <h2 className="mt-0.5 text-sm font-bold">
-              Valor por acción: WACC vs {terminalMethod === "perpetuity" ? "Crecimiento terminal" : "Múltiplo de salida EV/FCF"}
-            </h2>
-          </div>
-          <Button onClick={exportCsv}>
-            <Download size={13} />
-            CSV
-          </Button>
-        </div>
-        <div className="overflow-x-auto p-4 scrollbar-thin">
-          <table className="w-full min-w-[540px] text-xs">
-            <thead>
-              <tr>
-                <th className="p-2 text-left text-[var(--muted)]">
-                  WACC ↓ / {terminalMethod === "perpetuity" ? "g term." : "EV/FCF"} →
-                </th>
-                {termSteps.map((step) => (
-                  <th key={step} className="num p-2 text-right">
-                    {terminalMethod === "perpetuity" ? formatPercent(step) : `${step.toFixed(1)}x`}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {sensitivityMatrix.map((row, rowIndex) => (
-                <tr key={row.wacc}>
-                  <th className="num border-t border-[var(--line)] p-2 text-left">{formatPercent(row.wacc)}</th>
-                  {row.cells.map((cell, colIndex) => {
-                    const cheap = cell !== null && cell >= currentPrice * (1 + marginOfSafety);
-                    const expensive = cell !== null && cell < currentPrice;
-                    return (
-                      <td
-                        key={colIndex}
-                        className={cn(
-                          "num border-t border-[var(--line)] p-2 text-right font-semibold",
-                          cheap && "bg-emerald-500/12 text-[var(--positive)]",
-                          expensive && "bg-rose-500/10 text-[var(--negative)]",
-                          rowIndex === 2 && colIndex === 2 && "outline outline-2 outline-[var(--brand)]",
-                        )}
-                      >
-                        {cell !== null ? formatCurrency(cell, currency) : "N/M"}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
     </div>
   );
 }

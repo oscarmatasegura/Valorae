@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -13,24 +13,23 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { Camera, LayoutGrid, SlidersHorizontal } from "lucide-react";
 import type { CompanyDataset, FinancialPeriod } from "@/types/financial";
 import {
   fcfMargin,
   grossMargin,
-  growth,
   operatingMargin,
   netMargin,
   returnOnAssets,
   returnOnEquity,
   returnOnInvestedCapital,
 } from "@/lib/financial/metrics";
-import { FinancialChart } from "@/components/charts/financial-chart";
+import { MetricBarCard } from "@/components/charts/metric-bar-card";
+import { ChartStudio } from "@/components/charts/chart-studio";
+import { ChartExportModal, type ChartHorizon } from "@/components/charts/chart-export-modal";
 import { PriceChart } from "@/components/charts/price-chart";
 import { formatCompact, formatPercent } from "@/lib/formatting/numbers";
 import { cn } from "@/lib/utils";
-
-type Horizon = "5y" | "10y" | "quarterly";
-type Mode = "absolute" | "yoy";
 
 const tooltipStyle = {
   background: "var(--surface-raised)",
@@ -40,273 +39,401 @@ const tooltipStyle = {
   color: "var(--foreground)",
 };
 
-export function ChartWall({ company, ttm }: { company: CompanyDataset; ttm: FinancialPeriod | null }) {
-  const [horizon, setHorizon] = useState<Horizon>("10y");
-  const [mode, setMode] = useState<Mode>("absolute");
+function CombinedChartCard({
+  title,
+  subtitle,
+  accentColor,
+  ticker,
+  horizon,
+  legend,
+  renderChart,
+}: {
+  title: string;
+  subtitle: string;
+  accentColor: string;
+  ticker: string;
+  horizon: ChartHorizon;
+  legend: { label: string; color: string }[];
+  renderChart: (h: ChartHorizon, heightClass: string) => React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
 
-  const series = useMemo(() => {
-    if (horizon === "quarterly") return company.quarterly.slice(-8);
-    const annualSlice = horizon === "5y" ? company.annual.slice(-5) : company.annual;
-    return [...annualSlice, ...(ttm ? [ttm] : []), ...company.estimates];
-  }, [company, horizon, ttm]);
+  return (
+    <>
+      <section
+        className="panel panel-hover metric-card-accent min-w-0 p-4"
+        style={{ "--accent-color": accentColor } as React.CSSProperties}
+      >
+        <div className="mb-3 flex items-start justify-between gap-2">
+          <div>
+            <p className="eyebrow">{subtitle}</p>
+            <h3 className="mt-0.5 text-sm font-bold">{title}</h3>
+            <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[10px] font-semibold text-[var(--muted)]">
+              {legend.map((item) => (
+                <span key={item.label} className="flex items-center gap-1">
+                  <i className="size-2 rounded-full" style={{ background: item.color }} />
+                  {item.label}
+                </span>
+              ))}
+            </div>
+          </div>
+          <button
+            type="button"
+            aria-label={`Exportar ${title} en PNG`}
+            onClick={() => setOpen(true)}
+            className="focus-ring grid size-7 shrink-0 place-items-center rounded-lg text-[var(--muted)] transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
+          >
+            <Camera size={13} />
+          </button>
+        </div>
+        {renderChart(horizon, "h-56")}
+      </section>
 
-  const yoyData = useMemo(() => {
-    return series.map((period, idx) => {
-      const prev = idx > 0 ? series[idx - 1] : null;
-      return {
-        label: period.label.replace("FY ", ""),
-        revenueYoY: prev ? growth(period.revenue, prev.revenue) : null,
-        fcfYoY: prev ? growth(period.freeCashFlow, prev.freeCashFlow) : null,
-        epsYoY: prev ? growth(period.eps, prev.eps) : null,
-      };
-    });
-  }, [series]);
+      <ChartExportModal
+        open={open}
+        onClose={() => setOpen(false)}
+        defaultTitle={title}
+        defaultSubtitle={subtitle}
+        defaultHorizon={horizon}
+        ticker={ticker}
+        renderChart={(h) => renderChart(h, "h-full")}
+      />
+    </>
+  );
+}
 
-  const marginData = useMemo(() => {
-    return series.map((p) => ({
-      label: p.label.replace("FY ", ""),
-      gross: grossMargin(p),
-      operating: operatingMargin(p),
-      net: netMargin(p),
-      fcf: fcfMargin(p),
-    }));
-  }, [series]);
+export function ChartWall({
+  company,
+  ttm,
+}: {
+  company: CompanyDataset;
+  ttm: FinancialPeriod | null;
+}) {
+  // Default to 5Y so bars are wide, crisp and immediately readable!
+  const [horizon, setHorizon] = useState<ChartHorizon>("5y");
+  const [viewMode, setViewMode] = useState<"individual" | "studio">("individual");
 
-  const capitalData = useMemo(() => {
-    return series.map((p) => ({
-      label: p.label.replace("FY ", ""),
-      ocf: p.operatingCashFlow,
-      capex: p.capitalExpenditures,
-      fcf: p.freeCashFlow,
-      sbc: p.stockBasedCompensation ?? null,
-    }));
-  }, [series]);
+  const periodsForHorizon = useCallback(
+    (h: ChartHorizon): FinancialPeriod[] => {
+      if (h === "quarterly") return company.quarterly.slice(-8);
+      if (h === "3y") return [...company.annual.slice(-3), ...company.estimates.slice(0, 2)];
+      if (h === "5y") return [...company.annual.slice(-5), ...company.estimates.slice(0, 2)];
+      return [...company.annual, ...(ttm ? [ttm] : []), ...company.estimates];
+    },
+    [company, ttm],
+  );
 
-  const returnsData = useMemo(() => {
-    return series
-      .filter((p) => p.kind !== "estimate")
-      .map((p) => ({
-        label: p.label.replace("FY ", ""),
-        roic: returnOnInvestedCapital(p),
-        roe: returnOnEquity(p),
-        roa: returnOnAssets(p),
-      }));
-  }, [series]);
+  const ticker = company.profile.ticker;
+  const currency = company.profile.currency;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="eyebrow">Chart Wall · Estilo Qualtrim</p>
-          <h2 className="mt-0.5 text-sm font-bold">Tendencias visuales de negocio, márgenes y capital</h2>
+        <div className="flex rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1">
+          <button
+            type="button"
+            onClick={() => setViewMode("individual")}
+            className={cn(
+              "focus-ring inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all",
+              viewMode === "individual"
+                ? "bg-[var(--brand)] text-white shadow-sm"
+                : "text-[var(--muted)] hover:text-[var(--foreground)]",
+            )}
+          >
+            <LayoutGrid size={13} />
+            Gráficas individuales
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("studio")}
+            className={cn(
+              "focus-ring inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all",
+              viewMode === "studio"
+                ? "bg-gradient-to-r from-[#3b82f6] to-[#06b6d4] text-white shadow-sm"
+                : "text-[var(--muted)] hover:text-[var(--foreground)]",
+            )}
+          >
+            <SlidersHorizontal size={13} />
+            Combinar métricas (Studio)
+          </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border border-[var(--line)] bg-[var(--surface)] p-0.5">
-            {([
-              ["5y", "5A"],
-              ["10y", "10A"],
-              ["quarterly", "Trimestral"],
-            ] as [Horizon, string][]).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setHorizon(key)}
-                className={cn(
-                  "focus-ring rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors",
-                  horizon === key
-                    ? "bg-[var(--brand)] text-white"
-                    : "text-[var(--muted)] hover:text-[var(--foreground)]",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex rounded-lg border border-[var(--line)] bg-[var(--surface)] p-0.5">
-            {([
-              ["absolute", "Absoluto"],
-              ["yoy", "% YoY"],
-            ] as [Mode, string][]).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setMode(key)}
-                className={cn(
-                  "focus-ring rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors",
-                  mode === key
-                    ? "bg-[var(--foreground)] text-[var(--surface)]"
-                    : "text-[var(--muted)] hover:text-[var(--foreground)]",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="grid gap-5 xl:grid-cols-2">
-        <PriceChart data={company.priceHistory} currency={company.profile.currency} />
-
-        {mode === "absolute" ? (
-          <FinancialChart
-            data={series}
-            primary="revenue"
-            secondary="freeCashFlow"
-            title="Ingresos y Free Cash Flow"
-            subtitle="Escala y caja (M)"
-            currency={company.profile.currency}
-          />
-        ) : (
-          <section className="panel min-w-0 p-4">
-            <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <p className="eyebrow">Aceleración / Desaceleración</p>
-                <h3 className="mt-0.5 text-sm font-bold">Crecimiento interanual (% YoY)</h3>
-              </div>
-              <div className="flex items-center gap-3 text-[10px] font-semibold text-[var(--muted)]">
-                <span className="flex items-center gap-1"><i className="size-2 rounded-full bg-[#5b8cff]" />Ingresos</span>
-                <span className="flex items-center gap-1"><i className="size-2 rounded-full bg-[#10b981]" />FCF</span>
-                <span className="flex items-center gap-1"><i className="size-2 rounded-full bg-[#f59e0b]" />EPS</span>
-              </div>
+        {viewMode === "individual" && (
+          <div className="flex items-center gap-2">
+            <span className="hidden text-[10.5px] font-semibold text-[var(--muted)] sm:inline">
+              Horizonte:
+            </span>
+            <div className="flex rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1">
+              {([
+                ["3y", "3A"],
+                ["5y", "5A"],
+                ["10y", "10A"],
+                ["quarterly", "Trimestral"],
+              ] as [ChartHorizon, string][]).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setHorizon(key)}
+                  className={cn(
+                    "focus-ring rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors",
+                    horizon === key
+                      ? "bg-[var(--foreground)] text-[var(--surface)]"
+                      : "text-[var(--muted)] hover:text-[var(--foreground)]",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={yoyData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                  <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} tickFormatter={(v: number) => `${Math.round(v * 100)}%`} />
-                  <ReferenceLine y={0} stroke="var(--line-strong)" />
-                  <Tooltip contentStyle={tooltipStyle} formatter={(v, name) => [formatPercent(Number(v)), name === "revenueYoY" ? "Ingresos YoY" : name === "fcfYoY" ? "FCF YoY" : "EPS YoY"]} />
-                  <Line type="monotone" dataKey="revenueYoY" stroke="#5b8cff" strokeWidth={2.2} dot={{ r: 2.5 }} connectNulls />
-                  <Line type="monotone" dataKey="fcfYoY" stroke="#10b981" strokeWidth={2} dot={{ r: 2 }} connectNulls />
-                  <Line type="monotone" dataKey="epsYoY" stroke="#f59e0b" strokeWidth={2} dot={{ r: 2 }} connectNulls />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </section>
+          </div>
         )}
-
-        {/* Multi-Margin Evolution */}
-        <section className="panel min-w-0 p-4">
-          <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <p className="eyebrow">Sostenibilidad y ciclo</p>
-              <h3 className="mt-0.5 text-sm font-bold">Evolución de márgenes</h3>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5 text-[10px] font-semibold text-[var(--muted)]">
-              <span className="flex items-center gap-1"><i className="size-2 rounded-full bg-[#22d3ee]" />Bruto</span>
-              <span className="flex items-center gap-1"><i className="size-2 rounded-full bg-[#5b8cff]" />Operativo</span>
-              <span className="flex items-center gap-1"><i className="size-2 rounded-full bg-[#10b981]" />FCF</span>
-              <span className="flex items-center gap-1"><i className="size-2 rounded-full bg-[#a78bfa]" />Neto</span>
-            </div>
-          </div>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={marginData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} tickFormatter={(v: number) => `${Math.round(v * 100)}%`} />
-                <Tooltip
-                  contentStyle={tooltipStyle}
-                  formatter={(v, name) => [
-                    formatPercent(Number(v)),
-                    name === "gross" ? "Bruto" : name === "operating" ? "Operativo" : name === "fcf" ? "FCF" : "Neto",
-                  ]}
-                />
-                <Line type="monotone" dataKey="gross" stroke="#22d3ee" strokeWidth={2.2} dot={{ r: 2 }} connectNulls />
-                <Line type="monotone" dataKey="operating" stroke="#5b8cff" strokeWidth={2.2} dot={{ r: 2 }} connectNulls />
-                <Line type="monotone" dataKey="fcf" stroke="#10b981" strokeWidth={2.2} dot={{ r: 2 }} connectNulls />
-                <Line type="monotone" dataKey="net" stroke="#a78bfa" strokeWidth={1.8} strokeDasharray="4 2" dot={false} connectNulls />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
-
-        {/* Dual-axis EPS vs Diluted Shares */}
-        <FinancialChart
-          data={series}
-          primary="eps"
-          secondary="dilutedShares"
-          title="EPS diluido vs Acciones diluidas"
-          subtitle="Doble eje Y · Recompras vs Dilución"
-          currency={company.profile.currency}
-          dualAxis
-        />
-
-        {/* Capital Allocation & Cash Quality */}
-        <section className="panel min-w-0 p-4">
-          <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <p className="eyebrow">Calidad de caja</p>
-              <h3 className="mt-0.5 text-sm font-bold">OCF, CapEx, FCF y SBC (M)</h3>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5 text-[10px] font-semibold text-[var(--muted)]">
-              <span className="flex items-center gap-1"><i className="size-2 rounded-sm bg-[#5b8cff]" />OCF</span>
-              <span className="flex items-center gap-1"><i className="size-2 rounded-sm bg-[#10b981]" />FCF</span>
-              <span className="flex items-center gap-1"><i className="size-2 rounded-sm bg-[#f59e0b]" />CapEx</span>
-              <span className="flex items-center gap-1"><i className="size-2 rounded-sm bg-[#f43f5e]" />SBC</span>
-            </div>
-          </div>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={capitalData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} tickFormatter={(v: number) => formatCompact(v)} />
-                <Tooltip
-                  contentStyle={tooltipStyle}
-                  formatter={(v, name) => [
-                    `${formatCompact(Number(v))} M`,
-                    name === "ocf" ? "OCF" : name === "fcf" ? "FCF" : name === "capex" ? "CapEx" : "SBC",
-                  ]}
-                />
-                <Bar dataKey="ocf" fill="#5b8cff" radius={[3, 3, 0, 0]} maxBarSize={18} />
-                <Bar dataKey="fcf" fill="#10b981" radius={[3, 3, 0, 0]} maxBarSize={18} />
-                <Bar dataKey="capex" fill="#f59e0b" radius={[3, 3, 0, 0]} maxBarSize={18} />
-                <Bar dataKey="sbc" fill="#f43f5e" radius={[3, 3, 0, 0]} maxBarSize={18} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
-
-        {/* Returns on Capital */}
-        <section className="panel min-w-0 p-4">
-          <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <p className="eyebrow">Foso económico (Moat)</p>
-              <h3 className="mt-0.5 text-sm font-bold">ROIC, ROE y ROA (%)</h3>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5 text-[10px] font-semibold text-[var(--muted)]">
-              <span className="flex items-center gap-1"><i className="size-2 rounded-full bg-[#10b981]" />ROIC</span>
-              <span className="flex items-center gap-1"><i className="size-2 rounded-full bg-[#5b8cff]" />ROE</span>
-              <span className="flex items-center gap-1"><i className="size-2 rounded-full bg-[#f59e0b]" />ROA</span>
-            </div>
-          </div>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={returnsData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} tickFormatter={(v: number) => `${Math.round(v * 100)}%`} />
-                <ReferenceLine y={0.15} stroke="#10b981" strokeDasharray="4 4" strokeOpacity={0.6} label={{ value: "15%", position: "right", fill: "#10b981", fontSize: 10 }} />
-                <Tooltip
-                  contentStyle={tooltipStyle}
-                  formatter={(v, name) => [
-                    formatPercent(Number(v)),
-                    name === "roic" ? "ROIC (25% imp.)" : name === "roe" ? "ROE" : "ROA",
-                  ]}
-                />
-                <Line type="monotone" dataKey="roic" stroke="#10b981" strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
-                <Line type="monotone" dataKey="roe" stroke="#5b8cff" strokeWidth={2} dot={{ r: 2.5 }} connectNulls />
-                <Line type="monotone" dataKey="roa" stroke="#f59e0b" strokeWidth={1.8} dot={{ r: 2 }} connectNulls />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
       </div>
+
+      {viewMode === "studio" ? (
+        <ChartStudio
+          ticker={ticker}
+          currency={currency}
+          periodsForHorizon={periodsForHorizon}
+          defaultHorizon={horizon}
+        />
+      ) : (
+        <div className="space-y-4">
+          {/* Row 1: Price + Revenue */}
+          <div className="grid gap-4 xl:grid-cols-2">
+            <PriceChart data={company.priceHistory} currency={currency} ticker={ticker} />
+            <MetricBarCard
+              title="Ingresos (Revenue)"
+              subtitle="Barras sólidas = histórico · Discontinuas = estimaciones"
+              ticker={ticker}
+              currency={currency}
+              color="#3b82f6"
+              format="millions"
+              getter={(p) => p.revenue}
+              periodsForHorizon={periodsForHorizon}
+              currentHorizon={horizon}
+            />
+          </div>
+
+          {/* Row 2: The 3 Core Per-Share & Cash Engines (individual, super clear!) */}
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <MetricBarCard
+              title="EPS Diluido"
+              subtitle="Beneficio por acción"
+              ticker={ticker}
+              currency={currency}
+              color="#a855f7"
+              format="perShare"
+              getter={(p) => p.eps}
+              periodsForHorizon={periodsForHorizon}
+              currentHorizon={horizon}
+              compact
+            />
+            <MetricBarCard
+              title="Free Cash Flow"
+              subtitle="Caja libre generada (OCF − CapEx)"
+              ticker={ticker}
+              currency={currency}
+              color="#10b981"
+              format="millions"
+              getter={(p) => p.freeCashFlow}
+              periodsForHorizon={periodsForHorizon}
+              currentHorizon={horizon}
+              compact
+            />
+            <MetricBarCard
+              title="Acciones Diluidas"
+              subtitle="Verde = recompras netas · Coral = dilución"
+              ticker={ticker}
+              currency={currency}
+              color="#f43f5e"
+              format="shares"
+              getter={(p) => p.dilutedShares}
+              periodsForHorizon={periodsForHorizon}
+              currentHorizon={horizon}
+              smartShareColor
+              compact
+            />
+          </div>
+
+          {/* Row 3: Operating Income + Net Income */}
+          <div className="grid gap-4 xl:grid-cols-2">
+            <MetricBarCard
+              title="Beneficio Operativo (EBIT)"
+              subtitle="Resultado operativo recurrente"
+              ticker={ticker}
+              currency={currency}
+              color="#06b6d4"
+              format="millions"
+              getter={(p) => p.operatingIncome}
+              periodsForHorizon={periodsForHorizon}
+              currentHorizon={horizon}
+            />
+            <MetricBarCard
+              title="Beneficio Neto"
+              subtitle="Resultado final atribuible"
+              ticker={ticker}
+              currency={currency}
+              color="#6366f1"
+              format="millions"
+              getter={(p) => p.netIncome}
+              periodsForHorizon={periodsForHorizon}
+              currentHorizon={horizon}
+            />
+          </div>
+
+          {/* Row 4: Margins + Returns on Capital */}
+          <div className="grid gap-4 xl:grid-cols-2">
+            <CombinedChartCard
+              title="Evolución de márgenes"
+              subtitle="Sostenibilidad y ciclo operativo"
+              accentColor="#22d3ee"
+              ticker={ticker}
+              horizon={horizon}
+              legend={[
+                { label: "Bruto", color: "#22d3ee" },
+                { label: "Operativo", color: "#3b82f6" },
+                { label: "FCF", color: "#10b981" },
+                { label: "Neto", color: "#a855f7" },
+              ]}
+              renderChart={(h, heightClass) => {
+                const marginData = periodsForHorizon(h).map((p) => ({
+                  label: p.label.replace("FY ", ""),
+                  gross: grossMargin(p),
+                  operating: operatingMargin(p),
+                  fcf: fcfMargin(p),
+                  net: netMargin(p),
+                }));
+                return (
+                  <div className={cn("w-full", heightClass)}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={marginData} margin={{ top: 8, right: 8, left: -14, bottom: 0 }}>
+                        <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
+                        <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
+                        <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} tickFormatter={(v: number) => `${Math.round(v * 100)}%`} />
+                        <Tooltip contentStyle={tooltipStyle} formatter={(v, name) => [formatPercent(Number(v)), name === "gross" ? "Bruto" : name === "operating" ? "Operativo" : name === "fcf" ? "FCF" : "Neto"]} />
+                        <Line type="monotone" dataKey="gross" stroke="#22d3ee" strokeWidth={2.4} dot={{ r: 2.5 }} connectNulls />
+                        <Line type="monotone" dataKey="operating" stroke="#3b82f6" strokeWidth={2.4} dot={{ r: 2.5 }} connectNulls />
+                        <Line type="monotone" dataKey="fcf" stroke="#10b981" strokeWidth={2.4} dot={{ r: 2.5 }} connectNulls />
+                        <Line type="monotone" dataKey="net" stroke="#a855f7" strokeWidth={2} strokeDasharray="4 2" dot={false} connectNulls />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                );
+              }}
+            />
+
+            <CombinedChartCard
+              title="ROIC, ROE y ROA (%)"
+              subtitle="Retorno sobre el capital (referencia 15%)"
+              accentColor="#10b981"
+              ticker={ticker}
+              horizon={horizon}
+              legend={[
+                { label: "ROIC", color: "#10b981" },
+                { label: "ROE", color: "#3b82f6" },
+                { label: "ROA", color: "#f59e0b" },
+              ]}
+              renderChart={(h, heightClass) => {
+                const returnsData = periodsForHorizon(h)
+                  .filter((p) => p.kind !== "estimate")
+                  .map((p) => ({
+                    label: p.label.replace("FY ", ""),
+                    roic: returnOnInvestedCapital(p),
+                    roe: returnOnEquity(p),
+                    roa: returnOnAssets(p),
+                  }));
+                return (
+                  <div className={cn("w-full", heightClass)}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={returnsData} margin={{ top: 8, right: 12, left: -14, bottom: 0 }}>
+                        <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
+                        <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
+                        <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} tickFormatter={(v: number) => `${Math.round(v * 100)}%`} />
+                        <ReferenceLine y={0.15} stroke="#10b981" strokeDasharray="4 4" strokeOpacity={0.7} label={{ value: "15%", position: "right", fill: "#10b981", fontSize: 10 }} />
+                        <Tooltip contentStyle={tooltipStyle} formatter={(v, name) => [formatPercent(Number(v)), name === "roic" ? "ROIC" : name === "roe" ? "ROE" : "ROA"]} />
+                        <Line type="monotone" dataKey="roic" stroke="#10b981" strokeWidth={2.6} dot={{ r: 3 }} connectNulls />
+                        <Line type="monotone" dataKey="roe" stroke="#3b82f6" strokeWidth={2.2} dot={{ r: 2.5 }} connectNulls />
+                        <Line type="monotone" dataKey="roa" stroke="#f59e0b" strokeWidth={1.8} dot={{ r: 2 }} connectNulls />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                );
+              }}
+            />
+          </div>
+
+          {/* Row 5: Cash vs Debt + SBC vs FCF */}
+          <div className="grid gap-4 xl:grid-cols-2">
+            <CombinedChartCard
+              title="Caja vs Deuda Total (M)"
+              subtitle="Fortaleza de balance"
+              accentColor="#f59e0b"
+              ticker={ticker}
+              horizon={horizon}
+              legend={[
+                { label: "Caja", color: "#10b981" },
+                { label: "Deuda total", color: "#f43f5e" },
+              ]}
+              renderChart={(h, heightClass) => {
+                const balanceData = periodsForHorizon(h)
+                  .filter((p) => p.kind !== "estimate")
+                  .map((p) => ({
+                    label: p.label.replace("FY ", ""),
+                    cash: p.cash,
+                    debt: p.totalDebt,
+                  }));
+                return (
+                  <div className={cn("w-full", heightClass)}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={balanceData} margin={{ top: 8, right: 8, left: -14, bottom: 0 }}>
+                        <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
+                        <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
+                        <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} tickFormatter={(v: number) => formatCompact(v)} />
+                        <Tooltip contentStyle={tooltipStyle} formatter={(v, name) => [`${formatCompact(Number(v))} M`, name === "cash" ? "Caja" : "Deuda total"]} />
+                        <Bar dataKey="cash" fill="#10b981" radius={[5, 5, 0, 0]} maxBarSize={28} />
+                        <Bar dataKey="debt" fill="#f43f5e" radius={[5, 5, 0, 0]} maxBarSize={28} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                );
+              }}
+            />
+
+            <CombinedChartCard
+              title="SBC vs Free Cash Flow (M)"
+              subtitle="Calidad real del flujo de caja"
+              accentColor="#f43f5e"
+              ticker={ticker}
+              horizon={horizon}
+              legend={[
+                { label: "Free Cash Flow", color: "#10b981" },
+                { label: "SBC (Comp. acciones)", color: "#f43f5e" },
+              ]}
+              renderChart={(h, heightClass) => {
+                const sbcData = periodsForHorizon(h).map((p) => ({
+                  label: p.label.replace("FY ", ""),
+                  fcf: p.freeCashFlow,
+                  sbc: p.stockBasedCompensation ?? null,
+                }));
+                return (
+                  <div className={cn("w-full", heightClass)}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={sbcData} margin={{ top: 8, right: 8, left: -14, bottom: 0 }}>
+                        <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
+                        <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
+                        <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} tickFormatter={(v: number) => formatCompact(v)} />
+                        <Tooltip contentStyle={tooltipStyle} formatter={(v, name) => [`${formatCompact(Number(v))} M`, name === "fcf" ? "FCF" : "SBC"]} />
+                        <Bar dataKey="fcf" fill="#10b981" radius={[5, 5, 0, 0]} maxBarSize={28} />
+                        <Bar dataKey="sbc" fill="#f43f5e" radius={[5, 5, 0, 0]} maxBarSize={28} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                );
+              }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

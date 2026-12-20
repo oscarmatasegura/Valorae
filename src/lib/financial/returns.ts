@@ -16,6 +16,7 @@ export type ReturnScenarioInput = {
   requiredReturn?: number;
   probability?: number;
   annualShareChange?: number;
+  applyShareChangeInPerShareMode?: boolean;
   totalMetricMode?: boolean;
   currentCompanyShares?: number;
 };
@@ -89,7 +90,12 @@ export function calculateReturnScenario(input: ReturnScenarioInput): ReturnScena
 
   const finalMetric = metricCursor;
   const finalCompanyShares = sharesCursor;
-  const finalMetricPerShare = finalCompanyShares ? finalMetric.div(finalCompanyShares) : finalMetric;
+  let finalMetricPerShare = finalMetric.div(finalCompanyShares ?? 1);
+  if (!input.totalMetricMode && input.applyShareChangeInPerShareMode && input.annualShareChange) {
+    finalMetricPerShare = finalMetricPerShare.div(
+      new Decimal(1).plus(input.annualShareChange).pow(years),
+    );
+  }
 
   const exitPrice = finalMetricPerShare.times(input.exitMultiple);
   let grossDividends = new Decimal(0);
@@ -121,7 +127,7 @@ export function calculateReturnScenario(input: ReturnScenarioInput): ReturnScena
       .toNumber()
     : input.growthRate;
 
-  const shareCountCagr = input.totalMetricMode
+  const shareCountCagr = (input.totalMetricMode || input.applyShareChangeInPerShareMode)
     ? new Decimal(1).div(new Decimal(1).plus(input.annualShareChange ?? 0)).minus(1).toNumber()
     : 0;
 

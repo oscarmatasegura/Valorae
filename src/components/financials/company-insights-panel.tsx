@@ -65,12 +65,11 @@ export function CompanyInsightsPanel({
   analysis,
   currency,
   fiscalYearEnd,
-  demo,
 }: {
   analysis: CompanyAnalysisSummary;
   currency: string;
   fiscalYearEnd: string;
-  demo: boolean;
+  demo?: boolean;
 }) {
   const [expandedPillar, setExpandedPillar] = useState<string | null>(null);
   const strengths = analysis.highlights.filter((h) => h.kind === "strength");
@@ -94,19 +93,18 @@ export function CompanyInsightsPanel({
             {analysis.executiveSummary}
           </p>
           <p className="mt-2.5 text-[11px] leading-4 text-[var(--muted)]">
-            {analysis.archetype.description}{" "}
-            {demo ? "Resumen y cifras sintéticas de demostración." : "Generado determinísticamente desde estados SEC/Massive sin IA."}
+            {analysis.archetype.description}
           </p>
         </section>
 
         <section className="panel overflow-hidden">
           <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-3">
             <div>
-              <p className="eyebrow">Señales automáticas · Estilo ProTips</p>
+              <p className="eyebrow">Señales Valorae</p>
               <h2 className="mt-0.5 text-sm font-bold">Lo más impactante de la empresa</h2>
             </div>
             <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--brand)]">
-              100% verificable
+              Análisis cuantitativo
             </span>
           </div>
           <div className="grid divide-y divide-[var(--line)] md:grid-cols-2 md:divide-x md:divide-y-0">

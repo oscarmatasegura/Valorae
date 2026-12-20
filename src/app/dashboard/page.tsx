@@ -1,12 +1,12 @@
 import Link from "next/link";
 import {
-  AlertTriangle,
   ArrowRight,
   Award,
+  BookOpen,
+  Briefcase,
   Building2,
   Calculator,
   CircleDollarSign,
-  Database,
   GitCompareArrows,
   Sparkles,
   TrendingUp,
@@ -74,18 +74,22 @@ export default function DashboardPage() {
     <div className="page">
       <div className="mb-7 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <p className="eyebrow">Centro de análisis · GARP & Quality</p>
+          <p className="eyebrow">Centro de análisis · Quality &amp; GARP</p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
             Panel de control Valorae
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-[var(--muted)]">
-            Prioriza negocios de alta calidad comparando su crecimiento esperado frente a lo que descuenta el precio actual mediante Reverse DCF.
+            Prioriza negocios de calidad, compara su crecimiento frente al precio actual y gestiona tus posiciones y tesis en un solo lugar.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-[11px] font-semibold text-[var(--muted)] md:self-auto">
-          <Database size={12} className="text-[var(--warning)]" />
-          Universo demo de 5 empresas (10A de historial)
-        </span>
+        <Link
+          href="/portfolio"
+          className="focus-ring inline-flex items-center gap-2 self-start rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold transition-colors hover:border-[var(--positive)] hover:text-[var(--positive)] md:self-auto"
+        >
+          <Briefcase size={14} className="text-[var(--positive)]" />
+          Abrir Mi Cartera
+          <ArrowRight size={13} />
+        </Link>
       </div>
 
       <div className="mb-6 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
@@ -199,14 +203,27 @@ export default function DashboardPage() {
             </div>
           </section>
 
-          <section className="panel border-amber-500/25 p-4">
-            <div className="mb-2 flex items-center gap-2 text-[var(--warning)]">
-              <AlertTriangle size={15} />
-              <strong className="text-xs">Rigor y transparencia</strong>
+          <section className="panel border-[var(--brand)]/25 p-4">
+            <div className="mb-3 flex items-center gap-2 text-[var(--brand)]">
+              <Briefcase size={15} />
+              <strong className="text-xs">Mi Perfil de Inversor</strong>
             </div>
-            <p className="text-[11px] leading-5 text-[var(--muted)]">
-              Las empresas del dashboard son datos ficticios con 10 años de histórico para validar gráficos y fórmulas. Los campos de balance en estimaciones permanecen como <span className="num font-semibold text-[var(--foreground)]">—</span>; nunca se fabrican ceros.
-            </p>
+            <div className="space-y-2">
+              <Link
+                href="/portfolio"
+                className="flex items-center justify-between rounded-lg bg-[var(--surface-muted)]/70 px-3 py-2 text-xs font-bold transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
+              >
+                <span className="flex items-center gap-2"><Briefcase size={13} />Mi Cartera y P&amp;L</span>
+                <ArrowRight size={13} />
+              </Link>
+              <Link
+                href="/theses"
+                className="flex items-center justify-between rounded-lg bg-[var(--surface-muted)]/70 px-3 py-2 text-xs font-bold transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
+              >
+                <span className="flex items-center gap-2"><BookOpen size={13} />Diario de Tesis</span>
+                <ArrowRight size={13} />
+              </Link>
+            </div>
           </section>
         </div>
       </div>

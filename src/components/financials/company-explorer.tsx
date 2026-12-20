@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BarChart3, FileSpreadsheet, Layers, ShieldAlert } from "lucide-react";
+import { BarChart3, BookOpen, Camera, FileSpreadsheet, Layers, ShieldAlert } from "lucide-react";
 import type { CompanyDataset, FinancialPeriod, PeriodView } from "@/types/financial";
 import type { CompanyAnalysisSummary } from "@/lib/financial/insights";
 import { ChartWall } from "@/components/charts/chart-wall";
@@ -9,6 +9,9 @@ import { ValuationBands } from "@/components/charts/valuation-bands";
 import { CompanyInsightsPanel } from "@/components/financials/company-insights-panel";
 import { FinancialTable } from "@/components/financials/financial-table";
 import { MetricCard } from "@/components/financials/metric-card";
+import { ThesisEditor } from "@/components/thesis/thesis-editor";
+import { downloadBlob, exportCompanySnapshotPng } from "@/lib/export/chart-png";
+import { useUserWorkspace } from "@/lib/storage/user-workspace";
 import { calculateTtm } from "@/lib/financial/ttm";
 import {
   cagr,
@@ -22,7 +25,7 @@ import {
 import { formatMillions, formatMultiple, formatPercent } from "@/lib/formatting/numbers";
 import { cn } from "@/lib/utils";
 
-type SectionTab = "overview" | "valuation" | "statements" | "quality";
+type SectionTab = "overview" | "valuation" | "statements" | "thesis" | "quality";
 
 export function CompanyExplorer({
   company,
@@ -31,9 +34,28 @@ export function CompanyExplorer({
   company: CompanyDataset;
   analysis: CompanyAnalysisSummary;
 }) {
+  const workspace = useUserWorkspace();
   const [section, setSection] = useState<SectionTab>("overview");
   const [view, setView] = useState<PeriodView>("annual");
+  const [snapshotting, setSnapshotting] = useState(false);
   const ttm = useMemo(() => company.ttm ?? calculateTtm(company.quarterly), [company]);
+  const savedFv = workspace.fairValues[company.profile.ticker];
+
+  async function handleSnapshot() {
+    setSnapshotting(true);
+    try {
+      const isDark = document.documentElement.classList.contains("dark");
+      const blob = await exportCompanySnapshotPng({
+        company,
+        analysis,
+        fairValue: savedFv?.fairValue ?? null,
+        theme: isDark ? "dark" : "light",
+      });
+      downloadBlob(blob, `${company.profile.ticker.toLowerCase()}-valorae-snapshot.png`);
+    } finally {
+      setSnapshotting(false);
+    }
+  }
   const tablePeriods = useMemo<FinancialPeriod[]>(
     () => (
       view === "quarterly"
@@ -115,9 +137,10 @@ export function CompanyExplorer({
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-0">
         <nav className="flex flex-wrap gap-1">
           {([
-            ["overview", "Resumen y Chart Wall", BarChart3],
+            ["overview", "Resumen y Gráficos", BarChart3],
             ["valuation", "Valoración Histórica", Layers],
             ["statements", "Estados Financieros", FileSpreadsheet],
+            ["thesis", "Mi Tesis", BookOpen],
             ["quality", "Calidad de Datos", ShieldAlert],
           ] as [SectionTab, string, typeof BarChart3][]).map(([key, label, Icon]) => (
             <button
@@ -137,29 +160,45 @@ export function CompanyExplorer({
           ))}
         </nav>
 
-        {section === "statements" && (
-          <div className="mb-2 flex rounded-lg border border-[var(--line)] bg-[var(--surface)] p-0.5">
-            {([
-              ["annual", "Anual"],
-              ["quarterly", "Trimestral"],
-              ["ttm", "TTM + Est."],
-            ] as [PeriodView, string][]).map(([option, label]) => (
-              <button
-                key={option}
-                type="button"
-                onClick={() => setView(option)}
-                className={cn(
-                  "focus-ring rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors",
-                  view === option
-                    ? "bg-[var(--foreground)] text-[var(--surface)]"
-                    : "text-[var(--muted)] hover:text-[var(--foreground)]",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="mb-2 flex items-center gap-2">
+          {savedFv && (
+            <span className="num rounded-full bg-[var(--brand-soft)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--brand)]">
+              Tu FV: {savedFv.fairValue.toFixed(2)} {profile.currency}
+            </span>
+          )}
+          <button
+            type="button"
+            disabled={snapshotting}
+            onClick={() => void handleSnapshot()}
+            className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 text-[11px] font-bold hover:border-[var(--brand)] hover:text-[var(--brand)] disabled:opacity-60"
+          >
+            <Camera size={13} />
+            {snapshotting ? "Generando…" : "Foto Ficha"}
+          </button>
+          {section === "statements" && (
+            <div className="flex rounded-lg border border-[var(--line)] bg-[var(--surface)] p-0.5">
+              {([
+                ["annual", "Anual"],
+                ["quarterly", "Trimestral"],
+                ["ttm", "TTM + Est."],
+              ] as [PeriodView, string][]).map(([option, label]) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => setView(option)}
+                  className={cn(
+                    "focus-ring rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors",
+                    view === option
+                      ? "bg-[var(--foreground)] text-[var(--surface)]"
+                      : "text-[var(--muted)] hover:text-[var(--foreground)]",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {section === "overview" && (
@@ -187,6 +226,10 @@ export function CompanyExplorer({
 
       {section === "statements" && (
         <FinancialTable periods={tablePeriods} currency={profile.currency} ticker={profile.ticker} />
+      )}
+
+      {section === "thesis" && (
+        <ThesisEditor key={profile.ticker} ticker={profile.ticker} />
       )}
 
       {section === "quality" && (

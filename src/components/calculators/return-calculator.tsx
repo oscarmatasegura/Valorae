@@ -17,14 +17,15 @@ import {
 } from "recharts";
 import {
   AlertTriangle,
-  Building2,
+  BookmarkCheck,
+  Check,
   Download,
   Edit3,
-  Info,
   LoaderCircle,
-  RotateCcw,
   Search,
   ShieldAlert,
+  SlidersHorizontal,
+  Sparkles,
   Target,
 } from "lucide-react";
 import {
@@ -35,11 +36,15 @@ import {
   maximumPurchasePrice,
   probabilityWeightedResult,
 } from "@/lib/financial/returns";
+import { workspaceActions } from "@/lib/storage/user-workspace";
 import { formatCurrency, formatPercent, formatSignedPercent } from "@/lib/formatting/numbers";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import type { CalculatorCompanyPreset } from "@/types/calculator";
 import type { CompanySearchResult } from "@/types/financial";
+
+type ComplexityMode = "simple" | "advanced";
+type OutputTab = "summary" | "sensitivity" | "scenarios";
 
 type Scenario = {
   name: "Bear" | "Base" | "Bull";
@@ -48,19 +53,57 @@ type Scenario = {
   probability: number;
 };
 
-const scenarioStyles = { Bear: "#f43f5e", Base: "#5b8cff", Bull: "#10b981" };
-const scenarioLabels = { Bear: "Pesimista (Bear)", Base: "Base", Bull: "Optimista (Bull)" };
+const scenarioStyles = { Bear: "#f43f5e", Base: "#4f8dff", Bull: "#10b981" };
+const scenarioLabels = { Bear: "Pesimista", Base: "Base", Bull: "Optimista" };
 
 function initialScenarios(growth: number, multiple: number): Scenario[] {
-  const normalizedGrowth = Math.max(-0.3, Math.min(0.45, growth));
+  const g = Math.max(-0.25, Math.min(0.45, growth));
   return [
-    { name: "Bear", growth: normalizedGrowth - 0.04, multiple: Math.max(4, multiple - 4), probability: 0.25 },
-    { name: "Base", growth: normalizedGrowth, multiple, probability: 0.5 },
-    { name: "Bull", growth: normalizedGrowth + 0.04, multiple: multiple + 4, probability: 0.25 },
+    { name: "Bear", growth: g - 0.04, multiple: Math.max(4, multiple - 4), probability: 0.25 },
+    { name: "Base", growth: g, multiple, probability: 0.5 },
+    { name: "Bull", growth: g + 0.04, multiple: multiple + 4, probability: 0.25 },
   ];
 }
 
-function NumericInput({
+function SliderInput({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  step,
+  display,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  min: number;
+  max: number;
+  step: number;
+  display: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-[var(--muted)]">{label}</span>
+        <span className="num rounded-md bg-[var(--surface-muted)] px-2 py-0.5 text-xs font-extrabold text-[var(--foreground)]">
+          {display}
+        </span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={Math.max(min, Math.min(max, value))}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="valorae-slider"
+      />
+    </div>
+  );
+}
+
+function CompactInput({
   label,
   value,
   onChange,
@@ -81,8 +124,8 @@ function NumericInput({
           type="number"
           value={Number.isFinite(value) ? value : 0}
           step={step}
-          onChange={(event) => onChange(Number(event.target.value))}
-          className="focus-ring num h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 pr-11 text-right text-sm font-semibold"
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="focus-ring num h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-2.5 pr-10 text-right text-sm font-semibold"
         />
         {suffix && (
           <span className="pointer-events-none absolute right-2.5 top-2.5 text-[10px] font-bold text-[var(--muted)]">
@@ -96,199 +139,184 @@ function NumericInput({
 
 export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
   const searchParams = useSearchParams();
-  const initialTicker = searchParams.get("ticker")?.trim().toUpperCase() ?? "";
+  const initialTicker = searchParams.get("ticker")?.trim().toUpperCase() ?? "NOVA";
 
+  const [complexity, setComplexity] = useState<ComplexityMode>("simple");
+  const [outputTab, setOutputTab] = useState<OutputTab>("summary");
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<CompanySearchResult[]>([]);
-  const [searching, setSearching] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<CalculatorCompanyPreset | null>(null);
-  const [manualMode, setManualMode] = useState(false);
+  const [savedFv, setSavedFv] = useState(false);
 
-  const [price, setPrice] = useState(100);
-  const [baseMetric, setBaseMetric] = useState(10);
-  const [currentMultiple, setCurrentMultiple] = useState(15);
+  const [price, setPrice] = useState(96.4);
+  const [baseMetric, setBaseMetric] = useState(3.2);
+  const [currentMultiple, setCurrentMultiple] = useState(25);
   const [years, setYears] = useState(5);
+  const [simpleGrowth, setSimpleGrowth] = useState(0.16);
+  const [simpleExitMultiple, setSimpleExitMultiple] = useState(24);
+  const [requiredReturn, setRequiredReturn] = useState(0.15);
+
+  // Advanced-only controls
   const [dividend, setDividend] = useState(0);
   const [dividendGrowth, setDividendGrowth] = useState(0.03);
   const [withholdingTax, setWithholdingTax] = useState(0);
   const [sharesOwned, setSharesOwned] = useState(100);
-  const [requiredReturn, setRequiredReturn] = useState(0.15);
   const [totalMode, setTotalMode] = useState(false);
-  const [companyShares, setCompanyShares] = useState(100);
+  const [companyShares, setCompanyShares] = useState(142);
   const [shareChange, setShareChange] = useState(0);
-  const [scenarios, setScenarios] = useState<Scenario[]>(initialScenarios(0.12, 18));
+  const [scenarios, setScenarios] = useState<Scenario[]>(initialScenarios(0.16, 24));
   const [yearByYear, setYearByYear] = useState(false);
-  const [yearlyRates, setYearlyRates] = useState<number[]>([0.15, 0.14, 0.12, 0.11, 0.1]);
+  const [yearlyRates, setYearlyRates] = useState<number[]>([0.16, 0.15, 0.14, 0.13, 0.12]);
 
   const loadCompany = useCallback(async (ticker: string) => {
     setLoading(true);
-    setError(null);
     setSearchResults([]);
-    setManualMode(false);
+    setSavedFv(false);
     try {
       const response = await fetch(`/api/calculator-preset?mode=${mode}&ticker=${encodeURIComponent(ticker)}`);
       const payload = await response.json() as CalculatorCompanyPreset | { error?: string };
-      if (!response.ok || !("ticker" in payload)) {
-        throw new Error("error" in payload ? payload.error : "No se pudieron cargar los datos");
-      }
-      const metric = payload.baseMetric ?? 0;
-      const multiple = payload.currentMultiple && payload.currentMultiple > 0 ? payload.currentMultiple : 15;
-      const growth = payload.expectedGrowth ?? 0.08;
+      if (!response.ok || !("ticker" in payload)) return;
+      const metric = payload.baseMetric && payload.baseMetric > 0 ? payload.baseMetric : 1;
+      const mult = payload.currentMultiple && payload.currentMultiple > 0 ? payload.currentMultiple : 18;
+      const g = Math.max(-0.15, Math.min(0.4, payload.expectedGrowth ?? 0.12));
       setSelected(payload);
-      setPrice(payload.price);
+      setPrice(payload.price || 1);
       setBaseMetric(metric);
-      setCurrentMultiple(multiple);
-      setCompanyShares(payload.companyShares ?? 0);
+      setCurrentMultiple(mult);
+      setSimpleGrowth(Number(g.toFixed(3)));
+      setSimpleExitMultiple(Math.max(6, Math.round(Math.min(35, mult))));
+      setCompanyShares(payload.companyShares ?? 100);
       setShareChange(payload.annualShareChange ?? 0);
       setTotalMode(false);
       setDividend(0);
-      setScenarios(initialScenarios(growth, multiple));
-      setYearlyRates(Array.from({ length: years }, (_, i) => Number(Math.max(-0.2, growth - i * 0.01).toFixed(3))));
+      setScenarios(initialScenarios(g, Math.round(mult)));
+      setYearlyRates(Array.from({ length: 5 }, (_, i) => Number((g - i * 0.01).toFixed(3))));
       setQuery("");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudieron cargar los datos");
     } finally {
       setLoading(false);
     }
-  }, [mode, years]);
+  }, [mode]);
 
   useEffect(() => {
-    if (!initialTicker) return;
     const timer = window.setTimeout(() => {
       void loadCompany(initialTicker);
     }, 0);
     return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialTicker]);
+  }, [initialTicker, loadCompany]);
 
   useEffect(() => {
     const term = query.trim();
     if (!term) return;
     const controller = new AbortController();
     const timeout = window.setTimeout(async () => {
-      setSearching(true);
       try {
-        const response = await fetch(`/api/companies?q=${encodeURIComponent(term)}`, { signal: controller.signal });
-        if (response.ok) {
-          setSearchResults(await response.json() as CompanySearchResult[]);
-        } else {
-          setSearchResults([]);
-        }
+        const res = await fetch(`/api/companies?q=${encodeURIComponent(term)}`, { signal: controller.signal });
+        if (res.ok) setSearchResults(await res.json() as CompanySearchResult[]);
       } catch {
         if (!controller.signal.aborted) setSearchResults([]);
-      } finally {
-        if (!controller.signal.aborted) setSearching(false);
       }
-    }, 200);
+    }, 180);
     return () => {
       window.clearTimeout(timeout);
       controller.abort();
     };
   }, [query]);
 
-  function activateManualMode() {
+  function activateManual() {
     setSelected(null);
-    setManualMode(true);
-    setError(null);
     setPrice(250);
     setBaseMetric(10);
     setCurrentMultiple(25);
+    setSimpleGrowth(0.2);
+    setSimpleExitMultiple(25);
     setYears(3);
     setScenarios([
       { name: "Bear", growth: 0.15, multiple: 20, probability: 0.25 },
       { name: "Base", growth: 0.28, multiple: 25, probability: 0.5 },
       { name: "Bull", growth: 0.35, multiple: 30, probability: 0.25 },
     ]);
-    setYearByYear(true);
     setYearlyRates([0.3, 0.3, 0.25]);
   }
 
-  function changeYears(nextYearsRaw: number) {
-    const nextYears = Math.max(1, Math.min(10, Math.trunc(nextYearsRaw) || 1));
-    setYears(nextYears);
-    setYearlyRates((prev) => {
-      const baseRate = scenarios[1].growth;
-      return Array.from({ length: nextYears }, (_, idx) => prev[idx] ?? baseRate);
-    });
+  function changeComplexity(next: ComplexityMode) {
+    setComplexity(next);
+    if (next === "simple" && outputTab === "scenarios") setOutputTab("summary");
+    if (next === "advanced") {
+      setScenarios((prev) => [
+        prev[0],
+        { ...prev[1], growth: simpleGrowth, multiple: simpleExitMultiple },
+        prev[2],
+      ]);
+    }
   }
 
-  function submitSearch() {
-    const term = query.trim();
-    const ticker = searchResults[0]?.ticker ?? (/^[A-Za-z0-9.-]{1,15}$/.test(term) ? term.toUpperCase() : null);
-    if (ticker) void loadCompany(ticker);
-    else setError("Selecciona una empresa de la lista o escribe un ticker válido.");
+  function changeYears(nextRaw: number) {
+    const next = Math.max(1, Math.min(10, Math.trunc(nextRaw) || 1));
+    setYears(next);
+    setYearlyRates((prev) => Array.from({ length: next }, (_, idx) => prev[idx] ?? simpleGrowth));
   }
-
-  function changeTotalMode(value: boolean) {
-    if (value === totalMode) return;
-    if (value) setBaseMetric(companyShares > 0 ? Number((baseMetric * companyShares).toFixed(2)) : 0);
-    else setBaseMetric(companyShares > 0 ? Number((baseMetric / companyShares).toFixed(4)) : 0);
-    setTotalMode(value);
-  }
-
-  const calculationReady = Boolean(
-    (selected || manualMode)
-    && price > 0
-    && baseMetric > 0
-    && currentMultiple > 0
-    && years >= 1
-    && (!totalMode || companyShares > 0),
-  );
 
   const safeYears = Math.max(1, Math.min(10, Math.trunc(years) || 1));
+  const isAdvanced = complexity === "advanced";
+  const safePrice = price > 0 ? price : 1;
+  const safeMetric = baseMetric > 0 ? baseMetric : 0.01;
+  const safeCurrentMultiple = currentMultiple > 0 ? currentMultiple : 15;
+
   const common = useMemo(() => ({
-    currentPrice: calculationReady ? price : 1,
-    baseMetric: calculationReady ? baseMetric : 1,
-    currentMultiple: calculationReady ? currentMultiple : 15,
+    currentPrice: safePrice,
+    baseMetric: safeMetric,
+    currentMultiple: safeCurrentMultiple,
     years: safeYears,
-    annualDividend: dividend,
-    dividendGrowth,
-    withholdingTax,
+    annualDividend: isAdvanced ? dividend : 0,
+    dividendGrowth: isAdvanced ? dividendGrowth : 0,
+    withholdingTax: isAdvanced ? withholdingTax : 0,
     sharesOwned,
     requiredReturn,
-    totalMetricMode: mode === "fcf" && totalMode,
-    currentCompanyShares: calculationReady ? companyShares : 1,
-    annualShareChange: shareChange,
-  }), [calculationReady, price, baseMetric, currentMultiple, safeYears, dividend, dividendGrowth, withholdingTax, sharesOwned, requiredReturn, mode, totalMode, companyShares, shareChange]);
+    totalMetricMode: isAdvanced && mode === "fcf" && totalMode,
+    applyShareChangeInPerShareMode: isAdvanced && !(mode === "fcf" && totalMode) && shareChange !== 0,
+    currentCompanyShares: companyShares > 0 ? companyShares : 100,
+    annualShareChange: isAdvanced ? shareChange : 0,
+  }), [safePrice, safeMetric, safeCurrentMultiple, safeYears, isAdvanced, dividend, dividendGrowth, withholdingTax, sharesOwned, requiredReturn, mode, totalMode, shareChange, companyShares]);
+
+  const activeScenarios = useMemo(
+    () => (isAdvanced
+      ? scenarios
+      : [
+        { name: "Bear" as const, growth: simpleGrowth - 0.04, multiple: Math.max(4, simpleExitMultiple - 4), probability: 0.25 },
+        { name: "Base" as const, growth: simpleGrowth, multiple: simpleExitMultiple, probability: 0.5 },
+        { name: "Bull" as const, growth: simpleGrowth + 0.04, multiple: simpleExitMultiple + 4, probability: 0.25 },
+      ]),
+    [isAdvanced, scenarios, simpleGrowth, simpleExitMultiple],
+  );
 
   const results = useMemo(
-    () => scenarios.map((scenario) => calculateReturnScenario({
+    () => activeScenarios.map((scenario) => calculateReturnScenario({
       ...common,
       name: scenario.name,
       growthRate: scenario.growth,
-      annualGrowthRates: scenario.name === "Base" && yearByYear ? yearlyRates.slice(0, safeYears) : undefined,
+      annualGrowthRates: isAdvanced && scenario.name === "Base" && yearByYear ? yearlyRates.slice(0, safeYears) : undefined,
       exitMultiple: scenario.multiple,
       probability: scenario.probability,
     })),
-    [common, scenarios, yearByYear, yearlyRates, safeYears],
+    [common, activeScenarios, isAdvanced, yearByYear, yearlyRates, safeYears],
   );
 
-  const expected = probabilityWeightedResult(results);
   const baseResult = results[1];
+  const expected = probabilityWeightedResult(results);
   const maxPrice = maximumPurchasePrice(baseResult.finalValuePerShare, requiredReturn, safeYears);
-  const reqGrowth = calculationReady
-    ? impliedGrowthForTargetReturn({ ...common, exitMultiple: scenarios[1].multiple }, requiredReturn)
-    : null;
-  const reqMultiple = calculationReady
-    ? impliedMultipleForTargetReturn({
-      ...common,
-      growthRate: scenarios[1].growth,
-      annualGrowthRates: yearByYear ? yearlyRates.slice(0, safeYears) : undefined,
-    }, requiredReturn)
-    : null;
-
-  const probabilitySum = scenarios.reduce((sum, scenario) => sum + scenario.probability, 0);
-  const sensitivityGrowth = Array.from({ length: 5 }, (_, index) => baseResult.attribution.fundamentalCagr + (index - 2) * 0.03);
-  const sensitivityMultiples = Array.from({ length: 5 }, (_, index) => Math.max(2, scenarios[1].multiple + (index - 2) * 2.5));
-  const sensitivity = createSensitivity({ ...common, probability: 1 }, sensitivityGrowth, sensitivityMultiples);
+  const reqGrowth = impliedGrowthForTargetReturn({ ...common, exitMultiple: activeScenarios[1].multiple }, requiredReturn);
+  const reqMultiple = impliedMultipleForTargetReturn({
+    ...common,
+    growthRate: activeScenarios[1].growth,
+    annualGrowthRates: isAdvanced && yearByYear ? yearlyRates.slice(0, safeYears) : undefined,
+  }, requiredReturn);
 
   const evolution = Array.from({ length: safeYears + 1 }, (_, year) => {
     const point: Record<string, number> = { year };
-    scenarios.forEach((scenario) => {
+    activeScenarios.forEach((scenario) => {
       if (year === 0) {
-        point[scenario.name] = price;
+        point[scenario.name] = safePrice;
         return;
       }
       const partial = calculateReturnScenario({
@@ -296,8 +324,8 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
         years: year,
         name: scenario.name,
         growthRate: scenario.growth,
-        annualGrowthRates: scenario.name === "Base" && yearByYear ? yearlyRates.slice(0, year) : undefined,
-        exitMultiple: currentMultiple + (scenario.multiple - currentMultiple) * (year / safeYears),
+        annualGrowthRates: isAdvanced && scenario.name === "Base" && yearByYear ? yearlyRates.slice(0, year) : undefined,
+        exitMultiple: safeCurrentMultiple + (scenario.multiple - safeCurrentMultiple) * (year / safeYears),
         probability: scenario.probability,
       });
       point[scenario.name] = Number(partial.finalValuePerShare.toFixed(2));
@@ -305,20 +333,43 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
     return point;
   });
 
+  const sensitivityGrowth = Array.from({ length: 5 }, (_, i) => baseResult.attribution.fundamentalCagr + (i - 2) * 0.03);
+  const sensitivityMultiples = Array.from({ length: 5 }, (_, i) => Math.max(2, activeScenarios[1].multiple + (i - 2) * 2.5));
+  const sensitivity = createSensitivity({ ...common, probability: 1 }, sensitivityGrowth, sensitivityMultiples);
+
   const attributionData = [
-    { name: "Negocio", value: Number((baseResult.attribution.fundamentalCagr * 100).toFixed(1)), fill: "#5b8cff" },
-    ...(totalMode && mode === "fcf"
+    { name: "Negocio", value: Number((baseResult.attribution.fundamentalCagr * 100).toFixed(1)), fill: "#3b82f6" },
+    ...(isAdvanced && shareChange !== 0
       ? [{ name: "Acciones", value: Number((baseResult.attribution.shareCountCagr * 100).toFixed(1)), fill: "#22d3ee" }]
       : []),
     { name: "Múltiplo", value: Number((baseResult.attribution.multipleCagr * 100).toFixed(1)), fill: "#f59e0b" },
-    { name: "Dividendos", value: Number((baseResult.attribution.dividendContribution * 100).toFixed(1)), fill: "#10b981" },
+    ...(isAdvanced && dividend > 0
+      ? [{ name: "Dividendos", value: Number((baseResult.attribution.dividendContribution * 100).toFixed(1)), fill: "#10b981" }]
+      : []),
   ];
 
-  function exportSensitivityCsv() {
+  const currency = selected?.currency ?? "USD";
+  const hitsTarget = baseResult.annualizedReturn >= requiredReturn;
+  const probabilitySum = scenarios.reduce((s, item) => s + item.probability, 0);
+
+  function saveFairValue() {
+    if (!selected || maxPrice === null) return;
+    const fairVal = baseResult.finalValuePerShare / (1 + 0.1) ** safeYears;
+    workspaceActions.upsertFairValue(
+      selected.ticker,
+      fairVal,
+      maxPrice,
+      `${mode.toUpperCase()} · ${safeYears}A · objetivo ${formatPercent(requiredReturn, 0)}`,
+    );
+    setSavedFv(true);
+    window.setTimeout(() => setSavedFv(false), 2600);
+  }
+
+  function exportCsv() {
     const header = ["Crecimiento \\ Múltiplo", ...sensitivityMultiples.map((m) => `${m.toFixed(1)}x`)].join(",");
     const lines = sensitivity.map((row) => [
       `${(row.growthRate * 100).toFixed(1)}%`,
-      ...row.values.map((val) => `${(val.annualizedReturn * 100).toFixed(2)}%`),
+      ...row.values.map((v) => `${(v.annualizedReturn * 100).toFixed(2)}%`),
     ].join(","));
     const blob = new Blob([[header, ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -329,428 +380,550 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
     URL.revokeObjectURL(url);
   }
 
-  function applyStressHalfGrowth() {
-    setScenarios((items) => items.map((item) => ({ ...item, growth: item.growth / 2 })));
-    setYearlyRates((rates) => rates.map((r) => r / 2));
-  }
-
-  function applyStressMultipleCompression() {
-    setScenarios((items) => items.map((item) => ({ ...item, multiple: Math.max(1, item.multiple * 0.75) })));
-  }
-
-  const currency = selected?.currency ?? "USD";
-
   return (
     <div className="page">
+      {/* Header + Simple/Advanced Toggle */}
       <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <p className="eyebrow">Modelización de rentabilidad · Estilo GARP</p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight">
-            {mode === "eps" ? "Calculadora de retorno EPS" : "Calculadora de retorno FCF"}
+          <p className="eyebrow">Valoración futura</p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
+            {mode === "eps" ? "Retorno EPS" : "Retorno Free Cash Flow"}
           </h1>
-          <p className="mt-1 max-w-3xl text-sm text-[var(--muted)]">
-            Proyecta escenarios Bear/Base/Bull con crecimiento fijo o año por año, descompón la fuente del retorno y comprueba qué exige tu objetivo del{" "}
-            <strong className="num text-[var(--foreground)]">{formatPercent(requiredReturn, 0)}</strong> anual.
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            {isAdvanced
+              ? "Control completo: año por año, recompras/dilución, dividendos y escenarios."
+              : "Empieza rápido con 5 variables claras o cambia a Avanzado para afinar cada detalle."}
           </p>
         </div>
-        <Button onClick={activateManualMode} className="self-start md:self-auto">
-          <Edit3 size={14} />
-          Modo manual (ej. EPS 10$)
-        </Button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] p-1">
+            <button
+              type="button"
+              onClick={() => changeComplexity("simple")}
+              className={cn(
+                "focus-ring inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all",
+                !isAdvanced ? "bg-[var(--brand)] text-white shadow-sm" : "text-[var(--muted)] hover:text-[var(--foreground)]",
+              )}
+            >
+              <Sparkles size={13} />
+              Simple
+            </button>
+            <button
+              type="button"
+              onClick={() => changeComplexity("advanced")}
+              className={cn(
+                "focus-ring inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all",
+                isAdvanced ? "bg-gradient-to-r from-[#3b82f6] to-[#8b5cf6] text-white shadow-sm" : "text-[var(--muted)] hover:text-[var(--foreground)]",
+              )}
+            >
+              <SlidersHorizontal size={13} />
+              Avanzado
+            </button>
+          </div>
+          <Button onClick={activateManual}>
+            <Edit3 size={14} />
+            Manual
+          </Button>
+        </div>
       </div>
 
-      <div className="mb-5 grid gap-5 xl:grid-cols-[370px_minmax(0,1fr)]">
-        <aside className="panel self-start p-4">
-          <div className="mb-3.5 flex items-center justify-between">
-            <div>
-              <p className="eyebrow">Empresa y punto de partida</p>
-              <h2 className="mt-0.5 text-sm font-bold">Inputs editables</h2>
-            </div>
-            {selected && (
-              <button
-                type="button"
-                aria-label="Recargar datos"
-                onClick={() => void loadCompany(selected.ticker)}
-                className="focus-ring grid size-8 place-items-center rounded-lg text-[var(--muted)] hover:bg-[var(--surface-muted)]"
-              >
-                <RotateCcw size={15} />
-              </button>
-            )}
-          </div>
-
+      {/* Main 2-column Workspace */}
+      <div className="grid gap-6 xl:grid-cols-[380px_minmax(0,1fr)]">
+        {/* LEFT: Clean Inputs Panel */}
+        <aside className="panel self-start p-5">
           <div className="relative mb-3">
-            <label htmlFor={`${mode}-company-search`} className="mb-1 block text-[10.5px] font-semibold text-[var(--muted)]">
-              Buscar empresa (Demo o Live)
-            </label>
-            <Search className="pointer-events-none absolute left-3 top-7.5 text-[var(--muted)]" size={14} />
+            <Search className="pointer-events-none absolute left-3 top-2.5 text-[var(--muted)]" size={14} />
             <input
-              id={`${mode}-company-search`}
               value={query}
-              onChange={(event) => {
-                const value = event.target.value;
-                setQuery(value);
-                setError(null);
-                if (!value.trim()) {
-                  setSearchResults([]);
-                  setSearching(false);
-                }
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") submitSearch();
-              }}
-              placeholder="NOVA, HARV, AAPL, MSFT…"
-              className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] pl-9 pr-9 text-sm"
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar empresa (NOVA, HARV, AAPL…)"
+              className="focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] pl-9 pr-8 text-xs font-medium"
             />
-            {(searching || loading) && (
-              <LoaderCircle className="absolute right-3 top-7.5 animate-spin text-[var(--brand)]" size={14} />
-            )}
+            {loading && <LoaderCircle className="absolute right-2.5 top-2.5 animate-spin text-[var(--brand)]" size={14} />}
             {query.trim() && searchResults.length > 0 && (
-              <div className="absolute left-0 right-0 top-[62px] z-30 max-h-64 overflow-y-auto rounded-xl border border-[var(--line-strong)] bg-[var(--surface-raised)] shadow-2xl scrollbar-thin">
-                {searchResults.map((company) => (
+              <div className="absolute left-0 right-0 top-10 z-30 max-h-60 overflow-y-auto rounded-xl border border-[var(--line-strong)] bg-[var(--surface-raised)] shadow-2xl scrollbar-thin">
+                {searchResults.map((c) => (
                   <button
-                    key={company.ticker}
+                    key={c.ticker}
                     type="button"
-                    onClick={() => void loadCompany(company.ticker)}
-                    className="flex w-full items-center gap-2.5 border-b border-[var(--line)] px-3 py-2 text-left last:border-0 hover:bg-[var(--surface-muted)]"
+                    onClick={() => void loadCompany(c.ticker)}
+                    className="flex w-full items-center justify-between border-b border-[var(--line)] px-3 py-2 text-left text-xs last:border-0 hover:bg-[var(--surface-muted)]"
                   >
-                    <span className="grid size-7 shrink-0 place-items-center rounded bg-[var(--brand-soft)] text-[9px] font-extrabold text-[var(--brand)]">
-                      {company.ticker.slice(0, 3)}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <strong className="block truncate text-xs">{company.name}</strong>
-                      <span className="block truncate text-[10px] text-[var(--muted)]">{company.sector}</span>
-                    </span>
-                    <span className={company.demo ? "rounded bg-amber-500/12 px-1.5 py-0.5 text-[9px] font-bold text-[var(--warning)]" : "rounded bg-emerald-500/12 px-1.5 py-0.5 text-[9px] font-bold text-[var(--positive)]"}>
-                      {company.demo ? "Demo" : "Live"}
-                    </span>
+                    <span className="truncate font-semibold">{c.name}</span>
+                    <span className="num ml-2 font-bold text-[var(--brand)]">{c.ticker}</span>
                   </button>
                 ))}
               </div>
             )}
           </div>
 
-          <Button onClick={submitSearch} disabled={!query.trim() || loading} className="mb-4 w-full">
-            <Building2 size={14} />
-            {loading ? "Cargando…" : "Cargar empresa"}
-          </Button>
+          <div className="mb-4 flex flex-wrap items-center gap-1.5">
+            {["NOVA", "HARV", "VRTX", "ORBT", "CYCX"].map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => void loadCompany(t)}
+                className={cn(
+                  "num rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors",
+                  selected?.ticker === t
+                    ? "bg-[var(--brand)] text-white"
+                    : "bg-[var(--surface-muted)] text-[var(--muted)] hover:text-[var(--foreground)]",
+                )}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
 
-          {error && (
-            <p className="mb-3 flex gap-2 rounded-lg bg-rose-500/10 p-2.5 text-xs text-[var(--negative)]">
-              <AlertTriangle size={14} className="shrink-0" />
-              {error}
-            </p>
-          )}
-
-          {(selected || manualMode) ? (
-            <>
-              <div className="mb-3.5 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/70 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <strong className="block truncate text-sm">
-                      {selected ? selected.name : "Modelo personalizado manual"}
-                    </strong>
-                    <span className="num text-[11px] font-bold text-[var(--brand)]">
-                      {selected ? `${selected.ticker} · ${selected.periodLabel ?? "Último periodo"}` : "Escenario libre"}
-                    </span>
-                  </div>
-                  <span
-                    className={cn(
-                      "rounded-full px-2 py-0.5 text-[9px] font-bold uppercase",
-                      manualMode
-                        ? "bg-[var(--brand-soft)] text-[var(--brand)]"
-                        : selected?.demo
-                          ? "bg-amber-500/12 text-[var(--warning)]"
-                          : "bg-emerald-500/12 text-[var(--positive)]",
-                    )}
-                  >
-                    {manualMode ? "Manual" : selected?.demo ? "Demo" : "Live"}
-                  </span>
-                </div>
+          {!isAdvanced ? (
+            /* SIMPLE MODE: Just 5 calm, tactile controls */
+            <div className="space-y-5 border-t border-[var(--line)] pt-4">
+              <div className="grid grid-cols-2 gap-3">
+                <CompactInput label="Precio actual" value={price} onChange={setPrice} suffix={currency} step={0.5} />
+                <CompactInput
+                  label={mode === "eps" ? "EPS base" : "FCF / acción"}
+                  value={baseMetric}
+                  onChange={setBaseMetric}
+                  step={0.1}
+                />
               </div>
 
-              {selected && selected.warnings.length > 0 && (
-                <div className="mb-3 space-y-1.5">
-                  {selected.warnings.map((w) => (
-                    <p key={w} className="flex gap-1.5 rounded-lg bg-amber-500/10 p-2 text-[10px] leading-4 text-[var(--warning)]">
-                      <AlertTriangle size={12} className="mt-0.5 shrink-0" />
-                      {w}
-                    </p>
-                  ))}
-                </div>
-              )}
+              <SliderInput
+                label={mode === "eps" ? "Crecimiento anual EPS" : "Crecimiento anual FCF"}
+                value={simpleGrowth * 100}
+                onChange={(v) => setSimpleGrowth(v / 100)}
+                min={-10}
+                max={40}
+                step={0.5}
+                display={`${simpleGrowth >= 0 ? "+" : ""}${(simpleGrowth * 100).toFixed(1)}%`}
+              />
 
+              <SliderInput
+                label={mode === "eps" ? "P/E de salida" : "P/FCF de salida"}
+                value={simpleExitMultiple}
+                onChange={setSimpleExitMultiple}
+                min={5}
+                max={45}
+                step={0.5}
+                display={`${simpleExitMultiple.toFixed(1)}x`}
+              />
+
+              <SliderInput
+                label="Horizonte temporal"
+                value={safeYears}
+                onChange={changeYears}
+                min={1}
+                max={10}
+                step={1}
+                display={`${safeYears} ${safeYears === 1 ? "año" : "años"}`}
+              />
+
+              <div className="rounded-xl bg-[var(--surface-muted)]/70 p-3 text-[11px] text-[var(--muted)]">
+                ¿Quieres añadir <strong className="text-[var(--foreground)]">recompras, dividendos o año por año</strong>? Cambia a modo <strong className="text-[var(--brand)]">Avanzado</strong> arriba.
+              </div>
+            </div>
+          ) : (
+            /* ADVANCED MODE: Full granular control */
+            <div className="space-y-4 border-t border-[var(--line)] pt-4">
               {mode === "fcf" && (
-                <div className="mb-3.5 grid grid-cols-2 rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-0.5">
-                  {[false, true].map((value) => (
+                <div className="grid grid-cols-2 rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-0.5">
+                  {[false, true].map((val) => (
                     <button
-                      key={String(value)}
+                      key={String(val)}
                       type="button"
-                      onClick={() => changeTotalMode(value)}
-                      className={cn(
-                        "rounded-md px-2 py-1.5 text-[11px] font-bold transition-colors",
-                        totalMode === value ? "bg-[var(--brand)] text-white" : "text-[var(--muted)]",
-                      )}
+                      onClick={() => {
+                        if (val === totalMode) return;
+                        if (val) setBaseMetric(Number((baseMetric * companyShares).toFixed(2)));
+                        else setBaseMetric(Number((baseMetric / Math.max(1, companyShares)).toFixed(4)));
+                        setTotalMode(val);
+                      }}
+                      className={cn("rounded-md py-1.5 text-[11px] font-bold", totalMode === val ? "bg-[var(--brand)] text-white" : "text-[var(--muted)]")}
                     >
-                      {value ? "FCF total" : "Por acción"}
+                      {val ? "FCF total" : "Por acción"}
                     </button>
                   ))}
                 </div>
               )}
 
               <div className="grid grid-cols-2 gap-3">
-                <NumericInput label="Precio actual" value={price} onChange={setPrice} suffix={currency} step={0.5} />
-                <NumericInput
-                  label={mode === "eps" ? "EPS inicial" : totalMode ? "FCF total (M)" : "FCF / acción"}
-                  value={baseMetric}
-                  onChange={setBaseMetric}
-                  step={0.1}
+                <CompactInput label="Precio actual" value={price} onChange={setPrice} suffix={currency} step={0.5} />
+                <CompactInput label={mode === "eps" ? "EPS base" : totalMode ? "FCF total (M)" : "FCF / acc."} value={baseMetric} onChange={setBaseMetric} step={0.1} />
+                <CompactInput label="Múltiplo actual" value={currentMultiple} onChange={setCurrentMultiple} suffix="x" step={0.5} />
+                <CompactInput label="Horizonte" value={years} onChange={changeYears} suffix="años" />
+                <CompactInput
+                  label="Var. acciones / año"
+                  value={Number((shareChange * 100).toFixed(1))}
+                  onChange={(v) => setShareChange(v / 100)}
+                  suffix="%"
+                  step={0.5}
                 />
-                <NumericInput label="Múltiplo actual" value={currentMultiple} onChange={setCurrentMultiple} suffix="x" step={0.5} />
-                <NumericInput label="Horizonte" value={years} onChange={changeYears} suffix="años" />
-                <NumericInput label="Dividendo anual" value={dividend} onChange={setDividend} step={0.1} />
-                <NumericInput label="Crec. dividendo" value={Number((dividendGrowth * 100).toFixed(1))} onChange={(v) => setDividendGrowth(v / 100)} suffix="%" step={0.5} />
-                <NumericInput label="Retención div." value={Number((withholdingTax * 100).toFixed(0))} onChange={(v) => setWithholdingTax(v / 100)} suffix="%" step={1} />
-                <NumericInput label="Acciones posición" value={sharesOwned} onChange={setSharesOwned} suffix="acc." />
+                <CompactInput
+                  label="Objetivo anual"
+                  value={Number((requiredReturn * 100).toFixed(1))}
+                  onChange={(v) => setRequiredReturn(Math.max(0.01, v / 100))}
+                  suffix="%"
+                  step={1}
+                />
+                <CompactInput label="Dividendo anual" value={dividend} onChange={setDividend} step={0.1} />
+                <CompactInput
+                  label="Crec. dividendo"
+                  value={Number((dividendGrowth * 100).toFixed(1))}
+                  onChange={(v) => setDividendGrowth(v / 100)}
+                  suffix="%"
+                  step={0.5}
+                />
+                <CompactInput
+                  label="Retención div."
+                  value={Number((withholdingTax * 100).toFixed(0))}
+                  onChange={(v) => setWithholdingTax(v / 100)}
+                  suffix="%"
+                />
+                <CompactInput label="Acciones propias" value={sharesOwned} onChange={setSharesOwned} suffix="acc." />
               </div>
 
               {mode === "fcf" && totalMode && (
-                <div className="mt-3 grid grid-cols-2 gap-3 border-t border-[var(--line)] pt-3">
-                  <NumericInput label="Acciones empresa" value={companyShares} onChange={setCompanyShares} suffix="M" />
-                  <NumericInput
-                    label="Var. acciones / año"
-                    value={Number((shareChange * 100).toFixed(1))}
-                    onChange={(v) => setShareChange(v / 100)}
-                    suffix="%"
-                    step={0.5}
-                  />
-                </div>
+                <CompactInput label="Acciones diluidas totales (M)" value={companyShares} onChange={setCompanyShares} suffix="M" />
               )}
 
-              {/* Stress Test Quick Presets */}
-              <div className="mt-4 border-t border-[var(--line)] pt-3.5">
-                <p className="mb-2 flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-[var(--warning)]">
-                  <ShieldAlert size={13} />
-                  Pruebas de estrés (anti-sesgo)
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={applyStressHalfGrowth}
-                    className="rounded-md border border-[var(--line-strong)] bg-[var(--surface-muted)] px-2.5 py-1 text-[10px] font-bold hover:border-[var(--warning)] hover:text-[var(--warning)]"
-                  >
-                    Crecimiento ÷ 2
-                  </button>
-                  <button
-                    type="button"
-                    onClick={applyStressMultipleCompression}
-                    className="rounded-md border border-[var(--line-strong)] bg-[var(--surface-muted)] px-2.5 py-1 text-[10px] font-bold hover:border-[var(--negative)] hover:text-[var(--negative)]"
-                  >
-                    Múltiplo −25%
-                  </button>
-                  {selected && (
-                    <button
-                      type="button"
-                      onClick={() => void loadCompany(selected.ticker)}
-                      className="rounded-md border border-[var(--line)] px-2.5 py-1 text-[10px] font-bold text-[var(--muted)] hover:text-[var(--foreground)]"
-                    >
-                      Restaurar
-                    </button>
-                  )}
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="rounded-xl border border-dashed border-[var(--line-strong)] p-5 text-center">
-              <p className="text-xs leading-5 text-[var(--muted)]">
-                Busca cualquier empresa demo (<strong>NOVA, HARV, VRTX, ORBT, CYCX</strong>) o live, o pulsa <strong>Modo manual</strong>.
+              <p className="text-[10px] leading-4 text-[var(--muted)]">
+                Var. acciones negativa (ej. <span className="num font-bold text-[var(--positive)]">-3%</span>) simula recompras netas; positiva simula dilución.
               </p>
-              <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                {["NOVA", "HARV", "VRTX", "CYCX"].map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => void loadCompany(t)}
-                    className="num rounded-md bg-[var(--brand-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--brand)] hover:opacity-80"
-                  >
-                    {t}
-                  </button>
-                ))}
+
+              {/* Year-by-year option */}
+              <div className="border-t border-[var(--line)] pt-3">
+                <label className="mb-2 flex cursor-pointer items-center justify-between text-xs font-bold">
+                  <span>Crecimiento año por año (Base)</span>
+                  <input
+                    type="checkbox"
+                    checked={yearByYear}
+                    onChange={(e) => setYearByYear(e.target.checked)}
+                    className="accent-[var(--brand)]"
+                  />
+                </label>
+                {yearByYear && (
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {Array.from({ length: safeYears }, (_, i) => (
+                      <label key={i} className="block text-center">
+                        <span className="text-[9px] text-[var(--muted)]">A{i + 1}</span>
+                        <input
+                          type="number"
+                          step="1"
+                          value={Number(((yearlyRates[i] ?? 0) * 100).toFixed(0))}
+                          onChange={(e) => setYearlyRates((prev) => {
+                            const next = Array.from({ length: safeYears }, (_, idx) => prev[idx] ?? 0.1);
+                            next[i] = Number(e.target.value) / 100;
+                            return next;
+                          })}
+                          className="focus-ring num h-8 w-full rounded border border-[var(--line)] bg-[var(--surface-muted)] px-1 text-center text-[11px] font-bold"
+                        />
+                      </label>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}
         </aside>
 
-        {!calculationReady ? (
-          <section className="panel grid min-h-[420px] place-items-center p-8 text-center">
-            <div className="max-w-sm">
-              <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand)]">
-                <Building2 size={22} />
-              </span>
-              <h2 className="mt-4 text-lg font-bold">
-                {selected ? "Completa los datos de partida" : "Elige una empresa para modelizar"}
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-                Se requiere un precio actual, {mode === "eps" ? "EPS" : "FCF"} y múltiplo positivos para proyectar los escenarios.
-              </p>
+        {/* RIGHT: Hero Outcome + Clean Tabbed Details */}
+        <div className="min-w-0 space-y-5">
+          {/* Hero Card */}
+          <section className="panel-hero p-6">
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="eyebrow">
+                    {selected ? `${selected.ticker} · ${selected.name}` : "Escenario manual"}
+                  </span>
+                  <span
+                    className={cn(
+                      "rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                      hitsTarget
+                        ? "bg-emerald-500/15 text-[var(--positive)]"
+                        : baseResult.annualizedReturn >= 0.08
+                          ? "bg-amber-500/15 text-[var(--warning)]"
+                          : "bg-rose-500/15 text-[var(--negative)]",
+                    )}
+                  >
+                    {hitsTarget
+                      ? `Supera tu ${formatPercent(requiredReturn, 0)}`
+                      : baseResult.annualizedReturn >= 0.08
+                        ? "Rentabilidad moderada"
+                        : "Por debajo de tu objetivo"}
+                  </span>
+                </div>
+
+                <div className="mt-2 flex flex-wrap items-baseline gap-4">
+                  <strong
+                    className={cn(
+                      "num text-5xl font-extrabold tracking-tight",
+                      hitsTarget ? "positive" : baseResult.annualizedReturn < 0 ? "negative" : "text-[var(--foreground)]",
+                    )}
+                  >
+                    {formatPercent(baseResult.annualizedReturn)}
+                  </strong>
+                  <span className="text-sm font-semibold text-[var(--muted)]">
+                    anualizado a {safeYears} {safeYears === 1 ? "año" : "años"}
+                  </span>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-6 text-xs">
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Valor final estimado</span>
+                    <strong className="num text-base font-extrabold">{formatCurrency(baseResult.finalValuePerShare, currency)}</strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Retorno total</span>
+                    <strong className={cn("num text-base font-extrabold", baseResult.totalReturn >= 0 ? "positive" : "negative")}>
+                      {formatSignedPercent(baseResult.totalReturn)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Precio máx. ({formatPercent(requiredReturn, 0)})</span>
+                    <strong className="num text-base font-extrabold text-[var(--brand)]">
+                      {maxPrice !== null ? formatCurrency(maxPrice, currency) : "—"}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              {selected && (
+                <button
+                  type="button"
+                  onClick={saveFairValue}
+                  className={cn(
+                    "focus-ring inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold transition-all",
+                    savedFv
+                      ? "bg-emerald-500/20 text-[var(--positive)] ring-1 ring-emerald-500/40"
+                      : "bg-[var(--brand)] text-white shadow-lg shadow-blue-500/20 hover:opacity-90",
+                  )}
+                >
+                  {savedFv ? <Check size={15} /> : <BookmarkCheck size={15} />}
+                  {savedFv ? "Guardado en tu Cartera" : "Guardar como mi Fair Value"}
+                </button>
+              )}
             </div>
           </section>
-        ) : (
-          <div className="min-w-0 space-y-5">
-            {/* Inverse Mode Highlights */}
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="panel p-4">
-                <p className="eyebrow">Retorno anual Base</p>
-                <strong className={cn("num mt-1 block text-3xl font-extrabold", baseResult.annualizedReturn >= requiredReturn ? "positive" : baseResult.annualizedReturn < 0 ? "negative" : "")}>
-                  {formatPercent(baseResult.annualizedReturn)}
-                </strong>
-                <p className="mt-1 text-[11px] text-[var(--muted)]">
-                  Valor final: <span className="num font-semibold text-[var(--foreground)]">{formatCurrency(baseResult.finalValuePerShare, currency)}</span>
-                </p>
-              </div>
-              <div className="panel p-4">
-                <p className="eyebrow">Crecimiento necesario ({formatPercent(requiredReturn, 0)})</p>
-                <strong className="num mt-1 block text-3xl font-extrabold text-[var(--brand)]">
-                  {formatPercent(reqGrowth)}
-                </strong>
-                <p className="mt-1 text-[11px] text-[var(--muted)]">
-                  anual con múltiplo de salida {scenarios[1].multiple.toFixed(1)}x
-                </p>
-              </div>
-              <div className="panel p-4">
-                <p className="eyebrow">Múltiplo necesario ({formatPercent(requiredReturn, 0)})</p>
-                <strong className="num mt-1 block text-3xl font-extrabold text-[var(--accent)]">
-                  {reqMultiple !== null ? `${reqMultiple.toFixed(1)}x` : "—"}
-                </strong>
-                <p className="mt-1 text-[11px] text-[var(--muted)]">
-                  manteniendo tu crecimiento Base
-                </p>
-              </div>
-            </div>
 
-            {/* Scenarios Table + Year-by-year toggle */}
-            <section className="panel overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] px-4 py-3">
-                <div>
-                  <p className="eyebrow">Escenarios</p>
-                  <h2 className="mt-0.5 text-sm font-bold">Bear / Base / Bull</h2>
+          {/* Clean Output Tabs */}
+          <div className="flex flex-wrap gap-1 border-b border-[var(--line)]">
+            {([
+              ["summary", "Trayectoria y desglose"],
+              ["sensitivity", "Sensibilidad 5×5"],
+              ...(isAdvanced ? [["scenarios", "Escenarios y estrés"]] : []),
+            ] as [OutputTab, string][]).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setOutputTab(key)}
+                className={cn(
+                  "focus-ring border-b-2 px-4 pb-3 pt-1 text-xs font-bold transition-colors",
+                  outputTab === key
+                    ? "border-[var(--brand)] text-[var(--brand)]"
+                    : "border-transparent text-[var(--muted)] hover:text-[var(--foreground)]",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {outputTab === "summary" && (
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+              <section className="panel p-5">
+                <p className="eyebrow">Evolución por escenario</p>
+                <h2 className="mt-0.5 mb-3 text-sm font-bold">Precio estimado por acción</h2>
+                <div className="h-60">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart data={evolution} margin={{ left: -12, right: 10 }}>
+                      <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
+                      <XAxis dataKey="year" tickFormatter={(v: number) => `Año ${v}`} axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
+                      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
+                      <Tooltip contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--line-strong)", borderRadius: 10, fontSize: 12 }} />
+                      {activeScenarios.map((s) => (
+                        <Line key={s.name} type="monotone" dataKey={s.name} stroke={scenarioStyles[s.name]} strokeWidth={s.name === "Base" ? 3 : 1.7} dot={false} />
+                      ))}
+                    </ComposedChart>
+                  </ResponsiveContainer>
                 </div>
-                <div className="flex rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setYearByYear(false)}
-                    className={cn("rounded-md px-2.5 py-1 text-[11px] font-bold", !yearByYear ? "bg-[var(--brand)] text-white" : "text-[var(--muted)]")}
-                  >
-                    CAGR fijo
-                  </button>
+              </section>
+
+              <section className="panel flex flex-col justify-between p-5">
+                <div>
+                  <p className="eyebrow">Origen de tu rentabilidad</p>
+                  <h2 className="mt-0.5 mb-3 text-sm font-bold">Descomposición anual (Base)</h2>
+                  <div className="h-36">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={attributionData} layout="vertical" margin={{ left: 6, right: 18 }}>
+                        <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" horizontal={false} />
+                        <XAxis type="number" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} tickFormatter={(v: number) => `${v}%`} />
+                        <YAxis type="category" dataKey="name" width={72} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--foreground)" }} />
+                        <ReferenceLine x={0} stroke="var(--line-strong)" />
+                        <Tooltip contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--line-strong)", borderRadius: 10, fontSize: 12 }} formatter={(v) => [`${v}% / año`, "Aporte"]} />
+                        <Bar dataKey="value" radius={[0, 5, 5, 0]} maxBarSize={20}>
+                          {attributionData.map((entry) => (
+                            <Cell key={entry.name} fill={entry.fill} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-[var(--line)] pt-3.5 text-xs">
+                  <div className="rounded-lg bg-[var(--surface-muted)] p-2.5">
+                    <span className="flex items-center gap-1 text-[10px] font-bold uppercase text-[var(--muted)]">
+                      <Target size={11} className="text-[var(--brand)]" />
+                      Crec. para {formatPercent(requiredReturn, 0)}
+                    </span>
+                    <strong className="num mt-0.5 block text-sm font-extrabold text-[var(--brand)]">{formatPercent(reqGrowth)}</strong>
+                  </div>
+                  <div className="rounded-lg bg-[var(--surface-muted)] p-2.5">
+                    <span className="block text-[10px] font-bold uppercase text-[var(--muted)]">Múltiplo para {formatPercent(requiredReturn, 0)}</span>
+                    <strong className="num mt-0.5 block text-sm font-extrabold text-[var(--accent)]">
+                      {reqMultiple !== null ? `${reqMultiple.toFixed(1)}x` : "—"}
+                    </strong>
+                  </div>
+                </div>
+              </section>
+            </div>
+          )}
+
+          {outputTab === "sensitivity" && (
+            <section className="panel overflow-hidden">
+              <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-3.5">
+                <div>
+                  <p className="eyebrow">Matriz de sensibilidad</p>
+                  <h2 className="mt-0.5 text-sm font-bold">Rentabilidad anual según crecimiento y múltiplo de salida</h2>
+                </div>
+                <Button onClick={exportCsv}>
+                  <Download size={13} />
+                  CSV
+                </Button>
+              </div>
+              <div className="overflow-x-auto p-5 scrollbar-thin">
+                <table className="w-full min-w-[520px] text-xs">
+                  <thead>
+                    <tr>
+                      <th className="p-2.5 text-left text-[var(--muted)]">Crec. ↓ / Múlt. →</th>
+                      {sensitivityMultiples.map((m) => (
+                        <th key={m} className="num p-2.5 text-right">{m.toFixed(1)}x</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sensitivity.map((row, rowIndex) => (
+                      <tr key={row.growthRate}>
+                        <th className="num border-t border-[var(--line)] p-2.5 text-left">{formatPercent(row.growthRate)}</th>
+                        {row.values.map((val, colIndex) => (
+                          <td
+                            key={colIndex}
+                            className={cn(
+                              "num border-t border-[var(--line)] p-2.5 text-right font-bold",
+                              val.annualizedReturn < 0 && "bg-rose-500/12 text-[var(--negative)]",
+                              val.annualizedReturn >= requiredReturn && "bg-emerald-500/15 text-[var(--positive)]",
+                              rowIndex === 2 && colIndex === 2 && "outline outline-2 outline-[var(--brand)]",
+                            )}
+                          >
+                            {formatPercent(val.annualizedReturn)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          {outputTab === "scenarios" && isAdvanced && (
+            <section className="panel overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] px-5 py-3.5">
+                <div>
+                  <p className="eyebrow">Bear / Base / Bull</p>
+                  <h2 className="mt-0.5 text-sm font-bold">
+                    Resultado ponderado:{" "}
+                    <span className="num text-[var(--brand)]">{expected ? formatCurrency(expected.finalValuePerShare, currency) : "—"}</span>
+                    {" "}({expected ? formatPercent(expected.annualizedReturn) : "—"})
+                  </h2>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
                     onClick={() => {
-                      setYearlyRates(Array.from({ length: safeYears }, (_, i) => yearlyRates[i] ?? scenarios[1].growth));
-                      setYearByYear(true);
+                      setScenarios((items) => items.map((s) => ({ ...s, growth: s.growth / 2 })));
+                      setYearlyRates((r) => r.map((x) => x / 2));
                     }}
-                    className={cn("rounded-md px-2.5 py-1 text-[11px] font-bold", yearByYear ? "bg-[var(--brand)] text-white" : "text-[var(--muted)]")}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[var(--line-strong)] bg-[var(--surface-muted)] px-2.5 py-1.5 text-[11px] font-bold hover:border-[var(--warning)] hover:text-[var(--warning)]"
                   >
-                    Año por año (Base)
+                    <ShieldAlert size={12} />
+                    Crecimiento ÷ 2
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setScenarios((items) => items.map((s) => ({ ...s, multiple: Math.max(2, s.multiple * 0.75) })))}
+                    className="rounded-lg border border-[var(--line-strong)] bg-[var(--surface-muted)] px-2.5 py-1.5 text-[11px] font-bold hover:border-[var(--negative)] hover:text-[var(--negative)]"
+                  >
+                    Múltiplo −25%
                   </button>
                 </div>
               </div>
 
-              {yearByYear && (
-                <div className="border-b border-[var(--line)] bg-[var(--brand-soft)]/30 px-4 py-3">
-                  <p className="mb-2 text-[10.5px] font-bold uppercase tracking-wider text-[var(--brand)]">
-                    Crecimiento anual editable del escenario Base
-                  </p>
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-6">
-                    {Array.from({ length: safeYears }, (_, idx) => (
-                      <label key={idx} className="block">
-                        <span className="mb-1 block text-[10px] font-semibold text-[var(--muted)]">Año {idx + 1}</span>
-                        <div className="relative">
-                          <input
-                            type="number"
-                            step="1"
-                            value={Number(((yearlyRates[idx] ?? 0) * 100).toFixed(1))}
-                            onChange={(e) => {
-                              const next = Number(e.target.value) / 100;
-                              setYearlyRates((prev) => {
-                                const copy = [...prev];
-                                copy[idx] = next;
-                                return copy;
-                              });
-                            }}
-                            className="focus-ring num h-8 w-full rounded-md border border-[var(--line)] bg-[var(--surface)] px-2 pr-6 text-right text-xs font-bold"
-                          />
-                          <span className="pointer-events-none absolute right-2 top-2 text-[10px] text-[var(--muted)]">%</span>
-                        </div>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
-
               <div className="overflow-x-auto scrollbar-thin">
-                <table className="w-full min-w-[740px] text-xs">
+                <table className="w-full min-w-[680px] text-xs">
                   <thead>
-                    <tr className="bg-[var(--surface-muted)]/80 text-[var(--muted)]">
+                    <tr className="bg-[var(--surface-muted)]/70 text-[var(--muted)]">
                       <th className="px-4 py-2.5 text-left">Escenario</th>
                       <th className="px-3 py-2.5 text-right">Crec. anual</th>
                       <th className="px-3 py-2.5 text-right">Múlt. salida</th>
-                      <th className="px-3 py-2.5 text-right">{mode === "eps" ? "EPS final" : "FCF/acc. final"}</th>
                       <th className="px-3 py-2.5 text-right">Valor final</th>
-                      <th className="px-3 py-2.5 text-right">CAGR total</th>
+                      <th className="px-3 py-2.5 text-right">CAGR</th>
                       <th className="px-4 py-2.5 text-right">Prob.</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {results.map((result, index) => (
+                    {results.map((result, idx) => (
                       <tr key={result.name} className="border-t border-[var(--line)]">
                         <td className="px-4 py-3 font-bold">
-                          <span
-                            style={{ background: scenarioStyles[result.name as keyof typeof scenarioStyles] }}
-                            className="mr-2 inline-block size-2 rounded-full"
-                          />
+                          <span className="mr-2 inline-block size-2 rounded-full" style={{ background: scenarioStyles[result.name as keyof typeof scenarioStyles] }} />
                           {scenarioLabels[result.name as keyof typeof scenarioLabels]}
                         </td>
                         <td className="px-3 py-2 text-right">
                           {result.name === "Base" && yearByYear ? (
-                            <span className="num text-[11px] font-bold text-[var(--brand)]">
-                              {formatPercent(result.attribution.fundamentalCagr)} eq.
-                            </span>
+                            <span className="num text-[11px] font-bold text-[var(--brand)]">{formatPercent(result.attribution.fundamentalCagr)} eq.</span>
                           ) : (
                             <>
                               <input
-                                aria-label={`${result.name} crecimiento`}
-                                className="num w-16 rounded border border-[var(--line)] bg-[var(--surface-muted)] px-1.5 py-1 text-right font-semibold"
                                 type="number"
                                 step="0.5"
-                                value={Number((scenarios[index].growth * 100).toFixed(1))}
-                                onChange={(e) => setScenarios((items) => items.map((item, i) => (i === index ? { ...item, growth: Number(e.target.value) / 100 } : item)))}
+                                value={Number((scenarios[idx].growth * 100).toFixed(1))}
+                                onChange={(e) => setScenarios((items) => items.map((it, i) => (i === idx ? { ...it, growth: Number(e.target.value) / 100 } : it)))}
+                                className="num w-16 rounded border border-[var(--line)] bg-[var(--surface-muted)] px-1.5 py-1 text-right font-semibold"
                               />%
                             </>
                           )}
                         </td>
                         <td className="px-3 py-2 text-right">
                           <input
-                            aria-label={`${result.name} múltiplo`}
-                            className="num w-14 rounded border border-[var(--line)] bg-[var(--surface-muted)] px-1.5 py-1 text-right font-semibold"
                             type="number"
                             step="0.5"
-                            value={Number(scenarios[index].multiple.toFixed(1))}
-                            onChange={(e) => setScenarios((items) => items.map((item, i) => (i === index ? { ...item, multiple: Number(e.target.value) } : item)))}
+                            value={Number(scenarios[idx].multiple.toFixed(1))}
+                            onChange={(e) => setScenarios((items) => items.map((it, i) => (i === idx ? { ...it, multiple: Number(e.target.value) } : it)))}
+                            className="num w-14 rounded border border-[var(--line)] bg-[var(--surface-muted)] px-1.5 py-1 text-right font-semibold"
                           />x
                         </td>
-                        <td className="num px-3 py-3 text-right">{result.finalMetricPerShare.toFixed(2)}</td>
                         <td className="num px-3 py-3 text-right font-bold">{formatCurrency(result.finalValuePerShare, currency)}</td>
                         <td className={cn("num px-3 py-3 text-right font-bold", result.annualizedReturn >= requiredReturn ? "positive" : result.annualizedReturn < 0 ? "negative" : "")}>
                           {formatPercent(result.annualizedReturn)}
                         </td>
                         <td className="px-4 py-2 text-right">
                           <input
-                            aria-label={`${result.name} probabilidad`}
-                            className="num w-14 rounded border border-[var(--line)] bg-[var(--surface-muted)] px-1.5 py-1 text-right"
                             type="number"
                             step="5"
-                            value={Math.round(scenarios[index].probability * 100)}
-                            onChange={(e) => setScenarios((items) => items.map((item, i) => (i === index ? { ...item, probability: Number(e.target.value) / 100 } : item)))}
+                            value={Math.round(scenarios[idx].probability * 100)}
+                            onChange={(e) => setScenarios((items) => items.map((it, i) => (i === idx ? { ...it, probability: Number(e.target.value) / 100 } : it)))}
+                            className="num w-14 rounded border border-[var(--line)] bg-[var(--surface-muted)] px-1.5 py-1 text-right"
                           />%
                         </td>
                       </tr>
@@ -759,171 +932,15 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
                 </table>
               </div>
               {Math.abs(probabilitySum - 1) > 0.0001 && (
-                <p className="flex items-center gap-2 border-t border-[var(--line)] bg-rose-500/10 px-4 py-2 text-xs text-[var(--negative)]">
+                <p className="flex items-center gap-2 border-t border-[var(--line)] bg-rose-500/10 px-5 py-2 text-xs text-[var(--negative)]">
                   <AlertTriangle size={13} />
-                  Las probabilidades deben sumar exactamente 100%.
+                  Las probabilidades deben sumar 100%.
                 </p>
               )}
             </section>
-
-            {/* Scenario Path + Return Attribution */}
-            <div className="grid gap-5 lg:grid-cols-2">
-              <section className="panel p-4">
-                <div className="mb-3">
-                  <p className="eyebrow">Trayectoria por escenario</p>
-                  <h2 className="mt-0.5 text-sm font-bold">Valor por acción (convergencia lineal)</h2>
-                </div>
-                <div className="h-56">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={evolution} margin={{ left: -12, right: 8 }}>
-                      <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="year" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} tickFormatter={(v: number) => `A${v}`} />
-                      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
-                      <Tooltip contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--line-strong)", borderRadius: 10, fontSize: 12 }} />
-                      {scenarios.map((scenario) => (
-                        <Line
-                          key={scenario.name}
-                          type="monotone"
-                          dataKey={scenario.name}
-                          stroke={scenarioStyles[scenario.name]}
-                          strokeWidth={scenario.name === "Base" ? 2.6 : 1.7}
-                          dot={false}
-                        />
-                      ))}
-                    </ComposedChart>
-                  </ResponsiveContainer>
-                </div>
-              </section>
-
-              <section className="panel p-4">
-                <div className="mb-3">
-                  <p className="eyebrow">Descomposición del retorno · Escenario Base</p>
-                  <h2 className="mt-0.5 text-sm font-bold">¿De dónde viene la rentabilidad anual?</h2>
-                </div>
-                <div className="h-44">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={attributionData} layout="vertical" margin={{ left: 10, right: 20 }}>
-                      <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" horizontal={false} />
-                      <XAxis type="number" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} tickFormatter={(v: number) => `${v}%`} />
-                      <YAxis type="category" dataKey="name" width={72} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--foreground)" }} />
-                      <ReferenceLine x={0} stroke="var(--line-strong)" />
-                      <Tooltip contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--line-strong)", borderRadius: 10, fontSize: 12 }} formatter={(v) => [`${v}% / año`, "Contribución"]} />
-                      <Bar dataKey="value" radius={[0, 4, 4, 0]} maxBarSize={22}>
-                        {attributionData.map((entry) => (
-                          <Cell key={entry.name} fill={entry.fill} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-                <p className="mt-2 text-[10px] leading-4 text-[var(--muted)]">
-                  {totalMode && mode === "fcf"
-                    ? "En modo FCF total se separa crecimiento operativo y efecto neto de recompras/dilución."
-                    : "En modo por acción, las recompras ya están incluidas en el crecimiento del EPS/FCF por acción (sin doble conteo)."}
-                </p>
-              </section>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {calculationReady && (
-        <div className="mb-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_370px]">
-          <section className="panel min-w-0 overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
-              <div>
-                <p className="eyebrow">Matriz de sensibilidad</p>
-                <h2 className="mt-0.5 text-sm font-bold">CAGR anual según crecimiento y múltiplo de salida</h2>
-              </div>
-              <Button onClick={exportSensitivityCsv}>
-                <Download size={13} />
-                CSV
-              </Button>
-            </div>
-            <div className="overflow-x-auto p-4 scrollbar-thin">
-              <table className="w-full min-w-[540px] text-xs">
-                <thead>
-                  <tr>
-                    <th className="p-2 text-left text-[var(--muted)]">Crec. ↓ / Múlt. →</th>
-                    {sensitivityMultiples.map((multiple) => (
-                      <th key={multiple} className="num p-2 text-right">{multiple.toFixed(1)}x</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {sensitivity.map((row, rowIndex) => (
-                    <tr key={row.growthRate}>
-                      <th className="num border-t border-[var(--line)] p-2 text-left">{formatPercent(row.growthRate)}</th>
-                      {row.values.map((value, colIndex) => (
-                        <td
-                          key={colIndex}
-                          className={cn(
-                            "num border-t border-[var(--line)] p-2 text-right font-semibold",
-                            value.annualizedReturn < 0 && "bg-rose-500/12 text-[var(--negative)]",
-                            value.annualizedReturn >= requiredReturn && "bg-emerald-500/12 text-[var(--positive)]",
-                            rowIndex === 2 && colIndex === 2 && "outline outline-2 outline-[var(--brand)]",
-                          )}
-                        >
-                          {formatPercent(value.annualizedReturn)}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section className="panel p-5">
-            <div className="mb-4 flex items-center gap-2">
-              <Target size={16} className="text-[var(--brand)]" />
-              <div>
-                <p className="eyebrow">Coste de oportunidad</p>
-                <h2 className="mt-0.5 text-sm font-bold">Precio máximo de compra</h2>
-              </div>
-            </div>
-            <NumericInput
-              label="Rentabilidad anual objetivo"
-              value={Number((requiredReturn * 100).toFixed(1))}
-              onChange={(value) => setRequiredReturn(Math.max(-0.5, value / 100))}
-              suffix="%"
-              step={1}
-            />
-            <div className="my-4 rounded-xl border border-[var(--brand)]/30 bg-[var(--brand-soft)] p-4">
-              <p className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--brand)]">
-                Precio máximo hoy (Base)
-              </p>
-              <strong className="num mt-1 block text-3xl font-extrabold text-[var(--brand)]">
-                {maxPrice !== null ? formatCurrency(maxPrice, currency) : "—"}
-              </strong>
-              <p className="mt-1 text-[10.5px] text-[var(--muted)]">
-                Valor ponderado esperado: <span className="num font-bold text-[var(--foreground)]">{expected ? formatCurrency(expected.finalValuePerShare, currency) : "—"}</span> ({expected ? formatPercent(expected.annualizedReturn) : "—"} CAGR)
-              </p>
-            </div>
-            <dl className="space-y-2.5 text-xs">
-              <div className="flex justify-between">
-                <dt className="text-[var(--muted)]">Precio actual</dt>
-                <dd className="num font-bold">{formatCurrency(price, currency)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-[var(--muted)]">Descuento / Prima vs máx.</dt>
-                <dd className={cn("num font-bold", maxPrice !== null && maxPrice >= price ? "positive" : "negative")}>
-                  {maxPrice !== null && maxPrice > 0 ? formatSignedPercent(price / maxPrice - 1) : "—"}
-                </dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-[var(--muted)]">Valor de la posición ({sharesOwned})</dt>
-                <dd className="num font-bold">{formatCurrency(baseResult.positionValue, currency, 0)}</dd>
-              </div>
-            </dl>
-          </section>
+          )}
         </div>
-      )}
-
-      <p className="flex max-w-4xl gap-2 text-[10.5px] leading-4 text-[var(--muted)]">
-        <Info size={13} className="mt-0.5 shrink-0" />
-        Herramienta analítica ilustrativa, no constituye recomendación de inversión. Las proyecciones no garantizan resultados futuros y los múltiplos pueden contraerse.
-      </p>
+      </div>
     </div>
   );
 }

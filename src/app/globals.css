@@ -2,44 +2,62 @@
 
 :root,
 html.light {
-  --background: #f4f7fb;
+  --background: #f3f6fb;
   --surface: #ffffff;
   --surface-raised: #ffffff;
-  --surface-muted: #eef2f8;
-  --foreground: #0f172a;
-  --muted: #64748b;
-  --line: #e2e8f0;
-  --line-strong: #cbd5e1;
+  --surface-muted: #edf2f8;
+  --foreground: #0b1220;
+  --muted: #5c6b82;
+  --line: #dfe6f0;
+  --line-strong: #c5d0e0;
   --brand: #2563eb;
-  --brand-soft: rgba(37, 99, 235, 0.1);
+  --brand-soft: rgba(37, 99, 235, 0.11);
   --accent: #0891b2;
   --positive: #059669;
   --negative: #e11d48;
   --warning: #d97706;
-  --sidebar: #0c1220;
+  --sidebar: #0b1120;
   --sidebar-border: rgba(255, 255, 255, 0.08);
-  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -16px rgba(15, 23, 42, 0.12);
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 28px -18px rgba(15, 23, 42, 0.14);
+
+  /* Signature metric colors */
+  --c-revenue: #2563eb;
+  --c-ebit: #0891b2;
+  --c-net: #7c3aed;
+  --c-eps: #9333ea;
+  --c-fcf: #059669;
+  --c-shares: #e11d48;
+  --c-amber: #d97706;
   color-scheme: light;
 }
 
 html.dark {
-  --background: #090d14;
-  --surface: #101622;
-  --surface-raised: #161f30;
-  --surface-muted: #0d131d;
-  --foreground: #f1f5f9;
-  --muted: #8b9bb4;
-  --line: #1e293b;
-  --line-strong: #334155;
-  --brand: #5b8cff;
-  --brand-soft: rgba(91, 140, 255, 0.14);
+  --background: #080c14;
+  --surface: #0f1623;
+  --surface-raised: #162033;
+  --surface-muted: #0c121d;
+  --foreground: #f4f7fb;
+  --muted: #8ea0b8;
+  --line: #1d283b;
+  --line-strong: #31415c;
+  --brand: #4f8dff;
+  --brand-soft: rgba(79, 141, 255, 0.15);
   --accent: #22d3ee;
   --positive: #10b981;
-  --negative: #f43f5e;
-  --warning: #f59e0b;
-  --sidebar: #06090f;
+  --negative: #fb7185;
+  --warning: #fbbf24;
+  --sidebar: #060a11;
   --sidebar-border: rgba(148, 163, 184, 0.09);
-  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px -20px rgba(0, 0, 0, 0.8);
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.035) inset, 0 14px 36px -22px rgba(0, 0, 0, 0.85);
+
+  /* Signature metric colors */
+  --c-revenue: #3b82f6;
+  --c-ebit: #06b6d4;
+  --c-net: #8b5cf6;
+  --c-eps: #c084fc;
+  --c-fcf: #10b981;
+  --c-shares: #f43f5e;
+  --c-amber: #f59e0b;
   color-scheme: dark;
 }
 
@@ -56,8 +74,9 @@ body {
   margin: 0;
   color: var(--foreground);
   background:
-    radial-gradient(1200px 420px at 85% -80px, rgba(91, 140, 255, 0.07), transparent 65%),
-    radial-gradient(900px 360px at 10% -60px, rgba(34, 211, 238, 0.05), transparent 60%),
+    radial-gradient(1100px 460px at 88% -100px, rgba(59, 130, 246, 0.11), transparent 62%),
+    radial-gradient(900px 400px at 14% -80px, rgba(16, 185, 129, 0.07), transparent 58%),
+    radial-gradient(700px 320px at 52% 0%, rgba(139, 92, 246, 0.05), transparent 60%),
     var(--background);
   font-family: var(--font-sans), "Inter", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -65,7 +84,8 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
 }
 
@@ -83,35 +103,50 @@ a {
 }
 
 .main-content {
-  margin-left: 236px;
+  margin-left: 240px;
   min-width: 0;
 }
 
 .page {
   width: min(1520px, 100%);
   margin: 0 auto;
-  padding: 26px 32px 72px;
+  padding: 26px 32px 76px;
 }
 
 .panel {
   border: 1px solid var(--line);
   background: var(--surface);
-  border-radius: 12px;
+  border-radius: 14px;
   box-shadow: var(--card-shadow);
-  transition: border-color 150ms ease, background-color 150ms ease;
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
 .panel-hover:hover {
   border-color: var(--line-strong);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 16px 36px -20px rgba(59, 130, 246, 0.18);
 }
 
 .panel-hero {
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   background:
-    linear-gradient(135deg, rgba(91, 140, 255, 0.08) 0%, rgba(16, 185, 129, 0.03) 50%, transparent 100%),
+    linear-gradient(130deg, rgba(59, 130, 246, 0.12) 0%, rgba(139, 92, 246, 0.06) 45%, rgba(16, 185, 129, 0.05) 100%),
     var(--surface);
-  border-radius: 14px;
+  border-radius: 16px;
   box-shadow: var(--card-shadow);
+}
+
+.metric-card-accent {
+  position: relative;
+  overflow: hidden;
+}
+
+.metric-card-accent::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2.5px;
+  background: linear-gradient(90deg, var(--accent-color, var(--brand)), transparent 88%);
+  opacity: 0.9;
 }
 
 .eyebrow {
@@ -151,6 +186,43 @@ a {
 .scrollbar-thin {
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
+}
+
+/* Tactile sliders for Simple / Advanced valuation modes */
+.valorae-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  outline: none;
+  cursor: pointer;
+}
+
+.valorae-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--brand);
+  border: 2px solid var(--surface);
+  box-shadow: 0 2px 8px rgba(79, 141, 255, 0.45);
+  transition: transform 120ms ease;
+}
+
+.valorae-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.14);
+}
+
+.valorae-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--brand);
+  border: 2px solid var(--surface);
+  box-shadow: 0 2px 8px rgba(79, 141, 255, 0.45);
 }
 
 @media (max-width: 1023px) {

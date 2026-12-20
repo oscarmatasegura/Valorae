@@ -1,0 +1,264 @@
+import Decimal from "decimal.js";
+
+export type TransactionType = "BUY" | "SELL" | "DIVIDEND";
+
+export type PortfolioTransaction = {
+  id: string;
+  ticker: string;
+  type: TransactionType;
+  date: string;
+  shares: number;
+  price: number;
+  fee: number;
+  note?: string;
+};
+
+export type FairValueEntry = {
+  ticker: string;
+  fairValue: number;
+  targetBuyPrice: number;
+  note?: string;
+  updatedAt: string;
+};
+
+export type ThesisStatus = "watching" | "buying" | "holding" | "trimming" | "sold";
+export type MoatTrend = "widening" | "stable" | "narrowing";
+export type Conviction = "high" | "medium" | "low";
+
+export type ThesisVersion = {
+  id: string;
+  date: string;
+  summary: string;
+  moatTrend: MoatTrend;
+  status: ThesisStatus;
+  note: string;
+};
+
+export type CompanyThesis = {
+  ticker: string;
+  status: ThesisStatus;
+  conviction: Conviction;
+  moatTrend: MoatTrend;
+  summary: string;
+  catalysts: string;
+  risks: string;
+  redLines: string;
+  preEarnings?: string;
+  postEarnings?: string;
+  postMortem?: string;
+  updatedAt: string;
+  versions: ThesisVersion[];
+};
+
+export type OpenPosition = {
+  ticker: string;
+  shares: number;
+  avgCost: number;
+  costBasis: number;
+  currentPrice: number | null;
+  marketValue: number | null;
+  weight: number | null;
+  unrealizedPnl: number | null;
+  unrealizedPnlPct: number | null;
+  realizedPnl: number;
+  dividends: number;
+  totalPnl: number | null;
+  fairValue: number | null;
+  targetBuyPrice: number | null;
+  upsideToFairValue: number | null;
+  marginOfSafety: number | null;
+  belowTargetBuy: boolean;
+};
+
+export type ClosedPosition = {
+  ticker: string;
+  realizedPnl: number;
+  totalInvested: number;
+  returnPct: number | null;
+  dividends: number;
+  lastExitDate: string;
+};
+
+export type EnrichedTransaction = PortfolioTransaction & {
+  realizedPnl: number | null;
+};
+
+export type PortfolioCalculation = {
+  positions: OpenPosition[];
+  closedPositions: ClosedPosition[];
+  enrichedTransactions: EnrichedTransaction[];
+  totals: {
+    marketValue: number;
+    costBasis: number;
+    unrealizedPnl: number;
+    realizedPnl: number;
+    dividends: number;
+    totalPnl: number;
+    totalReturnPct: number | null;
+  };
+};
+
+type Ledger = {
+  shares: Decimal;
+  costBasis: Decimal;
+  realizedPnl: Decimal;
+  totalBoughtCost: Decimal;
+  dividends: Decimal;
+  lastExitDate: string;
+};
+
+export function calculatePortfolio(
+  transactions: PortfolioTransaction[],
+  currentPrices: Record<string, number>,
+  fairValues: Record<string, FairValueEntry>,
+): PortfolioCalculation {
+  const sorted = [...transactions].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id),
+  );
+
+  const ledgers = new Map<string, Ledger>();
+  const enrichedTransactions: EnrichedTransaction[] = [];
+
+  for (const tx of sorted) {
+    const ticker = tx.ticker.trim().toUpperCase();
+    const ledger: Ledger = ledgers.get(ticker) ?? {
+      shares: new Decimal(0),
+      costBasis: new Decimal(0),
+      realizedPnl: new Decimal(0),
+      totalBoughtCost: new Decimal(0),
+      dividends: new Decimal(0),
+      lastExitDate: tx.date,
+    };
+
+    const shares = new Decimal(Math.max(0, tx.shares));
+    const price = new Decimal(Math.max(0, tx.price));
+    const fee = new Decimal(Math.max(0, tx.fee || 0));
+    let txRealized: number | null = null;
+
+    if (tx.type === "BUY") {
+      const totalCost = shares.times(price).plus(fee);
+      ledger.shares = ledger.shares.plus(shares);
+      ledger.costBasis = ledger.costBasis.plus(totalCost);
+      ledger.totalBoughtCost = ledger.totalBoughtCost.plus(totalCost);
+    } else if (tx.type === "SELL") {
+      const qtyToSell = Decimal.min(shares, ledger.shares);
+      if (qtyToSell.gt(0) && ledger.shares.gt(0)) {
+        const avgCost = ledger.costBasis.div(ledger.shares);
+        const removedCost = avgCost.times(qtyToSell);
+        const proceeds = qtyToSell.times(price).minus(fee);
+        const realized = proceeds.minus(removedCost);
+        ledger.shares = ledger.shares.minus(qtyToSell);
+        ledger.costBasis = Decimal.max(0, ledger.costBasis.minus(removedCost));
+        ledger.realizedPnl = ledger.realizedPnl.plus(realized);
+        ledger.lastExitDate = tx.date;
+        txRealized = realized.toDecimalPlaces(2).toNumber();
+      }
+    } else if (tx.type === "DIVIDEND") {
+      const netDiv = shares.gt(0) ? shares.times(price).minus(fee) : price.minus(fee);
+      ledger.dividends = ledger.dividends.plus(netDiv);
+    }
+
+    ledgers.set(ticker, ledger);
+    enrichedTransactions.push({ ...tx, ticker, realizedPnl: txRealized });
+  }
+
+  let totalMarketValue = new Decimal(0);
+  let totalOpenCost = new Decimal(0);
+  let totalUnrealized = new Decimal(0);
+  let totalRealized = new Decimal(0);
+  let totalDividends = new Decimal(0);
+  let totalBoughtAll = new Decimal(0);
+
+  const rawPositions: Omit<OpenPosition, "weight">[] = [];
+  const closedPositions: ClosedPosition[] = [];
+
+  for (const [ticker, ledger] of ledgers.entries()) {
+    totalRealized = totalRealized.plus(ledger.realizedPnl);
+    totalDividends = totalDividends.plus(ledger.dividends);
+    totalBoughtAll = totalBoughtAll.plus(ledger.totalBoughtCost);
+
+    if (ledger.shares.gt(0.00001)) {
+      const avgCost = ledger.costBasis.div(ledger.shares);
+      const currentPrice = currentPrices[ticker] ?? null;
+      const marketValue = currentPrice !== null ? ledger.shares.times(currentPrice) : null;
+      const unrealized = marketValue !== null ? marketValue.minus(ledger.costBasis) : null;
+      const unrealizedPct = unrealized !== null && ledger.costBasis.gt(0)
+        ? unrealized.div(ledger.costBasis).toNumber()
+        : null;
+
+      if (marketValue !== null) totalMarketValue = totalMarketValue.plus(marketValue);
+      totalOpenCost = totalOpenCost.plus(ledger.costBasis);
+      if (unrealized !== null) totalUnrealized = totalUnrealized.plus(unrealized);
+
+      const fvEntry = fairValues[ticker];
+      const fv = fvEntry?.fairValue ?? null;
+      const targetBuy = fvEntry?.targetBuyPrice ?? null;
+      const upside = fv !== null && currentPrice !== null && currentPrice > 0
+        ? fv / currentPrice - 1
+        : null;
+      const mos = fv !== null && fv > 0 && currentPrice !== null
+        ? 1 - currentPrice / fv
+        : null;
+
+      rawPositions.push({
+        ticker,
+        shares: ledger.shares.toDecimalPlaces(4).toNumber(),
+        avgCost: avgCost.toDecimalPlaces(2).toNumber(),
+        costBasis: ledger.costBasis.toDecimalPlaces(2).toNumber(),
+        currentPrice,
+        marketValue: marketValue !== null ? marketValue.toDecimalPlaces(2).toNumber() : null,
+        unrealizedPnl: unrealized !== null ? unrealized.toDecimalPlaces(2).toNumber() : null,
+        unrealizedPnlPct: unrealizedPct !== null ? Number(unrealizedPct.toFixed(4)) : null,
+        realizedPnl: ledger.realizedPnl.toDecimalPlaces(2).toNumber(),
+        dividends: ledger.dividends.toDecimalPlaces(2).toNumber(),
+        totalPnl: unrealized !== null
+          ? unrealized.plus(ledger.realizedPnl).plus(ledger.dividends).toDecimalPlaces(2).toNumber()
+          : null,
+        fairValue: fv,
+        targetBuyPrice: targetBuy,
+        upsideToFairValue: upside !== null ? Number(upside.toFixed(4)) : null,
+        marginOfSafety: mos !== null ? Number(mos.toFixed(4)) : null,
+        belowTargetBuy: Boolean(targetBuy !== null && currentPrice !== null && currentPrice <= targetBuy),
+      });
+    } else if (ledger.totalBoughtCost.gt(0)) {
+      closedPositions.push({
+        ticker,
+        realizedPnl: ledger.realizedPnl.toDecimalPlaces(2).toNumber(),
+        totalInvested: ledger.totalBoughtCost.toDecimalPlaces(2).toNumber(),
+        returnPct: ledger.totalBoughtCost.gt(0)
+          ? ledger.realizedPnl.plus(ledger.dividends).div(ledger.totalBoughtCost).toDecimalPlaces(4).toNumber()
+          : null,
+        dividends: ledger.dividends.toDecimalPlaces(2).toNumber(),
+        lastExitDate: ledger.lastExitDate,
+      });
+    }
+  }
+
+  const positions: OpenPosition[] = rawPositions
+    .map((p) => ({
+      ...p,
+      weight: p.marketValue !== null && totalMarketValue.gt(0)
+        ? Number((p.marketValue / totalMarketValue.toNumber()).toFixed(4))
+        : null,
+    }))
+    .sort((a, b) => (b.weight ?? -1) - (a.weight ?? -1));
+
+  const totalPnl = totalUnrealized.plus(totalRealized).plus(totalDividends);
+
+  return {
+    positions,
+    closedPositions: closedPositions.sort((a, b) => b.lastExitDate.localeCompare(a.lastExitDate)),
+    enrichedTransactions: [...enrichedTransactions].reverse(),
+    totals: {
+      marketValue: totalMarketValue.toDecimalPlaces(2).toNumber(),
+      costBasis: totalOpenCost.toDecimalPlaces(2).toNumber(),
+      unrealizedPnl: totalUnrealized.toDecimalPlaces(2).toNumber(),
+      realizedPnl: totalRealized.toDecimalPlaces(2).toNumber(),
+      dividends: totalDividends.toDecimalPlaces(2).toNumber(),
+      totalPnl: totalPnl.toDecimalPlaces(2).toNumber(),
+      totalReturnPct: totalBoughtAll.gt(0)
+        ? totalPnl.div(totalBoughtAll).toDecimalPlaces(4).toNumber()
+        : null,
+    },
+  };
+}

@@ -110,4 +110,15 @@ describe("FCF return calculator", () => {
     expect(dilution.finalMetricPerShare).toBeLessThan(buyback.finalMetricPerShare);
     expect(dilution.attribution.shareCountCagr).toBeLessThan(0);
   });
+
+  it("supports optional share-count adjustment in EPS advanced mode", () => {
+    const withoutBuybacks = calculateReturnScenario({ ...base, annualShareChange: 0 });
+    const withBuybacks = calculateReturnScenario({
+      ...base,
+      annualShareChange: -0.03,
+      applyShareChangeInPerShareMode: true,
+    });
+    expect(withBuybacks.finalMetricPerShare).toBeGreaterThan(withoutBuybacks.finalMetricPerShare);
+    expect(withBuybacks.attribution.shareCountCagr).toBeGreaterThan(0);
+  });
 });

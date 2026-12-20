@@ -10,6 +10,8 @@
 
 Valorae reúne las cuentas de una empresa, una calculadora de valoración y un asistente de investigación. Elige una acción, comprueba qué expectativas refleja su precio y anota qué te haría cambiar de opinión.
 
+Las capturas muestran la interfaz en inglés. Elige **ES** o **EN** en la barra superior. Valorae recuerda tu elección en este navegador.
+
 ![Panel de nueve cotizadas ordenadas por calidad](docs/screenshots/dashboard.png)
 
 <a id="tour"></a>

@@ -8,7 +8,7 @@
 
 </div>
 
-Valorae brings company financials, valuation scenarios and a research assistant into one Spanish-language workspace. Start with a stock, check what the price implies and record what would change your mind.
+Valorae brings company financials, valuation scenarios and a research assistant into one workspace. Choose **EN** or **ES** in the top bar. Valorae remembers your choice in this browser. Start with a stock, check what the price implies and record what would change your mind.
 
 ![Watchlist of nine public companies ranked by quality](docs/screenshots/dashboard.png)
 
@@ -23,7 +23,7 @@ Follow **NVIDIA (NVDA)** from a watchlist of nine public companies to a reverse 
 
 ### 01 · How profitable is the business?
 
-Open **NVDA** and select **Ver origen** to inspect the data. The 66.1% operating margin shown here means NVIDIA earned $66.10 in operating profit per $100 of sales.
+Open **NVDA** and select **View sources** to inspect the data. The 66.1% operating margin shown here means NVIDIA earned $66.10 in operating profit per $100 of sales.
 
 ![NVIDIA overview, margins and quality breakdown](docs/screenshots/company.png)
 
@@ -37,15 +37,15 @@ A discounted cash flow model (DCF) estimates what future cash is worth today. **
 
 ### 03 · Can I reproduce the answer?
 
-Open **Investigación IA**, enter `NVDA` in the ticker field and ask this question in Spanish.
+Open **AI Research**, enter `NVDA` in the ticker field and ask this question.
 
-> ¿Qué crecimiento descuenta el precio de NVIDIA según el Reverse DCF?
+> What growth does NVIDIA’s share price imply using reverse DCF?
 
 The execution log shows two steps. The assistant retrieves financial metrics and runs the reverse valuation. This capture uses the rule-based planner with Gemini disabled. The same **13.8%** appears in both views.
 
 ![Research assistant showing both tool calls and the calculated result](docs/screenshots/research.png)
 
-**Next,** use **Comparador** to check peers, save your assumptions in **Mis Tesis**, or track positions and dividends in **Mi Cartera**. Export a JSON backup from **Configuración** before switching browsers.
+**Next,** use **Compare** to check peers, save your assumptions in **My theses**, or track positions and dividends in **My portfolio**. Export a JSON backup from **Settings** before switching browsers.
 
 <a id="demo"></a>
 ## Run locally
@@ -58,7 +58,7 @@ $env:FINANCIAL_DATA_PROVIDER = "free"
 pnpm dev
 ```
 
-Open [Dashboard](http://localhost:3000/dashboard) → **Cotizadas reales** → [NVDA](http://localhost:3000/company/NVDA) → [DCF](http://localhost:3000/calculators/dcf?ticker=NVDA) → [Investigación IA](http://localhost:3000/research).
+Open [Dashboard](http://localhost:3000/dashboard) → **EN** → **Live stocks** → [NVDA](http://localhost:3000/company/NVDA) → [DCF](http://localhost:3000/calculators/dcf?ticker=NVDA) → [AI Research](http://localhost:3000/research).
 
 <details>
 <summary><strong>Optional setup · live data, filings and Gemini</strong></summary>
@@ -68,7 +68,7 @@ Use [.env.example](.env.example) as a template for a private `.env`. Remove the 
 | Feature | Setup |
 | --- | --- |
 | SEC EDGAR + Yahoo Finance | `FINANCIAL_DATA_PROVIDER=free` · Set `SEC_USER_AGENT` to your app name and a valid contact. |
-| SEC document search | In **Investigación IA**, select a real ticker such as MSFT and click **Indexar filings SEC** before searching. |
+| SEC document search | In **AI Research**, select a real ticker such as MSFT and click **Index SEC filings** before searching. |
 | Thesis and portfolio reviews | Set `GEMINI_API_KEY` and choose an available `GEMINI_MODEL`. Requests can consume quota and send content to Google. |
 | Document vectors | Local word hashing by default. Set `RAG_EMBEDDING_PROVIDER=gemini` with a key for remote embeddings. |
 | Massive | `FINANCIAL_DATA_PROVIDER=massive` + `FINANCIAL_DATA_API_KEY` |

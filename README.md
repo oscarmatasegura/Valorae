@@ -10,26 +10,26 @@
 
 Valorae brings company financials, valuation scenarios and a research assistant into one Spanish-language workspace. Start with a stock, check what the price implies and record what would change your mind.
 
-![Demo watchlist with five fictional companies ranked by quality](docs/screenshots/dashboard.png)
+![Watchlist of nine public companies ranked by quality](docs/screenshots/dashboard.png)
 
 <a id="tour"></a>
 ## One stock, three questions
 
-All four screenshots use **NOVA**, a fictional software company, or its demo peers. The figures come from the app’s demo dataset.
+Follow **NVIDIA (NVDA)** from a watchlist of nine public companies to a reverse valuation. Figures reflect the app at capture time and change with market data.
 
 | Share price | Discount rate | Time horizon | Implied annual cash flow growth |
 | :---: | :---: | :---: | :---: |
-| **$96.40** | **10%** | **5 years** | **14.9%** |
+| **$141.22** | **10%** | **5 years** | **13.8%** |
 
 ### 01 · How profitable is the business?
 
-Open **NOVA** from the demo list. Its operating margin is 25%, so the company earns $25 in operating profit for every $100 in sales. Use **Ver origen** to inspect the data behind the figures.
+Open **NVDA** and select **Ver origen** to inspect the data. The 66.1% operating margin shown here means NVIDIA earned $66.10 in operating profit per $100 of sales.
 
-![NovaCloud Systems overview, margins and quality breakdown](docs/screenshots/company.png)
+![NVIDIA overview, margins and quality breakdown](docs/screenshots/company.png)
 
 ### 02 · How much growth does the price imply?
 
-A discounted cash flow model (DCF) estimates what future cash is worth today. **Reverse DCF** starts from the share price and solves for growth. With 10% as the discount rate and 3% growth after year five, NOVA needs **14.9% annual free cash flow growth** for five years under this model.
+A discounted cash flow model (DCF) estimates what future cash is worth today. **Reverse DCF** starts from the share price and solves for growth. With 10% as the discount rate and 3% growth after year five, NVDA needs **13.8% annual free cash flow growth** for five years under this model.
 
 ![DCF calculator with adjustable assumptions and the implied growth rate](docs/screenshots/dcf.png)
 
@@ -37,28 +37,28 @@ A discounted cash flow model (DCF) estimates what future cash is worth today. **
 
 ### 03 · Can I reproduce the answer?
 
-Open **Investigación IA**, enter `NOVA` in the ticker field and ask this question in Spanish.
+Open **Investigación IA**, enter `NVDA` in the ticker field and ask this question in Spanish.
 
-> ¿Qué crecimiento descuenta el precio de NOVA según el Reverse DCF?
+> ¿Qué crecimiento descuenta el precio de NVIDIA según el Reverse DCF?
 
-The execution log shows two steps. The assistant retrieves financial metrics and runs the reverse valuation. This capture uses the rule-based planner with Gemini disabled. The same **14.9%** appears in both views.
+The execution log shows two steps. The assistant retrieves financial metrics and runs the reverse valuation. This capture uses the rule-based planner with Gemini disabled. The same **13.8%** appears in both views.
 
 ![Research assistant showing both tool calls and the calculated result](docs/screenshots/research.png)
 
 **Next,** use **Comparador** to check peers, save your assumptions in **Mis Tesis**, or track positions and dividends in **Mi Cartera**. Export a JSON backup from **Configuración** before switching browsers.
 
 <a id="demo"></a>
-## Run the demo
+## Run locally
 
-With Node.js 22.12+ and pnpm installed, run the following in PowerShell from a fresh checkout. The walkthrough needs no database or API key. Keep Gemini unconfigured to reproduce the rule-based response.
+With Node.js 22.12+ and pnpm installed, run the following in PowerShell from a fresh checkout. Set SEC_USER_AGENT in .env to your app name and a valid contact. Live data requires internet access. The walkthrough needs no database or API key. Keep Gemini unconfigured to reproduce the rule-based response.
 
 ```powershell
 pnpm install --frozen-lockfile
-$env:FINANCIAL_DATA_PROVIDER = "mock"
+$env:FINANCIAL_DATA_PROVIDER = "free"
 pnpm dev
 ```
 
-Open [Dashboard](http://localhost:3000/dashboard) → **Demo (5)** → [NOVA](http://localhost:3000/company/NOVA) → [DCF](http://localhost:3000/calculators/dcf?ticker=NOVA) → [Investigación IA](http://localhost:3000/research).
+Open [Dashboard](http://localhost:3000/dashboard) → **Cotizadas reales** → [NVDA](http://localhost:3000/company/NVDA) → [DCF](http://localhost:3000/calculators/dcf?ticker=NVDA) → [Investigación IA](http://localhost:3000/research).
 
 <details>
 <summary><strong>Optional setup · live data, filings and Gemini</strong></summary>

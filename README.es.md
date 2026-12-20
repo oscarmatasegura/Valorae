@@ -10,26 +10,26 @@
 
 Valorae reúne las cuentas de una empresa, una calculadora de valoración y un asistente de investigación. Elige una acción, comprueba qué expectativas refleja su precio y anota qué te haría cambiar de opinión.
 
-![Panel de demostración con cinco empresas ficticias ordenadas por calidad](docs/screenshots/dashboard.png)
+![Panel de nueve cotizadas ordenadas por calidad](docs/screenshots/dashboard.png)
 
 <a id="tour"></a>
 ## Una acción, tres preguntas
 
-Las cuatro capturas muestran **NOVA**, una empresa ficticia de software, o sus competidoras de demostración. Las cifras proceden de los datos de ejemplo de la aplicación.
+Seguimos a **NVIDIA (NVDA)** desde un panel de nueve cotizadas hasta la valoración inversa. Las cifras reflejan el momento de la captura y pueden cambiar al actualizarse los datos.
 
 | Precio por acción | Tasa de descuento | Horizonte | Crecimiento anual implícito del flujo de caja |
 | :---: | :---: | :---: | :---: |
-| **96,40 USD** | **10 %** | **5 años** | **14,9 %** |
+| **141,22 USD** | **10 %** | **5 años** | **13,8 %** |
 
 ### 01 · ¿Qué rentabilidad obtiene el negocio?
 
-Abre **NOVA** desde la lista de demostración. Su margen operativo es del 25 %. Por cada 100 dólares de ventas, la empresa obtiene 25 de beneficio operativo. Pulsa **Ver origen** para consultar la procedencia de los datos.
+Abre **NVDA** y pulsa **Ver origen** para consultar las fuentes. El margen operativo del 66,1 % de la captura equivale a 66,10 dólares de beneficio operativo por cada 100 de ventas.
 
-![Ficha de NovaCloud Systems con márgenes y desglose de la calidad del negocio](docs/screenshots/company.png)
+![Ficha de NVIDIA con márgenes y desglose de la calidad del negocio](docs/screenshots/company.png)
 
 ### 02 · ¿Qué crecimiento exige el precio?
 
-El descuento de flujos de caja (DCF) estima cuánto vale hoy el dinero que generará la empresa. El **Reverse DCF** parte del precio y calcula el crecimiento necesario para justificarlo. Con una tasa de descuento del 10 % y un crecimiento del 3 % a partir del sexto año, NOVA necesitaría aumentar su flujo de caja libre un **14,9 % anual** durante cinco años según el modelo.
+El descuento de flujos de caja (DCF) estima cuánto vale hoy el dinero que generará la empresa. El **Reverse DCF** parte del precio y calcula el crecimiento necesario para justificarlo. Con una tasa de descuento del 10 % y un crecimiento del 3 % a partir del sexto año, NVDA necesitaría aumentar su flujo de caja libre un **13,8 % anual** durante cinco años según el modelo.
 
 ![Calculadora DCF con supuestos ajustables y crecimiento implícito](docs/screenshots/dcf.png)
 
@@ -37,33 +37,33 @@ El descuento de flujos de caja (DCF) estima cuánto vale hoy el dinero que gener
 
 ### 03 · ¿Puedo reproducir el resultado?
 
-En **Investigación IA**, escribe `NOVA` en el campo del símbolo bursátil y haz esta pregunta.
+En **Investigación IA**, escribe `NVDA` en el campo del símbolo bursátil y haz esta pregunta.
 
-> ¿Qué crecimiento descuenta el precio de NOVA según el Reverse DCF?
+> ¿Qué crecimiento descuenta el precio de NVIDIA según el Reverse DCF?
 
-El registro muestra dos pasos. El asistente consulta las métricas y ejecuta la valoración inversa. En esta captura funciona con reglas y Gemini está desactivado. El **14,9 %** coincide con el de la calculadora.
+El registro muestra dos pasos. El asistente consulta las métricas y ejecuta la valoración inversa. En esta captura funciona con reglas y Gemini está desactivado. El **13,8 %** coincide con el de la calculadora.
 
 ![Asistente de investigación con las dos herramientas utilizadas y el resultado del cálculo](docs/screenshots/research.png)
 
 **Para continuar**, usa **Comparador** para contrastar empresas, guarda tus supuestos en **Mis Tesis** o registra posiciones y dividendos en **Mi Cartera**. Antes de cambiar de navegador, exporta una copia JSON desde **Configuración**.
 
 <a id="demo"></a>
-## Probar la demo
+## Probar en local
 
-Con Node.js 22.12 o posterior y pnpm instalados, ejecuta estos comandos en PowerShell desde una copia nueva del repositorio. El recorrido funciona sin base de datos ni claves. Deja Gemini sin configurar para reproducir la respuesta basada en reglas.
+Con Node.js 22.12 o posterior y pnpm instalados, ejecuta estos comandos en PowerShell desde una copia nueva del repositorio. Configura SEC_USER_AGENT en .env con el nombre de la aplicación y un contacto válido. Los datos reales requieren conexión a internet. El recorrido funciona sin base de datos ni claves. Deja Gemini sin configurar para reproducir la respuesta basada en reglas.
 
 ```powershell
 pnpm install --frozen-lockfile
-$env:FINANCIAL_DATA_PROVIDER = "mock"
+$env:FINANCIAL_DATA_PROVIDER = "free"
 pnpm dev
 ```
 
-Abre [Dashboard](http://localhost:3000/dashboard) → **Demo (5)** → [NOVA](http://localhost:3000/company/NOVA) → [DCF](http://localhost:3000/calculators/dcf?ticker=NOVA) → [Investigación IA](http://localhost:3000/research).
+Abre [Dashboard](http://localhost:3000/dashboard) → **Cotizadas reales** → [NVDA](http://localhost:3000/company/NVDA) → [DCF](http://localhost:3000/calculators/dcf?ticker=NVDA) → [Investigación IA](http://localhost:3000/research).
 
 <details>
 <summary><strong>Configuración opcional · datos reales, informes y Gemini</strong></summary>
 
-Usa [.env.example](.env.example) como plantilla para un archivo privado `.env`. Abre una terminal nueva para evitar la variable temporal de la demo y reinicia el servidor.
+Usa [.env.example](.env.example) como plantilla para un archivo privado `.env`. Abre una terminal nueva para evitar la variable temporal y reinicia el servidor.
 
 | Función | Configuración |
 | --- | --- |

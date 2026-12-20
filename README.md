@@ -1,102 +1,106 @@
+<div align="center">
+
 # Valorae
 
-**Valorae** es una plataforma visual y *local-first* de **análisis fundamental, valoración cuantitativa, seguimiento de cartera y auditoría de tesis con IA**, diseñada para inversores **Quality / Growth / GARP** (inspirada en Qualtrim, Fiscal.ai y InvestingPro).
+**How fast would a company have to grow to justify today’s share price?**
 
-Funciona **a coste \$0** con datos reales en vivo (**SEC EDGAR XBRL + Yahoo Finance**) o en **modo demo offline** (5 empresas con 10 años de histórico).
+[Español](README.es.md) · [Visual tour](#tour) · [Run locally](#demo) · [Engineering](#engineering)
 
----
+</div>
 
-## Características principales
+Valorae brings company financials, valuation scenarios and a research assistant into one Spanish-language workspace. Start with a stock, check what the price implies and record what would change your mind.
 
-- **Dashboard híbrido (`Cotizadas reales` / `Demo offline`)**: Watchlist inteligente con `GOOGL, META, NVDA, TSM, ORCL, BABA, MSFT, AAPL, AMZN`, sparklines, Quality Score, ROIC, FCF Yield/EV, Forward P/E y **Reverse DCF** implícito en precio.
-- **Estimaciones S&P 500 (`/estimates`)**: Explorador de las **503 empresas del S&P 500** con búsqueda instantánea, filtros por sector GICS en español, carga paginada en lotes (caché servidor 6 h), ordenación por Forward P/E (`FY1`/`FY2`), crecimiento EPS, **revisiones a 90 días** y upside al precio objetivo de consenso.
-- **Ficha de empresa completa (`/company/[ticker]`)**:
-  - Cabecera con rango de 52 semanas, Market Cap/EV reales y formato numérico sin `K` (millones enteros `$7,000 M` y `T` para trillions).
-  - **Pestaña Estimaciones**: Forward P/E (`FY1`, `FY2`, `NTM` interpolado), barra visual de precio objetivo (mín/media/máx), revisiones de EPS a 30d/90d y fecha de próximos resultados.
-  - **Chart Wall (5A por defecto)** + **Chart Studio** + exportador nativo **PNG 2x** y **Snapshot Card 16:9**.
-  - **Quality Scorecard v2** (4 pilares ponderables 0–100) estrictamente separado del **Score de Valoración**.
-  - **Valoración Histórica *point-in-time*** y tabla financiera con fórmulas en tooltips y exportación **CSV**.
-- **Calculadoras Simple / Avanzado**: **Retorno EPS**, **Retorno FCF** (sin doble conteo de recompras) y **DCF / Reverse DCF** con matriz de sensibilidad 5×5 y *"Guardar como mi Fair Value"*.
-- **Mi Cartera y Perfil (`/portfolio`)**: KPIs ponderados por peso, Donut por Empresa/Sector/Arquetipo, posiciones con hidratación de precios en vivo, **Modo Privacidad**, botón **Ejemplo real (6)** (`GOOGL, META, NVDA, TSM, ORCL, BABA`), **Fair Values y MoS**, historial de movimientos y **Diario de Tesis** con versiones.
-- **Auditor IA de Tesis y Cartera (*Grounded Gemini*)**:
-  - Contrasta tu tesis o tu cartera completa frente a un **dossier financiero JSON precalculado y verificado en servidor** (`gemini-3.5-flash-lite`), validado estrictamente con `responseSchema` + **Zod**.
-  - **Privacidad por diseño**: en la auditoría de cartera **nunca** se envían importes absolutos ni número de acciones, solo pesos relativos (`%`), métricas y resúmenes de tesis.
-  - Protegido con **rate limiting por IP y presupuesto diario global**.
-- **Configuración personalizable (`/settings`)**: objetivo anual (*hurdle rate*), WACC, MoS, horizonte por defecto, etiquetas en barras, pesos del Quality Scorecard con presets, modelo Gemini y backup JSON.
+![Demo watchlist with five fictional companies ranked by quality](docs/screenshots/dashboard.png)
 
----
+<a id="tour"></a>
+## One stock, three questions
 
-## Arquitectura
+All four screenshots use **NOVA**, a fictional software company, or its demo peers. The figures come from the app’s demo dataset.
 
-```mermaid
-flowchart LR
-  UI["Next.js 16 + React 19 UI\n(Recharts · Tailwind v4 · Dark/Light)"]
-  Store["localStorage Workspace\n(Cartera · Fair Values · Tesis · Ajustes)"]
-  API["Next.js Route Handlers\n(/api/company-dataset · /api/estimates/batch\n/api/portfolio/quotes · /api/dashboard/watchlist)"]
-  AI["Auditor IA Server-Only\n(Rate Limiter · Dossier Precalculado · Zod)"]
-  Providers["FinancialDataProvider\n(SEC EDGAR · Yahoo Finance · Massive · Mock)"]
-  Gemini["Google Gemini API\n(gemini-3.5-flash-lite · JSON Schema)"]
+| Share price | Discount rate | Time horizon | Implied annual cash flow growth |
+| :---: | :---: | :---: | :---: |
+| **$96.40** | **10%** | **5 years** | **14.9%** |
 
-  UI <--> Store
-  UI --> API
-  UI --> AI
-  API --> Providers
-  AI --> Providers
-  AI --> Gemini
-```
+### 01 · How profitable is the business?
 
----
+Open **NOVA** from the demo list. Its operating margin is 25%, so the company earns $25 in operating profit for every $100 in sales. Use **Ver origen** to inspect the data behind the figures.
 
-## Decisiones técnicas destacadas
+![NovaCloud Systems overview, margins and quality breakdown](docs/screenshots/company.png)
 
-1. **Pureza matemática (`decimal.js`)**: todas las fórmulas de rentabilidad, ROIC medio, FCF ex-SBC, DCF y Reverse DCF viven en módulos puros en `src/lib/financial/` (cero imports de React o base de datos).
-2. **Rigor estricto con los datos (`null ≠ 0`)**: si un dato no existe (p. ej. un filing extranjero incompleto), se muestra `—` / `N/M`. Nunca se sustituye por `0` ni se inventan cifras con un LLM.
-3. **Normalización multi-fuente real**:
-   - SEC EDGAR XBRL (`us-gaap` + `ifrs-full` en formularios `20-F`) con escalado de ratios **ADR** (`TSM 5:1`, `BABA 8:1`).
-   - Fusión inteligente con Yahoo Finance `fundamentals-timeseries` + FX en vivo (`TWD=X`, `CNY=X`) usando ventana **`±10 días`** para calendarios fiscales de 52 semanas (sin duplicar trimestres en `NVDA`/`ORCL`).
-   - Detección automática de divisa del EPS de consenso (`TSM` USD/ADR vs `BABA` CNY/ADR) para evitar errores de escala en el Forward P/E.
-4. **IA anti-alucinación**: las comparaciones numéricas críticas (`upsideToFairValuePct`, `marginOfSafetyPct`, `priceVsTargetBuyStatus`) se precalculan en TypeScript antes de pasar el dossier a Gemini, y toda respuesta pasa por validación Zod.
+### 02 · How much growth does the price imply?
 
----
+A discounted cash flow model (DCF) estimates what future cash is worth today. **Reverse DCF** starts from the share price and solves for growth. With 10% as the discount rate and 3% growth after year five, NOVA needs **14.9% annual free cash flow growth** for five years under this model.
 
-## Arranque local
+![DCF calculator with adjustable assumptions and the implied growth rate](docs/screenshots/dcf.png)
 
-Requisitos: Node.js 22+ (y pnpm o npm).
+**Try it.** change the discount rate while keeping the other inputs fixed. Watch how the growth requirement changes. The result depends on your assumptions.
+
+### 03 · Can I reproduce the answer?
+
+Open **Investigación IA**, enter `NOVA` in the ticker field and ask this question in Spanish.
+
+> ¿Qué crecimiento descuenta el precio de NOVA según el Reverse DCF?
+
+The execution log shows two steps. The assistant retrieves financial metrics and runs the reverse valuation. This capture uses the rule-based planner with Gemini disabled. The same **14.9%** appears in both views.
+
+![Research assistant showing both tool calls and the calculated result](docs/screenshots/research.png)
+
+**Next,** use **Comparador** to check peers, save your assumptions in **Mis Tesis**, or track positions and dividends in **Mi Cartera**. Export a JSON backup from **Configuración** before switching browsers.
+
+<a id="demo"></a>
+## Run the demo
+
+With Node.js 22.12+ and pnpm installed, run the following in PowerShell from a fresh checkout. The walkthrough needs no database or API key. Keep Gemini unconfigured to reproduce the rule-based response.
 
 ```powershell
-pnpm install
-Copy-Item .env.example .env -ErrorAction SilentlyContinue
+pnpm install --frozen-lockfile
+$env:FINANCIAL_DATA_PROVIDER = "mock"
 pnpm dev
 ```
 
-Abre `http://localhost:3000`.
+Open [Dashboard](http://localhost:3000/dashboard) → **Demo (5)** → [NOVA](http://localhost:3000/company/NOVA) → [DCF](http://localhost:3000/calculators/dcf?ticker=NOVA) → [Investigación IA](http://localhost:3000/research).
 
-### Variables de entorno (`.env`)
+<details>
+<summary><strong>Optional setup · live data, filings and Gemini</strong></summary>
 
-| Variable | Por defecto | Descripción |
-| :--- | :--- | :--- |
-| `FINANCIAL_DATA_PROVIDER` | `"free"` | `"free"` (SEC EDGAR + Yahoo en vivo), `"massive"` (requiere API key) o `"mock"` (offline). |
-| `FINANCIAL_DATA_API_KEY` | `""` | Opcional, solo si usas `FINANCIAL_DATA_PROVIDER="massive"`. |
-| `SEC_USER_AGENT` | `"Valorae ..."` | Identificación recomendada por la SEC para `data.sec.gov`. |
-| `GEMINI_API_KEY` | `""` | Clave server-only de Google AI Studio para los auditores de tesis y cartera. |
-| `GEMINI_MODEL` | `"gemini-3.5-flash-lite"` | Modelo de Gemini por defecto (configurable también en `/settings`). |
-| `AI_RATE_LIMIT_PER_HOUR` | `"20"` | Máximo de auditorías IA por IP y hora. |
-| `AI_DAILY_GLOBAL_LIMIT` | `"150"` | Tope diario global de auditorías IA para proteger la cuota. |
+Use [.env.example](.env.example) as a template for a private `.env`. Remove the shell override above or open a fresh terminal, then restart the server.
 
----
+| Feature | Setup |
+| --- | --- |
+| SEC EDGAR + Yahoo Finance | `FINANCIAL_DATA_PROVIDER=free` · Set `SEC_USER_AGENT` to your app name and a valid contact. |
+| SEC document search | In **Investigación IA**, select a real ticker such as MSFT and click **Indexar filings SEC** before searching. |
+| Thesis and portfolio reviews | Set `GEMINI_API_KEY` and choose an available `GEMINI_MODEL`. Requests can consume quota and send content to Google. |
+| Document vectors | Local word hashing by default. Set `RAG_EMBEDDING_PROVIDER=gemini` with a key for remote embeddings. |
+| Massive | `FINANCIAL_DATA_PROVIDER=massive` + `FINANCIAL_DATA_API_KEY` |
 
-## Despliegue en Vercel
+</details>
 
-1. Importa el repositorio `https://github.com/oscarmatasegura/Valorae` en [Vercel](https://vercel.com).
-2. Añade las variables de entorno anteriores en **Project Settings → Environment Variables** (mantén `FINANCIAL_DATA_PROVIDER="free"`).
-3. El script `build` ya usa `next build --webpack` para compilaciones deterministas.
-4. Despliega y obtendrás tu URL pública lista para enlazar en tu currículum y GitHub.
+<a id="engineering"></a>
+## How the answer is built
 
-*(Nota: los datos de cartera y tesis son local-first en `localStorage`, con exportación/importación Backup JSON en `/settings`.)*
+```mermaid
+flowchart TD
+  A[SEC XBRL · Yahoo · Demo] --> B[TypeScript · Decimal.js]
+  B --> C[14 tools · Zod]
+  D[SEC filings] --> E[Sections · BM25 + vectors]
+  E --> F[Rank fusion · RRF]
+  F --> C
+  C --> G[Rule-based summary]
+  C --> H[Optional Gemini summary]
+  G --> I[Next.js · React]
+  H --> I
+```
 
----
+| Inspect the code | What to look for |
+| --- | --- |
+| [Valuation](src/lib/financial/dcf.ts) · [Data lineage](src/lib/trust/) | Financial functions calculate values. Missing data appears as **—** or **N/M**. |
+| [Planner](src/lib/agent/orchestrator.ts) · [Tools](src/lib/agent/tools.ts) | Rules select tools from the question. Gemini can summarize their outputs. |
+| [Document retrieval](src/lib/rag/retrieval.ts) | Combines keyword and vector rankings to retrieve passages from indexed filings. |
+| [Thesis checks](src/lib/ai/verification.ts) · [Tests](tests/) | Checks evidence references in thesis reviews. Interpretations still require human review. |
 
-## Verificación
+**Storage.** Portfolios and theses live in browser storage. The [filing index](src/server/repositories/local-document-store.ts) uses server memory and local files. The [Prisma schema](prisma/schema.prisma) and [pgvector configuration](docker-compose.yml) are groundwork for database persistence. The walkthrough uses local storage throughout.
+
+### Reproduce the checks
 
 ```powershell
 pnpm typecheck
@@ -105,8 +109,8 @@ pnpm test
 pnpm build
 ```
 
+The test suite covers financial calculations, retrieval and tool behavior. Measuring Gemini’s accuracy on real analyst questions remains open work.
+
 ---
 
-## Aviso legal
-
-Los datos demo son ficticios y los datos reales provienen de fuentes públicas (SEC EDGAR y Yahoo Finance). Valorae tiene fines analíticos y educativos y no constituye asesoramiento financiero.
+For research and education only. Check original filings and model assumptions before drawing conclusions.

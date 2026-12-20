@@ -64,7 +64,7 @@ describe("SEC Company Facts normalization", () => {
     expect(q4?.source).toMatch(/Calculated from SEC/);
   });
 
-  it("prefers the newest filing date for restatements", () => {
+  it("uses latest restated values while preserving initial point-in-time filingDate", () => {
     const restated = structuredClone(fixture);
     restated.facts["us-gaap"]!.RevenueFromContractWithCustomerExcludingAssessedTax.units.USD.push({
       ...annual,
@@ -74,7 +74,31 @@ describe("SEC Company Facts normalization", () => {
     });
     const result = normalizeSecCompanyFacts(restated);
     expect(result.annual[0].revenue).toBe(105);
-    expect(result.annual[0].filingDate).toBe("2026-02-15");
+    expect(result.annual[0].filingDate).toBe("2025-02-15");
+  });
+
+  it("assigns unique IDs and correct fiscal years when one 10-K reports comparative years", () => {
+    const comparative: SecCompanyFacts = {
+      cik: 9999,
+      entityName: "Comparative Corp",
+      facts: {
+        "us-gaap": {
+          RevenueFromContractWithCustomerExcludingAssessedTax: {
+            units: {
+              USD: [
+                { start: "2023-01-01", end: "2023-12-31", fy: 2025, fp: "FY", form: "10-K", filed: "2026-02-20", accn: "0001193125-26-277521", val: 80_000_000 },
+                { start: "2024-01-01", end: "2024-12-31", fy: 2025, fp: "FY", form: "10-K", filed: "2026-02-20", accn: "0001193125-26-277521", val: 95_000_000 },
+                { start: "2025-01-01", end: "2025-12-31", fy: 2025, fp: "FY", form: "10-K", filed: "2026-02-20", accn: "0001193125-26-277521", val: 110_000_000 },
+              ],
+            },
+          },
+        },
+      },
+    };
+    const result = normalizeSecCompanyFacts(comparative);
+    expect(result.annual).toHaveLength(3);
+    expect(new Set(result.annual.map((p) => p.id)).size).toBe(3);
+    expect(result.annual.map((p) => p.label)).toEqual(["FY 2023", "FY 2024", "FY 2025"]);
   });
 
   it("converts SEC year-to-date cash flows into standalone quarters", () => {

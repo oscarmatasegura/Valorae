@@ -216,13 +216,16 @@ function createPeriod(
   const shareRepurchases = absOrNull(scale(selectRawValue(facts, "shareRepurchases", anchor.end, mode)));
   const dividendsPaid = absOrNull(scale(selectRawValue(facts, "dividendsPaid", anchor.end, mode)));
   const totalAssets = scale(selectRawValue(facts, "totalAssets", anchor.end, "balance"));
-  const fiscalYear = anchor.fy ?? Number(anchor.end.slice(0, 4));
+  const endYear = Number(anchor.end.slice(0, 4));
+  const fiscalYear = anchor.fy && anchor.fy <= endYear && endYear - anchor.fy <= 1
+    ? anchor.fy
+    : endYear;
   const fiscalQuarter = mode === "quarterly" && anchor.fp?.match(/^Q[1-4]$/)
     ? Number(anchor.fp.slice(1))
     : undefined;
 
   return {
-    id: `sec-${anchor.accn ?? anchor.end}-${mode}`,
+    id: `sec-${anchor.end}-${mode}`,
     label: mode === "annual" ? `FY ${fiscalYear}` : `Q${fiscalQuarter ?? "?"} ${fiscalYear}`,
     fiscalYear,
     fiscalQuarter,
@@ -257,8 +260,9 @@ function createPeriod(
 
 function uniqueAnchors(entries: SecFactEntry[]) {
   const byEnd = new Map<string, SecFactEntry>();
-  // Keep the most recently filed anchor per periodEnd to capture restatements.
-  for (const entry of [...entries].sort((a, b) => b.filed.localeCompare(a.filed))) {
+  // Keep the earliest filing anchor per periodEnd for true point-in-time metadata
+  // (fy, fp, filingDate); selectRawValue sorts descending to pick latest restatements.
+  for (const entry of [...entries].sort((a, b) => a.filed.localeCompare(b.filed))) {
     if (!byEnd.has(entry.end)) byEnd.set(entry.end, entry);
   }
   return [...byEnd.values()].sort((a, b) => a.end.localeCompare(b.end));
@@ -320,7 +324,7 @@ function deriveFourthQuarters(annual: FinancialPeriod[], quarters: FinancialPeri
     if (firstThree.length !== 3 || quarters.some((quarter) => quarter.fiscalYear === year.fiscalYear && quarter.fiscalQuarter === 4)) continue;
     const q4: FinancialPeriod = {
       ...year,
-      id: `sec-derived-${year.fiscalYear}-q4`,
+      id: `sec-derived-${year.periodEnd}-q4`,
       label: `Q4 ${year.fiscalYear}`,
       fiscalQuarter: 4,
       source: `Calculated from SEC XBRL · FY ${year.fiscalYear} minus Q1–Q3`,

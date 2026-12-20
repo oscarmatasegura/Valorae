@@ -17,12 +17,12 @@
 - `src/server/services/` — `company-service.ts`, `calculator-preset-service.ts`.
 - `src/app/` — `/dashboard`, `/company/[ticker]`, `/compare`, `/portfolio`, `/theses`, `/calculators/{eps-return,fcf-return,dcf}`, `/api/{companies,calculator-preset,company-dataset}`.
 - `src/components/` — `layout/` (incl. `command-palette.tsx` `Ctrl+K`), `charts/` (`metric-bar-card.tsx`, `chart-studio.tsx`, `chart-export-modal.tsx`, `chart-wall.tsx` 5A default), `calculators/` (modos `Simple`/`Avanzado` + pestañas), `portfolio/`, `thesis/`, `financials/`, `compare/`, `dashboard/`.
-- `tests/` — 8 suites (**36 tests**).
+- `tests/` — 8 suites (**37 tests**).
 
 ## Última verificación (2026-12-20)
 - `tsc --noEmit`: exit `0`
 - `eslint .`: exit `0` (0 errores, 0 warnings)
-- `vitest run`: exit `0` (**8 suites / 36 tests**)
+- `vitest run`: exit `0` (**8 suites / 37 tests**)
 - `next build`: exit `0`
 
 ## Trampas conocidas del entorno

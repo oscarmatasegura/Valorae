@@ -4,6 +4,12 @@ Añadir nuevas entradas **arriba** (máx. 6 líneas por entrada). Eliminar la 6�
 
 ---
 
+## 2026-12-20 · antigravity · Fix duplicate SEC keys
+- Hecho: Corregido `sec-companyfacts.ts`: `id` ahora usa `sec-${anchor.end}-${mode}` (y `sec-derived-${year.periodEnd}-q4`) evitando colisiones React cuando un mismo 10-K (`accn`) reporta varios años comparativos; `uniqueAnchors` conserva el primer `filed` (*point-in-time*) y `fiscalYear` evita copiar el `fy` del filing posterior.
+- Verificado: `tsc 0` · `eslint 0` · `vitest 8/8 (37 tests)` · `next build`.
+- Bloqueos / Notas: Ninguno. Pusheado en `main`.
+- Siguiente paso: Conectar sync opcional PostgreSQL (`T-201`), KPIs sectoriales (`T-204`) o importador CSV (`T-301`).
+
 ## 2026-12-20 · antigravity · Scorecard v2 + Formato M/T
 - Hecho: Quality Scorecard v2 separado en **Calidad del Negocio** (4 pilares ponderados 35/25/20/20, medianas 5A, ROIC sobre IC medio, FCF ex-SBC, penalización `0` real en estados negativos) vs **Score Valoración** independiente (FCF/EV, EV/EBIT, PEG con EPS, Reverse DCF 5A). Formateo sin `K`: millones enteros (`$7,000 M`) y `T` para trillions (`$3.42T`).
 - Verificado: `tsc 0` · `eslint 0` · `vitest 8/8 (36 tests)` · `next build`.

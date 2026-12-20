@@ -17,7 +17,10 @@ type SecConcept = { units: Record<string, SecFactEntry[]> };
 export type SecCompanyFacts = {
   cik: number;
   entityName: string;
-  facts: { "us-gaap"?: Record<string, SecConcept> };
+  facts: {
+    "us-gaap"?: Record<string, SecConcept>;
+    "ifrs-full"?: Record<string, SecConcept>;
+  };
 };
 
 const concepts = {
@@ -26,34 +29,48 @@ const concepts = {
     "RevenueFromContractWithCustomerIncludingAssessedTax",
     "SalesRevenueNet",
     "Revenues",
+    "Revenue",
   ],
-  costOfRevenue: ["CostOfRevenue", "CostOfGoodsAndServicesSold"],
+  costOfRevenue: ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfSales"],
   grossProfit: ["GrossProfit"],
-  operatingIncome: ["OperatingIncomeLoss"],
+  operatingIncome: ["OperatingIncomeLoss", "ProfitLossFromOperatingActivities"],
   netIncome: ["NetIncomeLoss", "ProfitLoss"],
-  eps: ["EarningsPerShareDiluted"],
-  operatingCashFlow: ["NetCashProvidedByUsedInOperatingActivities"],
+  eps: ["EarningsPerShareDiluted", "DilutedEarningsLossPerShare"],
+  operatingCashFlow: [
+    "NetCashProvidedByUsedInOperatingActivities",
+    "CashFlowsFromUsedInOperatingActivities",
+  ],
   capitalExpenditures: [
     "PaymentsToAcquirePropertyPlantAndEquipment",
     "PaymentsForAdditionsToPropertyPlantAndEquipment",
+    "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
   ],
-  dilutedShares: ["WeightedAverageNumberOfDilutedSharesOutstanding"],
+  dilutedShares: [
+    "WeightedAverageNumberOfDilutedSharesOutstanding",
+    "AdjustedWeightedAverageShares",
+    "WeightedAverageShares",
+  ],
   cash: [
     "CashAndCashEquivalentsAtCarryingValue",
     "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+    "CashAndCashEquivalents",
   ],
   debtCurrent: [
     "LongTermDebtAndFinanceLeaseObligationsCurrent",
     "LongTermDebtCurrent",
     "ShortTermBorrowings",
+    "CurrentFinancialLiabilities",
   ],
   debtNoncurrent: [
     "LongTermDebtAndFinanceLeaseObligationsNoncurrent",
     "LongTermDebtNoncurrent",
+    "NoncurrentFinancialLiabilities",
+    "Borrowings",
   ],
   equity: [
     "StockholdersEquity",
     "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+    "Equity",
   ],
   totalAssets: ["Assets"],
   stockBasedCompensation: [
@@ -67,6 +84,7 @@ const concepts = {
   dividendsPaid: [
     "PaymentsOfDividendsCommonStock",
     "PaymentsOfDividends",
+    "DividendsPaidClassifiedAsFinancingActivities",
   ],
   interestExpense: [
     "InterestExpense",
@@ -103,7 +121,7 @@ function allEntries(facts: Record<string, SecConcept>, key: ConceptKey) {
 function matchesMode(entry: SecFactEntry, mode: PeriodMode) {
   const days = durationDays(entry);
   if (mode === "balance") return !entry.start;
-  if (mode === "annual") return entry.form === "10-K" && days !== null && days >= 250 && days <= 450;
+  if (mode === "annual") return (entry.form === "10-K" || entry.form === "20-F") && days !== null && days >= 250 && days <= 450;
   return entry.form === "10-Q" && days !== null && days >= 60 && days <= 120;
 }
 
@@ -193,6 +211,7 @@ function createPeriod(
   facts: Record<string, SecConcept>,
   anchor: SecFactEntry,
   mode: "annual" | "quarterly",
+  adrRatio = 1,
 ): FinancialPeriod {
   const revenue = scale(selectRawValue(facts, "revenue", anchor.end, mode));
   const costOfRevenue = scale(selectRawValue(facts, "costOfRevenue", anchor.end, mode));
@@ -238,13 +257,19 @@ function createPeriod(
     grossProfit: reportedGrossProfit ?? (revenue !== null && costOfRevenue !== null ? revenue - costOfRevenue : null),
     operatingIncome,
     netIncome: scale(selectRawValue(facts, "netIncome", anchor.end, mode)),
-    eps: selectRawValue(facts, "eps", anchor.end, mode),
+    eps: (() => {
+      const rawEps = selectRawValue(facts, "eps", anchor.end, mode);
+      return rawEps === null ? null : rawEps * adrRatio;
+    })(),
     operatingCashFlow,
     capitalExpenditures,
     freeCashFlow: operatingCashFlow !== null && capitalExpenditures !== null
       ? operatingCashFlow - capitalExpenditures
       : null,
-    dilutedShares: scale(selectRawValue(facts, "dilutedShares", anchor.end, mode)),
+    dilutedShares: (() => {
+      const rawShares = scale(selectRawValue(facts, "dilutedShares", anchor.end, mode));
+      return rawShares === null ? null : rawShares / adrRatio;
+    })(),
     cash: scale(selectRawValue(facts, "cash", anchor.end, "balance")),
     totalDebt,
     totalEquity: scale(selectRawValue(facts, "equity", anchor.end, "balance")),
@@ -352,8 +377,15 @@ function deriveFourthQuarters(annual: FinancialPeriod[], quarters: FinancialPeri
   return derived;
 }
 
-export function normalizeSecCompanyFacts(payload: SecCompanyFacts) {
-  const facts = payload.facts["us-gaap"] ?? {};
+export function normalizeSecCompanyFacts(
+  payload: SecCompanyFacts,
+  options?: { adrRatio?: number },
+) {
+  const adrRatio = options?.adrRatio && options.adrRatio > 0 ? options.adrRatio : 1;
+  const facts = {
+    ...(payload.facts["ifrs-full"] ?? {}),
+    ...(payload.facts["us-gaap"] ?? {}),
+  };
   const anchorKeys: ConceptKey[] = ["revenue", "netIncome", "operatingCashFlow"];
   const candidates = anchorKeys.flatMap((key) => allEntries(facts, key));
   const annualAnchors = uniqueAnchors(candidates.filter((entry) => matchesMode(entry, "annual")));
@@ -362,10 +394,10 @@ export function normalizeSecCompanyFacts(payload: SecCompanyFacts) {
       (entry) => matchesMode(entry, "quarterly") && /^Q[1-3]$/.test(entry.fp ?? ""),
     ),
   );
-  const annual = annualAnchors.map((anchor) => createPeriod(facts, anchor, "annual")).slice(-12);
+  const annual = annualAnchors.map((anchor) => createPeriod(facts, anchor, "annual", adrRatio)).slice(-12);
   const reportedQuarters = hydrateQuarterlyCashFlows(
     facts,
-    quarterlyAnchors.map((anchor) => createPeriod(facts, anchor, "quarterly")),
+    quarterlyAnchors.map((anchor) => createPeriod(facts, anchor, "quarterly", adrRatio)),
     quarterlyAnchors,
   );
   const quarterly = [...reportedQuarters, ...deriveFourthQuarters(annual, reportedQuarters)]
@@ -377,20 +409,22 @@ export function normalizeSecCompanyFacts(payload: SecCompanyFacts) {
 export class SecCompanyFactsClient {
   private readonly cache = new Map<string, { expiresAt: number; value: ReturnType<typeof normalizeSecCompanyFacts> }>();
 
-  async getFinancials(cik: string) {
+  async getFinancials(cik: string, options?: { adrRatio?: number }) {
     const paddedCik = cik.replace(/\D/g, "").padStart(10, "0");
-    const cached = this.cache.get(paddedCik);
+    const adrRatio = options?.adrRatio && options.adrRatio > 0 ? options.adrRatio : 1;
+    const cacheKey = `${paddedCik}:${adrRatio}`;
+    const cached = this.cache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) return cached.value;
     const response = await fetch(`https://data.sec.gov/api/xbrl/companyfacts/CIK${paddedCik}.json`, {
       headers: {
-        "User-Agent": process.env.SEC_USER_AGENT ?? "Valorae local research contact@localhost.invalid",
+        "User-Agent": process.env.SEC_USER_AGENT ?? "Valorae local research contact@valorae.local",
         Accept: "application/json",
       },
       cache: "no-store",
     });
     if (!response.ok) throw new Error(`SEC Company Facts request failed with HTTP ${response.status}`);
-    const value = normalizeSecCompanyFacts(await response.json() as SecCompanyFacts);
-    this.cache.set(paddedCik, { expiresAt: Date.now() + 21_600_000, value });
+    const value = normalizeSecCompanyFacts(await response.json() as SecCompanyFacts, { adrRatio });
+    this.cache.set(cacheKey, { expiresAt: Date.now() + 21_600_000, value });
     return value;
   }
 }

@@ -117,4 +117,47 @@ describe("SEC Company Facts normalization", () => {
     expect(reported.map((period) => period.capitalExpenditures)).toEqual([1, 1, 1]);
     expect(result.quarterly.find((period) => period.fiscalQuarter === 4)?.freeCashFlow).toBe(4);
   });
+
+  it("normalizes IFRS 20-F filings with ADR ratio scaling", () => {
+    const ifrsFixture: SecCompanyFacts = {
+      cik: 1046179,
+      entityName: "TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD",
+      facts: {
+        "ifrs-full": {
+          Revenue: {
+            units: {
+              USD: [{ start: "2024-01-01", end: "2024-12-31", val: 88_000_000_000, form: "20-F", fy: 2024, filed: "2025-04-17" }],
+            },
+          },
+          ProfitLossFromOperatingActivities: {
+            units: {
+              USD: [{ start: "2024-01-01", end: "2024-12-31", val: 40_000_000_000, form: "20-F", fy: 2024, filed: "2025-04-17" }],
+            },
+          },
+          ProfitLoss: {
+            units: {
+              USD: [{ start: "2024-01-01", end: "2024-12-31", val: 35_000_000_000, form: "20-F", fy: 2024, filed: "2025-04-17" }],
+            },
+          },
+          DilutedEarningsLossPerShare: {
+            units: {
+              "USD/shares": [{ start: "2024-01-01", end: "2024-12-31", val: 1.36, form: "20-F", fy: 2024, filed: "2025-04-17" }],
+            },
+          },
+          AdjustedWeightedAverageShares: {
+            units: {
+              shares: [{ start: "2024-01-01", end: "2024-12-31", val: 25_930_000_000, form: "20-F", fy: 2024, filed: "2025-04-17" }],
+            },
+          },
+        },
+      },
+    };
+
+    const result = normalizeSecCompanyFacts(ifrsFixture, { adrRatio: 5 });
+    expect(result.annual).toHaveLength(1);
+    expect(result.annual[0].revenue).toBe(88_000);
+    expect(result.annual[0].operatingIncome).toBe(40_000);
+    expect(result.annual[0].eps).toBeCloseTo(6.8, 2);
+    expect(result.annual[0].dilutedShares).toBeCloseTo(5_186, 0);
+  });
 });

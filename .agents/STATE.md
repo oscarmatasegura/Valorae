@@ -3,30 +3,30 @@
 > Mantener estrictamente **< 80 líneas**. Sobrescribir al cerrar sesión (no apilar historial aquí).
 
 - **Actualizado**: 2026-12-20 (`antigravity`)
-- **Fase actual**: **Auditor IA de Cartera + Fair Value precalculado (Gemini 3.5 Flash-Lite)**
+- **Fase actual**: **Proveedor gratuito en vivo (SEC EDGAR + Yahoo Finance) + Cartera real 6 cotizadas + Auditor Gemini**
 - **Siguiente hito**: Persistencia PostgreSQL (`T-201`), KPIs sectoriales (`T-204`) o importador CSV (`T-301`).
 - **Git**: Rama `main` sincronizada con `https://github.com/oscarmatasegura/Valorae`.
 
 ## Mapa compacto del código
 - `src/types/` — `financial.ts`, `calculator.ts`.
 - `src/lib/formatting/numbers.ts` — sin `K`: millones enteros (`$7,000 M`) y `T` para trillions (`$3.42T`).
-- `src/lib/financial/` — `metrics.ts` (incl. `returnOnAverageInvestedCapital`, `fcfExSbcConversion`, `fcfYieldOnEv`), `ttm.ts`, `returns.ts`, `dcf.ts`, `insights.ts` (Quality Scorecard v2 separado de Valoración), `valuation-history.ts`, `portfolio.ts`.
-- `src/lib/ai/thesis-audit.ts` — Dossier financiero compacto (con Fair Value/MoS/zona compra precalculados), prompt grounded anti-alucinación, `extractGeminiJsonText` y esquemas Zod/JSON.
-- `src/lib/ai/portfolio-audit.ts` — Dossier de cartera sin importes absolutos (pesos %, métricas ponderadas, zonas de compra, tesis faltantes), prompt CIO y esquemas Zod/JSON para Gemini.
-- `src/lib/storage/user-workspace.ts` — Store reactivo `localStorage` (`valorae-workspace-v1`) con `settings` (`gemini-3.5-flash-lite`), `lastPortfolioAudit`, backup JSON y auditorías.
+- `src/lib/financial/` — `metrics.ts`, `ttm.ts`, `returns.ts`, `dcf.ts`, `insights.ts` (Quality Scorecard v2 separado de Valoración), `valuation-history.ts`, `portfolio.ts`.
+- `src/lib/ai/thesis-audit.ts` — Dossier financiero compacto (con Fair Value/MoS/zona compra precalculados), `extractGeminiJsonText` y esquemas Zod/JSON.
+- `src/lib/ai/portfolio-audit.ts` — Dossier de cartera sin importes absolutos, prompt CIO y esquemas Zod/JSON para Gemini.
+- `src/lib/storage/user-workspace.ts` — Store `localStorage` (`valorae-workspace-v1`) con `settings`, `lastPortfolioAudit` y preset `REAL_SAMPLE_WORKSPACE` (`GOOGL, META, NVDA, TSM, ORCL, BABA`).
 - `src/lib/export/chart-png.ts` — Exportador nativo SVG → Canvas PNG 2x y Snapshot Card 16:9.
-- `src/lib/providers/` — `mock/` (5 empresas, 10A), `massive/`, `sec/sec-companyfacts.ts`.
+- `src/lib/providers/` — `live/sec-yahoo-provider.ts` (`$0` SEC EDGAR + Yahoo Finance), `sec/sec-companyfacts.ts` (`us-gaap` + `ifrs-full` + `20-F` + `adrRatio`), `massive/`, `mock/`.
 - `src/server/services/` — `company-service.ts`, `calculator-preset-service.ts`.
-- `src/app/` — `/dashboard`, `/company/[ticker]`, `/compare`, `/portfolio`, `/theses`, `/settings`, `/calculators/{eps-return,fcf-return,dcf}`, `/api/{companies,calculator-preset,company-dataset,assistant/status,assistant/thesis-review,assistant/portfolio-review}`.
-- `src/components/` — `layout/`, `charts/`, `calculators/`, `portfolio/` (incl. `portfolio-ai-auditor.tsx`), `thesis/`, `settings/`, `financials/`, `compare/`, `dashboard/`.
-- `tests/` — 10 suites (**46 tests**).
+- `src/app/` — `/dashboard`, `/company/[ticker]`, `/compare`, `/portfolio`, `/theses`, `/settings`, `/calculators/{eps-return,fcf-return,dcf}`, `/api/{companies,calculator-preset,company-dataset,portfolio/quotes,assistant/status,assistant/thesis-review,assistant/portfolio-review}`.
+- `src/components/` — `layout/`, `charts/`, `calculators/`, `portfolio/` (hidratación en vivo + botón `Ejemplo real (6)` + `portfolio-ai-auditor.tsx`), `thesis/`, `settings/`, `financials/`, `compare/`, `dashboard/`.
+- `tests/` — 10 suites (**47 tests**).
 
 ## Última verificación (2026-12-20)
 - `tsc --noEmit`: exit `0`
 - `eslint .`: exit `0` (0 errores, 0 warnings)
-- `vitest run`: exit `0` (**10 suites / 46 tests**)
-- `next build --webpack`: exit `0` (**17/17 rutas**)
-- Pruebas en vivo: `POST /api/assistant/portfolio-review` y `POST /api/assistant/thesis-review` (HTTP `200`, `gemini-3.5-flash-lite`).
+- `vitest run`: exit `0` (**10 suites / 47 tests**)
+- `next build --webpack`: exit `0` (**18/18 rutas**)
+- Pruebas en vivo: `POST /api/portfolio/quotes` + `POST /api/assistant/portfolio-review` con `GOOGL, META, NVDA, TSM, ORCL, BABA` (HTTP `200`).
 
 ## Trampas conocidas del entorno
 1. **PowerShell 5.1**: usar `;` (no `&&`) y `.\node_modules\.bin\<tool>.cmd`.

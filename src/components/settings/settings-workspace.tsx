@@ -376,8 +376,11 @@ export function SettingsWorkspace() {
               <Upload size={13} /> Importar Backup JSON
             </Button>
             <input ref={fileInputRef} type="file" accept="application/json" className="hidden" onChange={handleImport} />
+            <Button onClick={() => { workspaceActions.loadRealSamplePortfolio(); flashSaved(); }}>
+              <RotateCcw size={13} /> Cargar ejemplo real (6 cotizadas)
+            </Button>
             <Button onClick={() => { workspaceActions.restoreSampleWorkspace(); flashSaved(); }}>
-              <RotateCcw size={13} /> Restaurar ejemplo
+              <RotateCcw size={13} /> Restaurar demo offline
             </Button>
             <Button onClick={() => { workspaceActions.resetSettings(); flashSaved(); }}>
               Restablecer ajustes

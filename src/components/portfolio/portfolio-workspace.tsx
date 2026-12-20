@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import {
@@ -51,6 +51,9 @@ export function PortfolioWorkspace({
   const [auditRunSignal, setAuditRunSignal] = useState(0);
   const lowerTabsRef = useRef<HTMLDivElement>(null);
   const [donutView, setDonutView] = useState<DonutView>("company");
+  const [livePrices, setLivePrices] = useState<Record<string, number>>(initialPrices);
+  const [liveMeta, setLiveMeta] = useState<Record<string, PortfolioCompanyMeta>>(companyMeta);
+  const [loadingQuotes, setLoadingQuotes] = useState(false);
   const [showAddTx, setShowAddTx] = useState(false);
   const [filterTicker, setFilterTicker] = useState("");
   const [editingFvTicker, setEditingFvTicker] = useState<string | null>(null);
@@ -67,13 +70,60 @@ export function PortfolioWorkspace({
   const [txNote, setTxNote] = useState("");
 
   const baseCurr = workspace.settings.baseCurrency;
+  const activeTickersKey = useMemo(() => {
+    const set = new Set<string>([
+      ...workspace.transactions.map((t) => t.ticker.trim().toUpperCase()),
+      ...Object.keys(workspace.fairValues),
+    ]);
+    return [...set].sort().join(",");
+  }, [workspace.transactions, workspace.fairValues]);
+
+  const weightsKey = useMemo(
+    () => JSON.stringify(workspace.settings.qualityWeights),
+    [workspace.settings.qualityWeights],
+  );
+
+  useEffect(() => {
+    if (!activeTickersKey) return;
+    const tickers = activeTickersKey.split(",").filter(Boolean);
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      setLoadingQuotes(true);
+      try {
+        const res = await fetch("/api/portfolio/quotes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tickers,
+            qualityWeights: JSON.parse(weightsKey),
+          }),
+        });
+        if (!res.ok || !active) return;
+        const data = await res.json() as {
+          prices: Record<string, number>;
+          meta: Record<string, PortfolioCompanyMeta>;
+        };
+        if (active) {
+          setLivePrices((prev) => ({ ...prev, ...data.prices }));
+          setLiveMeta((prev) => ({ ...prev, ...data.meta }));
+        }
+      } catch {} finally {
+        if (active) setLoadingQuotes(false);
+      }
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [activeTickersKey, weightsKey]);
+
   const calc = useMemo(
-    () => calculatePortfolio(workspace.transactions, initialPrices, workspace.fairValues),
-    [workspace.transactions, initialPrices, workspace.fairValues],
+    () => calculatePortfolio(workspace.transactions, livePrices, workspace.fairValues),
+    [workspace.transactions, livePrices, workspace.fairValues],
   );
   const quality = useMemo(
-    () => calculatePortfolioQuality(calc.positions, companyMeta),
-    [calc.positions, companyMeta],
+    () => calculatePortfolioQuality(calc.positions, liveMeta),
+    [calc.positions, liveMeta],
   );
 
   const mask = (text: string) => (workspace.privacyMode ? "••••" : text);
@@ -91,9 +141,9 @@ export function PortfolioWorkspace({
       .map((p, idx) => ({
         name: p.ticker,
         value: Number(((p.weight ?? 0) * 100).toFixed(1)),
-        color: companyMeta[p.ticker]?.accent ?? DONUT_COLORS[idx % DONUT_COLORS.length],
+        color: liveMeta[p.ticker]?.accent ?? DONUT_COLORS[idx % DONUT_COLORS.length],
       }));
-  }, [donutView, quality, calc.positions, companyMeta]);
+  }, [donutView, quality, calc.positions, liveMeta]);
 
   // All Fair Values (held + watchlist)
   const fvTickers = useMemo(() => {
@@ -106,7 +156,7 @@ export function PortfolioWorkspace({
 
   function openTxFor(ticker: string) {
     setTxTicker(ticker);
-    setTxPrice(String(initialPrices[ticker] ?? 0));
+    setTxPrice(String(livePrices[ticker] ?? initialPrices[ticker] ?? 0));
     setShowAddTx(true);
   }
 
@@ -188,6 +238,18 @@ export function PortfolioWorkspace({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {loadingQuotes && (
+            <span className="rounded-full bg-[var(--surface-muted)] px-2.5 py-1 text-[10px] font-bold text-[var(--muted)]">
+              Actualizando precios…
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => workspaceActions.loadRealSamplePortfolio()}
+            className="focus-ring inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-xs font-bold hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          >
+            Ejemplo real (6)
+          </button>
           <button
             type="button"
             onClick={openPortfolioAudit}
@@ -445,7 +507,7 @@ export function PortfolioWorkspace({
           ) : (
             <div className="divide-y divide-[var(--line)]">
               {calc.positions.map((pos) => {
-                const meta = companyMeta[pos.ticker];
+                const meta = liveMeta[pos.ticker];
                 const curr = meta?.currency ?? baseCurr;
                 const returnPct = pos.unrealizedPnlPct ?? 0;
                 return (
@@ -643,9 +705,9 @@ export function PortfolioWorkspace({
                 <tbody>
                   {fvTickers.map((ticker) => {
                     const entry = workspace.fairValues[ticker];
-                    const meta = companyMeta[ticker];
+                    const meta = liveMeta[ticker];
                     const curr = meta?.currency ?? baseCurr;
-                    const price = initialPrices[ticker] ?? null;
+                    const price = livePrices[ticker] ?? null;
                     const fv = entry?.fairValue ?? null;
                     const mos = fv && price !== null && fv > 0 ? 1 - price / fv : null;
                     const upside = fv && price !== null && price > 0 ? fv / price - 1 : null;
@@ -735,7 +797,7 @@ export function PortfolioWorkspace({
                         </span>
                       </td>
                       <td className="num px-3 py-2.5 text-right">{mask(tx.shares.toFixed(2))}</td>
-                      <td className="num px-3 py-2.5 text-right font-semibold">{formatCurrency(tx.price, companyMeta[tx.ticker]?.currency ?? baseCurr)}</td>
+                      <td className="num px-3 py-2.5 text-right font-semibold">{formatCurrency(tx.price, liveMeta[tx.ticker]?.currency ?? baseCurr)}</td>
                       <td className={cn("num px-3 py-2.5 text-right font-bold", tx.realizedPnl === null ? "text-[var(--muted)]" : tx.realizedPnl >= 0 ? "positive" : "negative")}>
                         {tx.realizedPnl === null ? "—" : mask(formatCurrency(tx.realizedPnl, baseCurr))}
                       </td>

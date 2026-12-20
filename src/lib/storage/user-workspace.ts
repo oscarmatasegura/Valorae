@@ -116,6 +116,83 @@ const SAMPLE_WORKSPACE: UserWorkspace = {
   },
 };
 
+export const REAL_SAMPLE_WORKSPACE: Pick<UserWorkspace, "transactions" | "fairValues" | "theses"> = {
+  transactions: [
+    { id: "real-1", ticker: "GOOGL", type: "BUY", date: "2024-04-12", shares: 22, price: 158.0, fee: 2, note: "Posición core en Search, YouTube y Cloud" },
+    { id: "real-2", ticker: "META", type: "BUY", date: "2024-05-20", shares: 7, price: 468.0, fee: 2, note: "Efecto de red global y mejora de márgenes" },
+    { id: "real-3", ticker: "NVDA", type: "BUY", date: "2024-08-05", shares: 34, price: 102.0, fee: 2, note: "Infraestructura clave de entrenamiento e inferencia IA" },
+    { id: "real-4", ticker: "TSM", type: "BUY", date: "2024-09-18", shares: 11, price: 172.0, fee: 2, note: "Fundición líder indispensable para nodos avanzados" },
+    { id: "real-5", ticker: "ORCL", type: "BUY", date: "2025-02-10", shares: 22, price: 145.0, fee: 2, note: "Aceleración de OCI y cartera RPO en expansión" },
+    { id: "real-6", ticker: "BABA", type: "BUY", date: "2024-11-15", shares: 24, price: 89.0, fee: 2, note: "Posición oportunista en China con valoración deprimida" },
+  ],
+  fairValues: {
+    GOOGL: { ticker: "GOOGL", fairValue: 330, targetBuyPrice: 270, note: "Calidad compounder · Cloud y Search", updatedAt: "2026-12-20" },
+    META: { ticker: "META", fairValue: 780, targetBuyPrice: 640, note: "Publicidad digital + disciplina en costes", updatedAt: "2026-12-20" },
+    NVDA: { ticker: "NVDA", fairValue: 185, targetBuyPrice: 145, note: "Liderazgo CUDA y demanda de centros de datos", updatedAt: "2026-12-20" },
+    TSM: { ticker: "TSM", fairValue: 390, targetBuyPrice: 320, note: "Poder de fijación de precios en 3nm/2nm", updatedAt: "2026-12-20" },
+    ORCL: { ticker: "ORCL", fairValue: 155, targetBuyPrice: 120, note: "Vigilar CapEx y FCF tras inversión cloud", updatedAt: "2026-12-20" },
+    BABA: { ticker: "BABA", fairValue: 125, targetBuyPrice: 88, note: "Exigir mayor MoS por riesgo regulatorio/geopolítico", updatedAt: "2026-12-20" },
+  },
+  theses: {
+    GOOGL: {
+      ticker: "GOOGL",
+      status: "holding",
+      conviction: "high",
+      moatTrend: "stable",
+      summary: "Ecosistema dominante en búsquedas, YouTube y Android con fuerte crecimiento rentable en Google Cloud, caja neta y recompras constantes.",
+      catalysts: "Monetización de IA en Search, expansión de márgenes en Cloud y crecimiento de YouTube.",
+      risks: "Disrupción de búsquedas por IA, presión regulatoria antimonopolio y fuerte aumento de CapEx.",
+      redLines: "Pérdida sostenida de cuota en búsquedas o deterioro estructural del margen operativo por debajo del 24%.",
+      updatedAt: "2026-12-20",
+      versions: [
+        { id: "v-googl-1", date: "2026-12-20", summary: "Tesis inicial en Alphabet.", moatTrend: "stable", status: "holding", note: "Carga ejemplo real" },
+      ],
+    },
+    META: {
+      ticker: "META",
+      status: "holding",
+      conviction: "high",
+      moatTrend: "widening",
+      summary: "Efectos de red difíciles de replicar con más de 3.000 millones de usuarios diarios y gran apalancamiento operativo gracias a IA publicitaria.",
+      catalysts: "Monetización de WhatsApp Business, mejora de ROAS con IA y expansión de Reels.",
+      risks: "Gasto elevado en Reality Labs/IA, ciclicidad publicitaria y regulación de privacidad.",
+      redLines: "Desaceleración de ingresos publicitarios acompañada de caída de margen FCF bajo el 20%.",
+      updatedAt: "2026-12-20",
+      versions: [
+        { id: "v-meta-1", date: "2026-12-20", summary: "Tesis inicial en Meta Platforms.", moatTrend: "widening", status: "holding", note: "Carga ejemplo real" },
+      ],
+    },
+    NVDA: {
+      ticker: "NVDA",
+      status: "holding",
+      conviction: "high",
+      moatTrend: "widening",
+      summary: "Estándar de facto en computación acelerada e IA gracias a la integración vertical de GPUs, redes y ecosistema de software CUDA.",
+      catalysts: "Adopción de inferencia empresarial, nuevas arquitecturas de datacenter y software recurrente.",
+      risks: "Ciclicidad del CapEx de hyperscalers, competencia de chips ASIC propios y restricciones de exportación.",
+      redLines: "Compresión sostenida de margen bruto por debajo del 65% o pérdida clara de tracción de CUDA.",
+      updatedAt: "2026-12-20",
+      versions: [
+        { id: "v-nvda-1", date: "2026-12-20", summary: "Tesis inicial en NVIDIA.", moatTrend: "widening", status: "holding", note: "Carga ejemplo real" },
+      ],
+    },
+    TSM: {
+      ticker: "TSM",
+      status: "holding",
+      conviction: "medium",
+      moatTrend: "widening",
+      summary: "Fundición de referencia para semiconductores de vanguardia con escala, yields y capacidad de reinversión sin rival real en nodos líderes.",
+      catalysts: "Subida de precios en nodos avanzados, empaquetado CoWoS y diversificación de fábricas en EE. UU. y Japón.",
+      risks: "Riesgo geopolítico en Taiwán, alta intensidad de CapEx y ciclicidad del sector.",
+      redLines: "Pérdida de liderazgo tecnológico en el próximo nodo o caída persistente de márgenes brutos.",
+      updatedAt: "2026-12-20",
+      versions: [
+        { id: "v-tsm-1", date: "2026-12-20", summary: "Tesis inicial en TSMC.", moatTrend: "widening", status: "holding", note: "Carga ejemplo real" },
+      ],
+    },
+  },
+};
+
 const LEGACY_GEMINI_MODELS = new Set([
   "gemini-2.5-flash-lite",
   "gemini-2.5-flash",
@@ -365,5 +442,17 @@ export const workspaceActions = {
   restoreSampleWorkspace() {
     const current = readSnapshot();
     persist({ ...SAMPLE_WORKSPACE, settings: current.settings, lastPortfolioAudit: undefined });
+  },
+
+  loadRealSamplePortfolio() {
+    const current = readSnapshot();
+    persist({
+      privacyMode: current.privacyMode,
+      settings: current.settings,
+      transactions: REAL_SAMPLE_WORKSPACE.transactions,
+      fairValues: REAL_SAMPLE_WORKSPACE.fairValues,
+      theses: REAL_SAMPLE_WORKSPACE.theses,
+      lastPortfolioAudit: undefined,
+    });
   },
 };

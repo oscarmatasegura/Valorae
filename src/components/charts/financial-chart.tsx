@@ -12,7 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import type { FinancialPeriod } from "@/types/financial";
-import { formatCompact, formatCurrency } from "@/lib/formatting/numbers";
+import { formatCompact, formatCurrency, formatMillions } from "@/lib/formatting/numbers";
 
 export type FinancialMetricKey = "revenue" | "freeCashFlow" | "eps" | "dilutedShares" | "operatingIncome" | "netIncome";
 
@@ -28,7 +28,7 @@ const labels: Record<FinancialMetricKey, string> = {
 function formatSeriesValue(key: FinancialMetricKey, value: number, currency?: string) {
   if (key === "eps") return formatCurrency(value, currency ?? "USD", 2);
   if (key === "dilutedShares") return `${value.toFixed(1)} M`;
-  return `${formatCompact(value)} M`;
+  return formatMillions(value);
 }
 
 export function FinancialChart({

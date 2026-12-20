@@ -24,7 +24,7 @@ import {
   returnOnEquity,
   returnOnInvestedCapital,
 } from "@/lib/financial/metrics";
-import { formatCompact, formatPercent } from "@/lib/formatting/numbers";
+import { formatCompact, formatMillions, formatPercent } from "@/lib/formatting/numbers";
 import { downloadBlob, exportSvgElementToPng } from "@/lib/export/chart-png";
 import type { ChartHorizon } from "@/components/charts/chart-export-modal";
 import { cn } from "@/lib/utils";
@@ -319,7 +319,7 @@ export function ChartStudio({
                 if (def.unit === "percent") return [formatPercent(num), def.label];
                 if (def.unit === "perShare") return [`${num.toFixed(2)} ${currency}`, def.label];
                 if (def.unit === "shares") return [`${num.toFixed(1)} M`, def.label];
-                return [`${formatCompact(num)} M`, def.label];
+                return [formatMillions(num), def.label];
               }}
             />
             <Legend wrapperStyle={{ fontSize: 11 }} formatter={(value) => CATALOG.find((c) => c.id === String(value))?.label ?? value} />

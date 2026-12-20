@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { calculateDcf, calculateReverseDcf, type TerminalMethod } from "@/lib/financial/dcf";
 import { workspaceActions } from "@/lib/storage/user-workspace";
-import { formatCompact, formatCurrency, formatPercent, formatSignedPercent } from "@/lib/formatting/numbers";
+import { formatCurrency, formatMillions, formatPercent, formatSignedPercent } from "@/lib/formatting/numbers";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { CalculatorCompanyPreset } from "@/types/calculator";
@@ -413,7 +413,7 @@ export function DcfCalculator() {
               />
 
               <div className="rounded-xl bg-[var(--surface-muted)]/70 p-3 text-[11px] text-[var(--muted)]">
-                Caja ({formatCompact(cash)} M), deuda ({formatCompact(debt)} M) y acciones ({shares.toFixed(0)} M) cargadas automáticamente. Edítalas en <strong className="text-[var(--brand)]">Avanzado</strong>.
+                Caja ({formatMillions(cash)}), deuda ({formatMillions(debt)}) y acciones ({shares.toFixed(0)} M) cargadas automáticamente. Edítalas en <strong className="text-[var(--brand)]">Avanzado</strong>.
               </div>
             </div>
           ) : (
@@ -622,7 +622,7 @@ export function DcfCalculator() {
                     <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
                     <XAxis dataKey="year" tickFormatter={(v: number) => `Año ${v}`} axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
                     <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
-                    <Tooltip contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--line-strong)", borderRadius: 10, fontSize: 12 }} formatter={(v, name) => [`${formatCompact(Number(v))} M`, name === "fcf" ? "FCF nominal" : "Valor presente"]} />
+                    <Tooltip contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--line-strong)", borderRadius: 10, fontSize: 12 }} formatter={(v, name) => [formatMillions(Number(v)), name === "fcf" ? "FCF nominal" : "Valor presente"]} />
                     <Bar dataKey="fcf" fill="#3b82f6" radius={[5, 5, 0, 0]} maxBarSize={32} />
                     <Bar dataKey="pv" fill="#10b981" radius={[5, 5, 0, 0]} maxBarSize={32} />
                   </BarChart>

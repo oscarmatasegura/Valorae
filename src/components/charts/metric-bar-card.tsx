@@ -16,7 +16,7 @@ import { Camera, Maximize2 } from "lucide-react";
 import type { FinancialPeriod } from "@/types/financial";
 import { ChartExportModal, type ChartHorizon } from "@/components/charts/chart-export-modal";
 import { cagr } from "@/lib/financial/metrics";
-import { formatCompact, formatCurrency, formatSignedPercent } from "@/lib/formatting/numbers";
+import { formatCompact, formatCurrency, formatMillions, formatSignedPercent } from "@/lib/formatting/numbers";
 import { cn } from "@/lib/utils";
 
 type MetricFormat = "millions" | "perShare" | "shares";
@@ -75,7 +75,7 @@ export function MetricBarCard({
     if (val === null || !Number.isFinite(val)) return "—";
     if (format === "perShare") return formatCurrency(val, currency, 2);
     if (format === "shares") return `${val.toFixed(1)} M`;
-    return `${formatCompact(val, currency)} M`;
+    return formatMillions(val, currency);
   }
 
   function formatBarLabel(val: number) {

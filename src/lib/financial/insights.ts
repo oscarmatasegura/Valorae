@@ -1,11 +1,14 @@
 import {
   cagr,
+  ebitda,
   ebitdaMargin,
   enterpriseValue,
   evToEbit,
   fcfConversion,
+  fcfExSbcConversion,
   fcfMargin,
   fcfYield,
+  fcfYieldOnEv,
   grossMargin,
   interestCoverage,
   netDebt,
@@ -13,8 +16,8 @@ import {
   netDebtToOperatingIncome,
   operatingMargin,
   pegRatio,
+  returnOnAverageInvestedCapital,
   returnOnEquity,
-  returnOnInvestedCapital,
   sbcToFcf,
   sbcToRevenue,
 } from "@/lib/financial/metrics";
@@ -35,6 +38,7 @@ export type HealthPillarMetric = {
 export type HealthPillar = {
   key: HealthPillarKey;
   label: string;
+  weight?: number;
   score: number | null;
   metrics: HealthPillarMetric[];
 };
@@ -61,17 +65,27 @@ export type CompanyAnalysisSummary = {
     grade: "A" | "B" | "C" | "D" | "—";
     pillars: HealthPillar[];
   };
+  valuationScore: {
+    total: number | null;
+    grade: "A" | "B" | "C" | "D" | "—";
+    label: "Atractiva" | "Razonable" | "Exigente" | "—";
+    pillar: HealthPillar;
+  };
   highlights: InsightHighlight[];
   reverseDcfImpliedGrowth: number | null;
   metrics: {
     revenueCagr3y: number | null;
     revenueCagr5y: number | null;
     fcfCagr3y: number | null;
+    fcfCagr5y: number | null;
     epsCagr3y: number | null;
+    epsCagr5y: number | null;
     shareChangeCagr: number | null;
     roic: number | null;
+    roicMedian5y: number | null;
     roe: number | null;
     opMargin: number | null;
+    opMarginMedian5y: number | null;
     grossMargin: number | null;
     fcfMargin: number | null;
     netDebtVal: number | null;
@@ -80,6 +94,7 @@ export type CompanyAnalysisSummary = {
     pfcf: number | null;
     evEbit: number | null;
     fcfYieldVal: number | null;
+    fcfYieldEv: number | null;
   };
 };
 
@@ -99,6 +114,26 @@ function averageScores(values: (number | null)[]) {
   return clampScore(valid.reduce((sum, v) => sum + v, 0) / valid.length);
 }
 
+function weightedScores(items: { score: number | null; weight: number }[]) {
+  const valid = items.filter((item): item is { score: number; weight: number } => (
+    item.score !== null && Number.isFinite(item.score) && item.weight > 0
+  ));
+  if (valid.length === 0) return null;
+  const totalWeight = valid.reduce((sum, item) => sum + item.weight, 0);
+  if (totalWeight <= 0) return null;
+  return clampScore(valid.reduce((sum, item) => sum + item.score * item.weight, 0) / totalWeight);
+}
+
+function median(values: (number | null | undefined)[]): number | null {
+  const valid = values
+    .filter((v): v is number => v !== null && v !== undefined && Number.isFinite(v))
+    .sort((a, b) => a - b);
+  if (valid.length === 0) return null;
+  const mid = Math.floor(valid.length / 2);
+  if (valid.length % 2 === 1) return valid[mid];
+  return (valid[mid - 1] + valid[mid]) / 2;
+}
+
 function gradeFor(score: number | null): "A" | "B" | "C" | "D" | "—" {
   if (score === null) return "—";
   if (score >= 78) return "A";
@@ -107,9 +142,30 @@ function gradeFor(score: number | null): "A" | "B" | "C" | "D" | "—" {
   return "D";
 }
 
+function valuationLabelFor(score: number | null): "Atractiva" | "Razonable" | "Exigente" | "—" {
+  if (score === null) return "—";
+  if (score >= 65) return "Atractiva";
+  if (score >= 40) return "Razonable";
+  return "Exigente";
+}
+
 function pickPeriodYearsAgo(annual: FinancialPeriod[], years: number) {
   if (annual.length <= years) return annual[0] ?? null;
   return annual[annual.length - 1 - years] ?? null;
+}
+
+function safeCagrOrZeroOnTurnNegative(
+  start: number | null | undefined,
+  end: number | null | undefined,
+  years: number,
+): { cagrVal: number | null; turnedNegative: boolean } {
+  if (start === null || start === undefined || end === null || end === undefined || years <= 0) {
+    return { cagrVal: null, turnedNegative: false };
+  }
+  if (start > 0 && end <= 0) {
+    return { cagrVal: null, turnedNegative: true };
+  }
+  return { cagrVal: cagr(start, end, years), turnedNegative: false };
 }
 
 export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary {
@@ -117,7 +173,10 @@ export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary 
   const ttm = dataset.ttm ?? calculateTtm(quarterly);
   const latest = ttm ?? annual.at(-1) ?? null;
   const latestAnnual = annual.at(-1) ?? null;
+  const prevAnnual = annual.length >= 2 ? annual[annual.length - 2] : null;
 
+  // 5Y rolling window for medians & consistency (reduces cyclical & capex spike noise)
+  const window5 = annual.slice(-5);
   const revBase3 = pickPeriodYearsAgo(annual, 3);
   const revBase5 = pickPeriodYearsAgo(annual, 5);
   const yearsRev3 = revBase3 && latestAnnual ? Math.max(1, latestAnnual.fiscalYear - revBase3.fiscalYear) : 0;
@@ -129,14 +188,20 @@ export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary 
   const revenueCagr5y = revBase5 && latestAnnual && yearsRev5 >= 4
     ? cagr(revBase5.revenue, latestAnnual.revenue, yearsRev5)
     : null;
-  const fcfCagr3y = revBase3 && latestAnnual && yearsRev3 > 0
-    ? cagr(revBase3.freeCashFlow, latestAnnual.freeCashFlow, yearsRev3)
-    : null;
-  const epsCagr3y = revBase3 && latestAnnual && yearsRev3 > 0
-    ? cagr(revBase3.eps, latestAnnual.eps, yearsRev3)
-    : null;
-  const shareChangeCagr = revBase3 && latestAnnual && yearsRev3 > 0
-    ? cagr(revBase3.dilutedShares, latestAnnual.dilutedShares, yearsRev3)
+
+  const fcf3 = safeCagrOrZeroOnTurnNegative(revBase3?.freeCashFlow, latestAnnual?.freeCashFlow, yearsRev3);
+  const fcf5 = yearsRev5 >= 4
+    ? safeCagrOrZeroOnTurnNegative(revBase5?.freeCashFlow, latestAnnual?.freeCashFlow, yearsRev5)
+    : { cagrVal: null, turnedNegative: false };
+  const eps3 = safeCagrOrZeroOnTurnNegative(revBase3?.eps, latestAnnual?.eps, yearsRev3);
+  const eps5 = yearsRev5 >= 4
+    ? safeCagrOrZeroOnTurnNegative(revBase5?.eps, latestAnnual?.eps, yearsRev5)
+    : { cagrVal: null, turnedNegative: false };
+
+  const shareBase = yearsRev5 >= 4 ? revBase5 : revBase3;
+  const shareYears = yearsRev5 >= 4 ? yearsRev5 : yearsRev3;
+  const shareChangeCagr = shareBase && latestAnnual && shareYears > 0
+    ? cagr(shareBase.dilutedShares, latestAnnual.dilutedShares, shareYears)
     : null;
 
   const expectedRevCagr = estimates.length > 0 && latestAnnual
@@ -147,14 +212,57 @@ export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary 
     )
     : null;
 
-  const roic = latest ? returnOnInvestedCapital(latest) : null;
+  // ROIC using average invested capital across each period of the 5Y window
+  const roicSeries5y: (number | null)[] = window5.map((period) => {
+    const idx = annual.findIndex((p) => p.id === period.id);
+    const prev = idx > 0 ? annual[idx - 1] : null;
+    return returnOnAverageInvestedCapital(period, prev);
+  });
+  const roicLatest = latest ? returnOnAverageInvestedCapital(latest, prevAnnual) : null;
+  const roicMedian5y = median(roicSeries5y) ?? roicLatest;
+  const validRoics = roicSeries5y.filter((v): v is number => v !== null && Number.isFinite(v));
+  const roicConsistency = validRoics.length > 0
+    ? validRoics.filter((v) => v >= 0.15).length / validRoics.length
+    : null;
+
   const roe = latest ? returnOnEquity(latest) : null;
   const opMargin = latest ? operatingMargin(latest) : null;
+  const opMarginMedian5y = median(window5.map(operatingMargin)) ?? opMargin;
   const grMargin = latest ? grossMargin(latest) : null;
+  const baseGrMargin = revBase5 ? grossMargin(revBase5) : revBase3 ? grossMargin(revBase3) : null;
+  const grossMarginDelta = grMargin !== null && baseGrMargin !== null ? grMargin - baseGrMargin : null;
   const fcfM = latest ? fcfMargin(latest) : null;
+  const fcfMarginMedian5y = median(window5.map(fcfMargin)) ?? fcfM;
   const ebM = latest ? ebitdaMargin(latest) : null;
   const conv = latest ? fcfConversion(latest) : null;
+
+  // Real cash conversion ex-SBC (avoids rewarding heavy share dilution as "high cash conversion")
+  const realConvSeries = window5.map(fcfExSbcConversion);
+  const realConvMedian = median(realConvSeries) ?? (latest ? fcfExSbcConversion(latest) : null);
+  const latestRealConvNegative = Boolean(
+    latest
+    && latest.netIncome !== null
+    && latest.netIncome > 0
+    && latest.freeCashFlow !== null
+    && (latest.freeCashFlow - (latest.stockBasedCompensation ?? 0)) <= 0,
+  );
+
+  // Revenue growth consistency over last 5 YoY transitions
+  const consistencyWindow = annual.slice(-6);
+  let yoyChecks = 0;
+  let yoyPositive = 0;
+  for (let i = 1; i < consistencyWindow.length; i += 1) {
+    const prevRev = consistencyWindow[i - 1].revenue;
+    const currRev = consistencyWindow[i].revenue;
+    if (prevRev !== null && prevRev > 0 && currRev !== null) {
+      yoyChecks += 1;
+      if (currRev > prevRev) yoyPositive += 1;
+    }
+  }
+  const growthConsistency = yoyChecks >= 2 ? yoyPositive / yoyChecks : null;
+
   const nd = latest ? netDebt(latest) : null;
+  const ebLatest = latest ? ebitda(latest) : null;
   const ndToEbit = latest ? netDebtToOperatingIncome(latest) : null;
   const ndToEbitda = latest ? netDebtToEbitda(latest) : null;
   const intCov = latest ? interestCoverage(latest) : null;
@@ -162,13 +270,17 @@ export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary 
   const sbcRev = latest ? sbcToRevenue(latest) : null;
   const ev = enterpriseValue(profile.marketCap, latest);
   const fcfYieldVal = latest ? fcfYield(latest, profile.marketCap) : null;
+  const fcfYieldEv = latest ? fcfYieldOnEv(latest, ev) : null;
   const pe = latest?.eps && latest.eps > 0 && profile.price > 0 ? profile.price / latest.eps : null;
   const pfcf = latest?.freeCashFlow && latest.freeCashFlow > 0 && latest.dilutedShares && latest.dilutedShares > 0 && profile.price > 0
     ? profile.price / (latest.freeCashFlow / latest.dilutedShares)
     : null;
   const evEbit = latest ? evToEbit(ev, latest) : null;
-  const growthRef = expectedRevCagr ?? revenueCagr3y ?? revenueCagr5y;
-  const peg = pegRatio(pe, growthRef);
+
+  // PEG uses real EPS growth first (never silently punishes margin expansion / buybacks)
+  const epsGrowthForPeg = eps5.cagrVal ?? eps3.cagrVal;
+  const growthRefForPeg = epsGrowthForPeg ?? expectedRevCagr ?? revenueCagr5y ?? revenueCagr3y;
+  const peg = pegRatio(pe, growthRefForPeg);
 
   const reverseDcf = latest && latest.freeCashFlow && latest.freeCashFlow > 0 && latest.dilutedShares && latest.dilutedShares > 0 && profile.price > 0
     ? calculateReverseDcf({
@@ -188,155 +300,265 @@ export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary 
   const prevOpMargin = revBase3 ? operatingMargin(revBase3) : null;
   const opMarginDelta = opMargin !== null && prevOpMargin !== null ? opMargin - prevOpMargin : null;
 
-  // Detect cyclicality (revenue dropped >10% or expanded >20% YoY in last 5 years)
-  const recentAnnual = annual.slice(-6);
+  // Detect cyclicality (revenue swings in last 5 years)
   let maxSwing = 0;
-  for (let i = 1; i < recentAnnual.length; i += 1) {
-    const prev = recentAnnual[i - 1].revenue;
-    const curr = recentAnnual[i].revenue;
+  for (let i = 1; i < consistencyWindow.length; i += 1) {
+    const prev = consistencyWindow[i - 1].revenue;
+    const curr = consistencyWindow[i].revenue;
     if (prev && prev > 0 && curr !== null) {
       maxSwing = Math.max(maxSwing, Math.abs(curr / prev - 1));
     }
   }
-  const hasNegativeYoY = recentAnnual.some((period, i) => {
+  const hasNegativeYoY = consistencyWindow.some((period, i) => {
     if (i === 0) return false;
-    const prev = recentAnnual[i - 1].revenue;
+    const prev = consistencyWindow[i - 1].revenue;
     return Boolean(prev && prev > 0 && period.revenue !== null && period.revenue / prev - 1 < -0.07);
   });
 
-  // 5-Pillar Transparent Scorecard
-  const growthMetrics: HealthPillarMetric[] = [
-    {
-      label: "CAGR ingresos (3A)",
-      value: formatPercent(revenueCagr3y),
-      score: linearScore(revenueCagr3y, -0.02, 0.25),
-      formula: "(Ingresos_t / Ingresos_t-3)^(1/3) - 1",
-    },
-    {
-      label: "CAGR FCF (3A)",
-      value: formatPercent(fcfCagr3y),
-      score: linearScore(fcfCagr3y, 0, 0.28),
-      formula: "(FCF_t / FCF_t-3)^(1/3) - 1",
-    },
-    {
-      label: "CAGR EPS (3A)",
-      value: formatPercent(epsCagr3y),
-      score: linearScore(epsCagr3y, 0, 0.25),
-      formula: "(EPS_t / EPS_t-3)^(1/3) - 1",
-    },
-  ];
+  // =========================================================================
+  // QUALITY SCORE v2 (BUSINESS ONLY — Strictly independent of stock price!)
+  // =========================================================================
 
+  // Pillar 1: Rentabilidad y Moat (35%)
   const profitabilityMetrics: HealthPillarMetric[] = [
     {
-      label: "ROIC (25% imp. est.)",
-      value: formatPercent(roic),
-      score: linearScore(roic, 0.04, 0.28),
-      formula: "NOPAT / (Deuda + Patrimonio - Caja)",
+      label: "ROIC mediana 5A (IC medio)",
+      value: formatPercent(roicMedian5y),
+      score: linearScore(roicMedian5y, 0.05, 0.26),
+      formula: "Mediana 5A de NOPAT / Capital invertido medio",
     },
     {
-      label: "Margen operativo",
-      value: formatPercent(opMargin),
-      score: linearScore(opMargin, 0.05, 0.30),
-      formula: "EBIT / Ingresos",
+      label: "Consistencia ROIC (>15%)",
+      value: roicConsistency !== null ? `${Math.round(roicConsistency * 100)}% años` : "—",
+      score: linearScore(roicConsistency, 0, 1),
+      formula: "% de los últimos 5 años con ROIC ≥ 15%",
     },
     {
-      label: "Margen bruto",
-      value: formatPercent(grMargin),
-      score: linearScore(grMargin, 0.22, 0.78),
-      formula: "Beneficio bruto / Ingresos",
+      label: "Margen operativo (med. 5A)",
+      value: formatPercent(opMarginMedian5y),
+      score: linearScore(opMarginMedian5y, 0.05, 0.28),
+      formula: "Mediana 5A de EBIT / Ingresos",
     },
     {
-      label: "Margen FCF",
-      value: formatPercent(fcfM),
-      score: linearScore(fcfM, 0.03, 0.28),
-      formula: "FCF / Ingresos",
+      label: "Estabilidad margen bruto (5A)",
+      value: grossMarginDelta !== null ? `${grossMarginDelta >= 0 ? "+" : ""}${(grossMarginDelta * 100).toFixed(1)} pp` : "—",
+      score: grossMarginDelta !== null
+        ? clampScore(65 + (grossMarginDelta / 0.04) * 35)
+        : null,
+      formula: "Variación margen bruto (proxy de pricing power, sin sesgo sectorial)",
+    },
+    {
+      label: "Margen FCF (med. 5A)",
+      value: formatPercent(fcfMarginMedian5y),
+      score: linearScore(fcfMarginMedian5y, 0.03, 0.25),
+      formula: "Mediana 5A de FCF / Ingresos",
     },
   ];
 
-  const leverageRatio = ndToEbitda ?? ndToEbit;
-  const solvencyMetrics: HealthPillarMetric[] = [
+  // Pillar 2: Crecimiento y Consistencia (25%)
+  const revGrowthMetric = revenueCagr5y ?? revenueCagr3y;
+  const revGrowthLabel = revenueCagr5y !== null ? "CAGR ingresos (5A)" : "CAGR ingresos (3A)";
+  const bottomGrowthVal = eps5.cagrVal ?? fcf5.cagrVal ?? eps3.cagrVal ?? fcf3.cagrVal;
+  const bottomTurnedNeg = eps5.turnedNegative || fcf5.turnedNegative || eps3.turnedNegative || fcf3.turnedNegative;
+  const growthMetrics: HealthPillarMetric[] = [
     {
-      label: ndToEbitda !== null ? "Deuda neta / EBITDA" : "Deuda neta / EBIT",
-      value: leverageRatio !== null ? `${leverageRatio.toFixed(1)}x` : nd !== null && nd <= 0 ? "Caja neta" : "—",
-      score: nd !== null && nd <= 0 ? 100 : linearScore(leverageRatio !== null ? -leverageRatio : null, -5, 0.5),
-      formula: "(Deuda total - Caja) / EBITDA o EBIT",
+      label: revGrowthLabel,
+      value: formatPercent(revGrowthMetric),
+      score: linearScore(revGrowthMetric, -0.02, 0.22),
+      formula: "(Ingresos_t / Ingresos_0)^(1/n) - 1",
     },
     {
-      label: "Cobertura intereses",
-      value: intCov !== null ? `${intCov.toFixed(1)}x` : "—",
-      score: linearScore(intCov, 2, 18),
-      formula: "EBIT / Gasto financiero",
+      label: eps5.cagrVal !== null ? "CAGR EPS (5A)" : fcf5.cagrVal !== null ? "CAGR FCF (5A)" : "CAGR EPS/FCF (3A)",
+      value: bottomTurnedNeg ? "Negativo" : formatPercent(bottomGrowthVal),
+      score: bottomTurnedNeg ? 0 : linearScore(bottomGrowthVal, 0, 0.24),
+      formula: "Crecimiento compuesto del beneficio/caja (0 si pasa a pérdidas)",
+    },
+    {
+      label: "Consistencia crecimiento",
+      value: growthConsistency !== null ? `${yoyPositive}/${yoyChecks} años` : "—",
+      score: linearScore(growthConsistency, 0.2, 1),
+      formula: "% de años recientes con crecimiento positivo de ingresos",
     },
   ];
+
+  // Pillar 3: Asignación de Capital (20%)
+  const sbcNegativeFcf = Boolean(
+    latest
+    && latest.freeCashFlow !== null
+    && latest.freeCashFlow <= 0
+    && latest.stockBasedCompensation !== null
+    && latest.stockBasedCompensation !== undefined
+    && latest.stockBasedCompensation > 0,
+  );
+  const sbcScore = sbcNegativeFcf
+    ? 0
+    : sbcFcf !== null
+      ? linearScore(-sbcFcf, -0.4, -0.02)
+      : sbcRev !== null
+        ? linearScore(-sbcRev, -0.12, -0.01)
+        : null;
 
   const capitalMetrics: HealthPillarMetric[] = [
     {
-      label: "Conversión FCF / Bº Neto",
-      value: formatPercent(conv, 0),
-      score: linearScore(conv, 0.5, 1.15),
-      formula: "FCF / Beneficio neto",
+      label: "Conversión FCF ex-SBC / Bº Neto",
+      value: latestRealConvNegative ? "≤ 0%" : formatPercent(realConvMedian, 0),
+      score: latestRealConvNegative ? 0 : linearScore(realConvMedian, 0.4, 1.05),
+      formula: "Mediana 5A de (FCF − SBC) / Beneficio neto",
     },
     {
-      label: "Cambio acciones (3A CAGR)",
+      label: sbcFcf !== null ? "SBC / FCF" : "SBC / Ingresos",
+      value: sbcNegativeFcf ? "FCF ≤ 0 con SBC" : formatPercent(sbcFcf ?? sbcRev),
+      score: sbcScore,
+      formula: "Compensación en acciones frente a FCF real (0 si FCF ≤ 0)",
+    },
+    {
+      label: yearsRev5 >= 4 ? "Cambio acciones (5A CAGR)" : "Cambio acciones (3A CAGR)",
       value: formatPercent(shareChangeCagr),
-      score: linearScore(shareChangeCagr !== null ? -shareChangeCagr : null, -0.04, 0.03),
-      formula: "Variación anualizada de acciones diluidas",
-    },
-    {
-      label: "SBC / FCF",
-      value: formatPercent(sbcFcf),
-      score: linearScore(sbcFcf !== null ? -sbcFcf : null, -0.45, -0.02),
-      formula: "Compensación en acciones / FCF",
+      score: linearScore(shareChangeCagr !== null ? -shareChangeCagr : null, -0.035, 0.03),
+      formula: "Variación anualizada de acciones diluidas (premia recompras netas)",
     },
   ];
 
-  const valuationSpread = reverseDcfImpliedGrowth !== null && (revenueCagr3y !== null || fcfCagr3y !== null)
-    ? (fcfCagr3y ?? revenueCagr3y ?? 0) - reverseDcfImpliedGrowth
+  // Pillar 4: Salud Financiera (20%)
+  const leverageRatio = ndToEbitda ?? ndToEbit;
+  const indebtedLossMaking = Boolean(
+    nd !== null
+    && nd > 0
+    && ((ebLatest !== null && ebLatest <= 0) || (latest?.operatingIncome !== null && (latest?.operatingIncome ?? 0) <= 0)),
+  );
+  const leverageScore = nd !== null && nd <= 0
+    ? 100
+    : indebtedLossMaking
+      ? 0
+      : linearScore(leverageRatio !== null ? -leverageRatio : null, -5, 0);
+
+  const debtFreeNoInterest = Boolean(
+    nd !== null
+    && nd <= 0
+    && (latest?.interestExpense === null || latest?.interestExpense === undefined || latest.interestExpense === 0),
+  );
+  const opLossWithInterest = Boolean(
+    latest
+    && latest.operatingIncome !== null
+    && latest.operatingIncome <= 0
+    && latest.interestExpense !== null
+    && latest.interestExpense !== undefined
+    && latest.interestExpense > 0,
+  );
+  const intCovScore = debtFreeNoInterest
+    ? 100
+    : opLossWithInterest
+      ? 0
+      : linearScore(intCov, 1.5, 18);
+
+  const solvencyMetrics: HealthPillarMetric[] = [
+    {
+      label: ndToEbitda !== null ? "Deuda neta / EBITDA" : "Deuda neta / EBIT",
+      value: nd !== null && nd <= 0
+        ? "Caja neta"
+        : indebtedLossMaking
+          ? "Deuda + pérdidas"
+          : leverageRatio !== null
+            ? `${leverageRatio.toFixed(1)}x`
+            : "—",
+      score: leverageScore,
+      formula: "(Deuda total − Caja) / EBITDA o EBIT (0 si pierde dinero con deuda)",
+    },
+    {
+      label: "Cobertura intereses",
+      value: debtFreeNoInterest
+        ? "Sin deuda neta"
+        : opLossWithInterest
+          ? "Pérdidas"
+          : intCov !== null
+            ? `${intCov.toFixed(1)}x`
+            : "—",
+      score: intCovScore,
+      formula: "EBIT / Gasto financiero (100 sin deuda neta ni intereses)",
+    },
+  ];
+
+  const qualityPillars: HealthPillar[] = [
+    { key: "profitability", label: "Rentabilidad y Moat", weight: 35, score: averageScores(profitabilityMetrics.map((m) => m.score)), metrics: profitabilityMetrics },
+    { key: "growth", label: "Crecimiento y Const.", weight: 25, score: averageScores(growthMetrics.map((m) => m.score)), metrics: growthMetrics },
+    { key: "capital", label: "Asignación Capital", weight: 20, score: averageScores(capitalMetrics.map((m) => m.score)), metrics: capitalMetrics },
+    { key: "solvency", label: "Salud Financiera", weight: 20, score: averageScores(solvencyMetrics.map((m) => m.score)), metrics: solvencyMetrics },
+  ];
+
+  const totalQualityScore = weightedScores(
+    qualityPillars.map((pillar) => ({ score: pillar.score, weight: pillar.weight ?? 0 })),
+  );
+
+  // =========================================================================
+  // VALUATION SCORE (SEPARATE — Never contaminates business quality!)
+  // =========================================================================
+  const normalizedGrowthCandidates = [revenueCagr5y ?? revenueCagr3y, fcf5.cagrVal ?? fcf3.cagrVal, eps5.cagrVal ?? eps3.cagrVal]
+    .filter((v): v is number => v !== null && Number.isFinite(v));
+  const normalizedGrowth = normalizedGrowthCandidates.length > 0
+    ? Math.min(0.3, median(normalizedGrowthCandidates) ?? 0)
     : null;
+  const valuationSpread = reverseDcfImpliedGrowth !== null && normalizedGrowth !== null
+    ? normalizedGrowth - reverseDcfImpliedGrowth
+    : null;
+
+  const pegNegativeGrowth = Boolean(pe !== null && growthRefForPeg !== null && growthRefForPeg <= 0);
+  const fcfYieldEvScore = latest !== null && latest.freeCashFlow !== null && latest.freeCashFlow <= 0
+    ? 0
+    : linearScore(fcfYieldEv, 0.015, 0.075);
+  const evEbitScore = latest !== null && latest.operatingIncome !== null && latest.operatingIncome <= 0
+    ? 0
+    : linearScore(evEbit !== null ? -evEbit : null, -38, -10);
 
   const valuationMetrics: HealthPillarMetric[] = [
     {
-      label: "FCF Yield",
-      value: formatPercent(fcfYieldVal),
-      score: linearScore(fcfYieldVal, 0.015, 0.075),
-      formula: "FCF / Capitalización bursátil",
+      label: "FCF Yield sobre EV",
+      value: formatPercent(fcfYieldEv),
+      score: fcfYieldEvScore,
+      formula: "FCF / Enterprise Value (incluye deuda y caja)",
     },
     {
-      label: "PEG estimado",
-      value: peg !== null ? `${peg.toFixed(2)}x` : "—",
-      score: linearScore(peg !== null ? -peg : null, -3.2, -0.8),
-      formula: "P/E / (Crecimiento esperado × 100)",
+      label: "EV / EBIT",
+      value: evEbit !== null
+        ? `${evEbit.toFixed(1)}x`
+        : latest !== null && latest.operatingIncome !== null && latest.operatingIncome <= 0
+          ? "N/M"
+          : "—",
+      score: evEbitScore,
+      formula: "Enterprise Value / Beneficio operativo",
     },
     {
-      label: "Margen crecimiento (vs Rev. DCF)",
+      label: epsGrowthForPeg !== null ? "PEG (con EPS)" : "PEG estimado",
+      value: pegNegativeGrowth ? "Crec. ≤ 0" : peg !== null ? `${peg.toFixed(2)}x` : "—",
+      score: pegNegativeGrowth ? 0 : linearScore(peg !== null ? -peg : null, -3.0, -0.8),
+      formula: "P/E / (CAGR EPS × 100)",
+    },
+    {
+      label: "Margen Reverse DCF (5A)",
       value: valuationSpread !== null ? `${valuationSpread >= 0 ? "+" : ""}${(valuationSpread * 100).toFixed(1)} pp` : "—",
       score: linearScore(valuationSpread, -0.12, 0.08),
-      formula: "CAGR histórico/FCF − CAGR implícito mercado",
+      formula: "Crecimiento mediano 5A (tope 30%) − CAGR implícito mercado",
     },
   ];
 
-  const pillars: HealthPillar[] = [
-    { key: "growth", label: "Crecimiento", score: averageScores(growthMetrics.map((m) => m.score)), metrics: growthMetrics },
-    { key: "profitability", label: "Rentabilidad y Moat", score: averageScores(profitabilityMetrics.map((m) => m.score)), metrics: profitabilityMetrics },
-    { key: "solvency", label: "Salud Financiera", score: averageScores(solvencyMetrics.map((m) => m.score)), metrics: solvencyMetrics },
-    { key: "capital", label: "Asignación Capital", score: averageScores(capitalMetrics.map((m) => m.score)), metrics: capitalMetrics },
-    { key: "valuation", label: "Valoración", score: averageScores(valuationMetrics.map((m) => m.score)), metrics: valuationMetrics },
-  ];
+  const valuationPillar: HealthPillar = {
+    key: "valuation",
+    label: "Valoración",
+    score: averageScores(valuationMetrics.map((m) => m.score)),
+    metrics: valuationMetrics,
+  };
 
-  const totalScore = averageScores(pillars.map((pillar) => pillar.score));
-
-  // Archetype classification
+  // Archetype classification (based on normalized 5Y medians!)
   let archetype: CompanyArchetype = {
     label: "Negocio Consolidado",
     tone: "neutral",
     description: "Perfil equilibrado entre crecimiento, rentabilidad y estructura de balance.",
   };
 
-  if (roic !== null && roic >= 0.16 && (revenueCagr3y ?? 0) >= 0.1 && (fcfM ?? 0) >= 0.15) {
+  if (roicMedian5y !== null && roicMedian5y >= 0.16 && (revGrowthMetric ?? 0) >= 0.1 && (fcfMarginMedian5y ?? 0) >= 0.15) {
     archetype = {
       label: "Compounder de Calidad",
       tone: "positive",
-      description: "Alto retorno sobre el capital, crecimiento compuesto sólido y fuerte conversión de caja.",
+      description: "Alto retorno sobre el capital sostenido en el tiempo, crecimiento compuesto sólido y fuerte conversión de caja.",
     };
   } else if (hasNegativeYoY && maxSwing >= 0.18) {
     archetype = {
@@ -350,13 +572,13 @@ export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary 
       tone: "negative",
       description: "La deuda neta pesa significativamente sobre la generación operativa; vigilar cobertura de intereses.",
     };
-  } else if ((revenueCagr3y ?? 0) >= 0.2) {
+  } else if ((revGrowthMetric ?? 0) >= 0.2) {
     archetype = {
       label: "Alto Crecimiento · Reinversión",
       tone: "brand",
-      description: "Fuerte expansión de ingresos con reinversión intensiva; clave seguir la evolución de márgenes y dilución.",
+      description: "Fuerte expansión de ingresos con reinversión intensiva; clave seguir márgenes y dilución.",
     };
-  } else if ((fcfYieldVal ?? 0) >= 0.045 && (shareChangeCagr ?? 0) < -0.01) {
+  } else if ((fcfYieldEv ?? fcfYieldVal ?? 0) >= 0.045 && (shareChangeCagr ?? 0) < -0.01) {
     archetype = {
       label: "Generadora de Caja Madura",
       tone: "positive",
@@ -364,23 +586,23 @@ export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary 
     };
   }
 
-  // Deterministic "Lo más impactante" (ProTips)
+  // Quantitative Highlights
   const highlights: InsightHighlight[] = [];
 
-  if (roic !== null && roic >= 0.15) {
+  if (roicMedian5y !== null && roicMedian5y >= 0.15) {
     highlights.push({
       kind: "strength",
-      title: "Ventaja competitiva reflejada en ROIC",
-      detail: `Genera un retorno sobre capital invertido de ${formatPercent(roic)}, por encima del umbral típico de calidad (15%).`,
-      metric: formatPercent(roic),
+      title: "ROIC sostenido por encima del 15%",
+      detail: `Su mediana de 5 años es ${formatPercent(roicMedian5y)} sobre capital invertido medio (${roicConsistency !== null ? `${Math.round(roicConsistency * 100)}% de años >15%` : "—"}).`,
+      metric: formatPercent(roicMedian5y),
       category: "Calidad",
     });
-  } else if (roic !== null && roic < 0.08) {
+  } else if (roicMedian5y !== null && roicMedian5y < 0.08) {
     highlights.push({
       kind: "risk",
-      title: "ROIC ajustado",
-      detail: `El retorno sobre capital invertido (${formatPercent(roic)}) está por debajo del coste medio habitual del capital.`,
-      metric: formatPercent(roic),
+      title: "ROIC ajustado en ciclo medio",
+      detail: `La mediana de retorno sobre capital (${formatPercent(roicMedian5y)}) está por debajo del coste medio habitual del capital.`,
+      metric: formatPercent(roicMedian5y),
       category: "Calidad",
     });
   }
@@ -389,7 +611,7 @@ export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary 
     highlights.push({
       kind: "strength",
       title: "Crecimiento compuesto sólido",
-      detail: `Los ingresos han crecido a un ritmo anualizado de ${formatPercent(revenueCagr3y)} en los últimos ${yearsRev3} años.`,
+      detail: `Los ingresos crecen a un ritmo anualizado de ${formatPercent(revenueCagr3y)} en los últimos ${yearsRev3} años.`,
       metric: `${formatPercent(revenueCagr3y)} CAGR`,
       category: "Crecimiento",
     });
@@ -397,7 +619,7 @@ export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary 
     highlights.push({
       kind: "risk",
       title: "Crecimiento top-line moderado",
-      detail: `Los ingresos avanzan solo un ${formatPercent(revenueCagr3y)} anual; la tesis depende de márgenes, caja o valoración.`,
+      detail: `Los ingresos avanzan un ${formatPercent(revenueCagr3y)} anual; la rentabilidad dependerá más de márgenes, recompras o precio.`,
       metric: `${formatPercent(revenueCagr3y)} CAGR`,
       category: "Crecimiento",
     });
@@ -429,22 +651,26 @@ export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary 
       metric: "Caja neta",
       category: "Solvencia",
     });
-  } else if (leverageRatio !== null && leverageRatio >= 3) {
+  } else if (indebtedLossMaking || (leverageRatio !== null && leverageRatio >= 3)) {
     highlights.push({
       kind: "risk",
       title: "Apalancamiento financiero alto",
-      detail: `La deuda neta equivale a ${leverageRatio.toFixed(1)}x el ${ndToEbitda !== null ? "EBITDA" : "EBIT"}, reduciendo flexibilidad en ciclos adversos.`,
-      metric: `${leverageRatio.toFixed(1)}x`,
+      detail: indebtedLossMaking
+        ? "Mantiene deuda neta positiva con pérdidas operativas."
+        : `La deuda neta equivale a ${leverageRatio!.toFixed(1)}x el ${ndToEbitda !== null ? "EBITDA" : "EBIT"}.`,
+      metric: indebtedLossMaking ? "Riesgo alto" : `${leverageRatio!.toFixed(1)}x`,
       category: "Solvencia",
     });
   }
 
-  if (intCov !== null && intCov < 4) {
+  if (opLossWithInterest || (intCov !== null && intCov < 4)) {
     highlights.push({
       kind: "risk",
       title: "Cobertura de intereses estrecha",
-      detail: `El EBIT cubre solo ${intCov.toFixed(1)}x los gastos financieros anuales.`,
-      metric: `${intCov.toFixed(1)}x`,
+      detail: opLossWithInterest
+        ? "El resultado operativo no cubre los gastos financieros del periodo."
+        : `El EBIT cubre solo ${intCov!.toFixed(1)}x los gastos financieros anuales.`,
+      metric: opLossWithInterest ? "N/M" : `${intCov!.toFixed(1)}x`,
       category: "Solvencia",
     });
   }
@@ -453,7 +679,7 @@ export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary 
     highlights.push({
       kind: "strength",
       title: "Recompras netas reales",
-      detail: `El número de acciones diluidas cae a un ritmo de ${formatPercent(shareChangeCagr)} anual, impulsando el valor por acción.`,
+      detail: `Las acciones diluidas caen a un ritmo de ${formatPercent(shareChangeCagr)} anual, aumentando tu participación.`,
       metric: formatPercent(shareChangeCagr),
       category: "Capital",
     });
@@ -461,27 +687,37 @@ export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary 
     highlights.push({
       kind: "risk",
       title: "Dilución neta del accionista",
-      detail: `Las acciones diluidas aumentan un ${formatPercent(shareChangeCagr)} anual, restando retorno por acción.`,
+      detail: `Las acciones diluidas crecen un ${formatPercent(shareChangeCagr)} anual, restando retorno por acción.`,
       metric: `+${formatPercent(shareChangeCagr)}`,
       category: "Capital",
     });
   }
 
-  if (sbcFcf !== null && sbcFcf >= 0.25) {
+  if (sbcNegativeFcf || (sbcFcf !== null && sbcFcf >= 0.25)) {
     highlights.push({
       kind: "risk",
       title: "SBC elevada frente al FCF",
-      detail: `La compensación en acciones absorbe el ${formatPercent(sbcFcf)} del Free Cash Flow (${formatPercent(sbcRev)} de ingresos).`,
-      metric: formatPercent(sbcFcf),
+      detail: sbcNegativeFcf
+        ? "Emite compensación en acciones mientras el Free Cash Flow es nulo o negativo."
+        : `La compensación en acciones absorbe el ${formatPercent(sbcFcf)} del FCF (${formatPercent(sbcRev)} de ingresos).`,
+      metric: sbcNegativeFcf ? "Alerta" : formatPercent(sbcFcf),
       category: "Capital",
     });
   }
 
-  if (conv !== null && conv >= 0.95) {
+  if (realConvMedian !== null && realConvMedian >= 0.9 && !latestRealConvNegative) {
+    highlights.push({
+      kind: "strength",
+      title: "Alta conversión real en caja",
+      detail: `Incluso descontando SBC, convierte el ${formatPercent(realConvMedian, 0)} del beneficio neto en caja.`,
+      metric: formatPercent(realConvMedian, 0),
+      category: "Caja",
+    });
+  } else if (conv !== null && conv >= 0.95 && (sbcFcf ?? 0) < 0.15) {
     highlights.push({
       kind: "strength",
       title: "Excelente conversión en caja",
-      detail: `Convierte el ${formatPercent(conv, 0)} del beneficio neto contable en Free Cash Flow.`,
+      detail: `Convierte el ${formatPercent(conv, 0)} del beneficio neto en Free Cash Flow.`,
       metric: formatPercent(conv, 0),
       category: "Caja",
     });
@@ -497,21 +733,20 @@ export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary 
     });
   }
 
-  if (reverseDcfImpliedGrowth !== null) {
-    const benchmark = fcfCagr3y ?? revenueCagr3y;
-    if (benchmark !== null && reverseDcfImpliedGrowth > benchmark + 0.05) {
+  if (reverseDcfImpliedGrowth !== null && normalizedGrowth !== null) {
+    if (reverseDcfImpliedGrowth > normalizedGrowth + 0.05) {
       highlights.push({
         kind: "risk",
         title: "Expectativas exigentes en precio",
-        detail: `Al precio actual (WACC 10%), el mercado descuenta un crecimiento anual del FCF de ${formatPercent(reverseDcfImpliedGrowth)}, superior al histórico.`,
+        detail: `El Reverse DCF (WACC 10%) descuenta un ${formatPercent(reverseDcfImpliedGrowth)} anual en FCF frente a ${formatPercent(normalizedGrowth)} histórico.`,
         metric: `${formatPercent(reverseDcfImpliedGrowth)} impl.`,
         category: "Valoración",
       });
-    } else if (benchmark !== null && reverseDcfImpliedGrowth <= benchmark - 0.03) {
+    } else if (reverseDcfImpliedGrowth <= normalizedGrowth - 0.03) {
       highlights.push({
         kind: "strength",
         title: "Valoración implícita razonable",
-        detail: `El Reverse DCF (WACC 10%) implica un crecimiento de FCF de ${formatPercent(reverseDcfImpliedGrowth)} anual frente a ${formatPercent(benchmark)} histórico.`,
+        detail: `El Reverse DCF (WACC 10%) implica un ${formatPercent(reverseDcfImpliedGrowth)} anual en FCF frente a ${formatPercent(normalizedGrowth)} histórico.`,
         metric: `${formatPercent(reverseDcfImpliedGrowth)} impl.`,
         category: "Valoración",
       });
@@ -522,7 +757,11 @@ export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary 
   execParts.push(profile.businessModel ?? profile.description);
   if (latest?.revenue) {
     const revStr = formatCompact(latest.revenue * 1_000_000, profile.currency);
-    const marginStr = ebM !== null ? `margen EBITDA del ${formatPercent(ebM)}` : opMargin !== null ? `margen operativo del ${formatPercent(opMargin)}` : null;
+    const marginStr = ebM !== null
+      ? `margen EBITDA del ${formatPercent(ebM)}`
+      : opMargin !== null
+        ? `margen operativo del ${formatPercent(opMargin)}`
+        : null;
     const growthStr = revenueCagr3y !== null ? `CAGR de ingresos ${formatPercent(revenueCagr3y)} (${yearsRev3}A)` : null;
     const extras = [marginStr, growthStr].filter(Boolean).join(", ");
     execParts.push(`Factura ${revStr} (${latest.label})${extras ? ` con ${extras}` : ""}.`);
@@ -532,21 +771,31 @@ export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary 
     archetype,
     executiveSummary: execParts.join(" "),
     healthScore: {
-      total: totalScore,
-      grade: gradeFor(totalScore),
-      pillars,
+      total: totalQualityScore,
+      grade: gradeFor(totalQualityScore),
+      pillars: qualityPillars,
+    },
+    valuationScore: {
+      total: valuationPillar.score,
+      grade: gradeFor(valuationPillar.score),
+      label: valuationLabelFor(valuationPillar.score),
+      pillar: valuationPillar,
     },
     highlights,
     reverseDcfImpliedGrowth,
     metrics: {
       revenueCagr3y,
       revenueCagr5y,
-      fcfCagr3y,
-      epsCagr3y,
+      fcfCagr3y: fcf3.cagrVal,
+      fcfCagr5y: fcf5.cagrVal,
+      epsCagr3y: eps3.cagrVal,
+      epsCagr5y: eps5.cagrVal,
       shareChangeCagr,
-      roic,
+      roic: roicLatest,
+      roicMedian5y,
       roe,
       opMargin,
+      opMarginMedian5y,
       grossMargin: grMargin,
       fcfMargin: fcfM,
       netDebtVal: nd,
@@ -555,6 +804,7 @@ export function analyzeCompany(dataset: CompanyDataset): CompanyAnalysisSummary 
       pfcf,
       evEbit,
       fcfYieldVal,
+      fcfYieldEv,
     },
   };
 }

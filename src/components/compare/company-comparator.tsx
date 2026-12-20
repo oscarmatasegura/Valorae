@@ -46,6 +46,7 @@ type ComparisonRowDef = {
 
 const comparisonRows: ComparisonRowDef[] = [
   { label: "Quality Score (0–100)", higherIsBetter: true, format: (v) => (v !== null ? `${Math.round(v)}` : "—"), getValue: (_, a) => a.healthScore.total },
+  { label: "Score Valoración (0–100)", higherIsBetter: true, format: (v) => (v !== null ? `${Math.round(v)}` : "—"), getValue: (_, a) => a.valuationScore.total },
   { label: "Cap. bursátil", higherIsBetter: true, format: (v) => formatCompact(v), getValue: (c) => c.profile.marketCap },
   { label: "CAGR ingresos (3A)", higherIsBetter: true, format: (v) => formatPercent(v), getValue: (_, a) => a.metrics.revenueCagr3y },
   { label: "CAGR FCF (3A)", higherIsBetter: true, format: (v) => formatPercent(v), getValue: (_, a) => a.metrics.fcfCagr3y },
@@ -169,7 +170,8 @@ export function CompanyComparator() {
     return pillarKeys.map((key) => {
       const point: Record<string, string | number> = { pillar: pillarLabels[key] };
       activeItems.forEach((item) => {
-        const pillar = item.analysis.healthScore.pillars.find((p) => p.key === key);
+        const allPillars = [...item.analysis.healthScore.pillars, item.analysis.valuationScore.pillar];
+        const pillar = allPillars.find((p) => p.key === key);
         point[item.ticker] = pillar?.score ?? 0;
       });
       return point;

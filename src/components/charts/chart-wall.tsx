@@ -28,7 +28,7 @@ import { MetricBarCard } from "@/components/charts/metric-bar-card";
 import { ChartStudio } from "@/components/charts/chart-studio";
 import { ChartExportModal, type ChartHorizon } from "@/components/charts/chart-export-modal";
 import { PriceChart } from "@/components/charts/price-chart";
-import { formatCompact, formatPercent } from "@/lib/formatting/numbers";
+import { formatCompact, formatMillions, formatPercent } from "@/lib/formatting/numbers";
 import { cn } from "@/lib/utils";
 
 const tooltipStyle = {
@@ -389,7 +389,7 @@ export function ChartWall({
                         <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
                         <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
                         <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} tickFormatter={(v: number) => formatCompact(v)} />
-                        <Tooltip contentStyle={tooltipStyle} formatter={(v, name) => [`${formatCompact(Number(v))} M`, name === "cash" ? "Caja" : "Deuda total"]} />
+                        <Tooltip contentStyle={tooltipStyle} formatter={(v, name) => [formatMillions(Number(v)), name === "cash" ? "Caja" : "Deuda total"]} />
                         <Bar dataKey="cash" fill="#10b981" radius={[5, 5, 0, 0]} maxBarSize={28} />
                         <Bar dataKey="debt" fill="#f43f5e" radius={[5, 5, 0, 0]} maxBarSize={28} />
                       </BarChart>
@@ -422,7 +422,7 @@ export function ChartWall({
                         <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
                         <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
                         <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} tickFormatter={(v: number) => formatCompact(v)} />
-                        <Tooltip contentStyle={tooltipStyle} formatter={(v, name) => [`${formatCompact(Number(v))} M`, name === "fcf" ? "FCF" : "SBC"]} />
+                        <Tooltip contentStyle={tooltipStyle} formatter={(v, name) => [formatMillions(Number(v)), name === "fcf" ? "FCF" : "SBC"]} />
                         <Bar dataKey="fcf" fill="#10b981" radius={[5, 5, 0, 0]} maxBarSize={28} />
                         <Bar dataKey="sbc" fill="#f43f5e" radius={[5, 5, 0, 0]} maxBarSize={28} />
                       </BarChart>

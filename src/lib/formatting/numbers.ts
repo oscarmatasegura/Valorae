@@ -1,11 +1,50 @@
+function currencySymbol(currency?: string) {
+  if (!currency) return "";
+  const code = currency.toUpperCase();
+  if (code === "USD") return "$";
+  if (code === "EUR") return "€";
+  if (code === "GBP") return "£";
+  try {
+    const parts = new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: code,
+      currencyDisplay: "narrowSymbol",
+    }).formatToParts(0);
+    return parts.find((p) => p.type === "currency")?.value ?? `${code} `;
+  } catch {
+    return `${code} `;
+  }
+}
+
 export function formatCompact(value: number | null | undefined, currency?: string) {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
-  const formatter = new Intl.NumberFormat("en-US", {
-    notation: Math.abs(value) >= 1_000 ? "compact" : "standard",
-    maximumFractionDigits: Math.abs(value) >= 1_000 ? 1 : 2,
-    ...(currency ? { style: "currency", currency } : {}),
-  });
-  return formatter.format(value);
+  const sign = value < 0 ? "-" : "";
+  const abs = Math.abs(value);
+  const symbol = currencySymbol(currency);
+
+  if (abs >= 1_000_000_000_000) {
+    const trillions = abs / 1_000_000_000_000;
+    const formatted = new Intl.NumberFormat("en-US", {
+      maximumFractionDigits: 2,
+      minimumFractionDigits: trillions < 10 ? 2 : 1,
+    }).format(trillions);
+    return `${sign}${symbol}${formatted}T`;
+  }
+
+  if (abs >= 1_000_000) {
+    const millions = abs / 1_000_000;
+    const formatted = new Intl.NumberFormat("en-US", {
+      maximumFractionDigits: millions >= 100 ? 0 : 1,
+    }).format(millions);
+    return `${sign}${symbol}${formatted} M`;
+  }
+
+  // Raw values (including statement figures already scaled to millions):
+  // never abbreviate with "K" — show full numbers with grouping.
+  const formatted = new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: abs >= 100 ? 0 : abs >= 10 ? 1 : 2,
+  }).format(abs);
+  return `${sign}${symbol}${formatted}`;
 }
 
 export function formatCurrency(value: number | null | undefined, currency = "USD", digits = 2) {
@@ -18,8 +57,15 @@ export function formatCurrency(value: number | null | undefined, currency = "USD
   }).format(value);
 }
 
-export function formatMillions(value: number | null | undefined, currency?: string) {
-  return formatCompact(value === null || value === undefined ? null : value * 1_000_000, currency);
+export function formatMillions(valueInMillions: number | null | undefined, currency?: string) {
+  if (valueInMillions === null || valueInMillions === undefined || !Number.isFinite(valueInMillions)) {
+    return "—";
+  }
+  const scaled = valueInMillions * 1_000_000;
+  if (Math.abs(scaled) >= 1_000_000) {
+    return formatCompact(scaled, currency);
+  }
+  return `${formatCompact(valueInMillions, currency)} M`;
 }
 
 export function formatPercent(value: number | null | undefined, digits = 1) {

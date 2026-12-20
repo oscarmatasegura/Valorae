@@ -5,12 +5,15 @@ import {
   enterpriseValue,
   evToEbit,
   fcfConversion,
+  fcfExSbcConversion,
   fcfMargin,
   fcfYield,
+  fcfYieldOnEv,
   interestCoverage,
   netDebtToOperatingIncome,
   operatingMargin,
   returnOnAssets,
+  returnOnAverageInvestedCapital,
   returnOnEquity,
   returnOnInvestedCapital,
   sbcToFcf,
@@ -50,6 +53,10 @@ describe("financial metrics", () => {
     const ev = enterpriseValue(mockCompanies[0].profile.marketCap, period);
     expect(ev).toBeLessThan(mockCompanies[0].profile.marketCap);
     expect(evToEbit(ev, period)).toBeGreaterThan(0);
+    expect(fcfYieldOnEv(period, ev)).toBeGreaterThan(fcfYield(period, mockCompanies[0].profile.marketCap)!);
+    const prev = mockCompanies[0].annual.at(-2)!;
+    expect(returnOnAverageInvestedCapital(period, prev)).toBeGreaterThan(0);
+    expect(fcfExSbcConversion(period)).toBeLessThan(fcfConversion(period)!);
   });
 
   it("calculates dilution rate", () => {

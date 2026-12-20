@@ -153,19 +153,51 @@ export const fcfExSbc = (period: FinancialPeriod) =>
 export const dilutionRate = (currentShares: number | null | undefined, previousShares: number | null | undefined) =>
   growth(currentShares, previousShares);
 
-export function returnOnInvestedCapital(period: FinancialPeriod) {
-  if (
-    period.operatingIncome === null
-    || period.totalDebt === null
-    || period.totalEquity === null
-    || period.cash === null
-  ) {
+export function investedCapital(period: FinancialPeriod) {
+  if (period.totalDebt === null || period.totalEquity === null || period.cash === null) {
     return null;
   }
-  const investedCapital = period.totalDebt + period.totalEquity - period.cash;
-  if (investedCapital <= 0) return null;
+  return period.totalDebt + period.totalEquity - period.cash;
+}
+
+export function returnOnInvestedCapital(period: FinancialPeriod) {
+  const ic = investedCapital(period);
+  if (period.operatingIncome === null || ic === null || ic <= 0) {
+    return null;
+  }
   const nopat = period.operatingIncome * 0.75;
-  return nopat / investedCapital;
+  return nopat / ic;
+}
+
+export function returnOnAverageInvestedCapital(
+  current: FinancialPeriod,
+  previous?: FinancialPeriod | null,
+) {
+  if (current.operatingIncome === null) return null;
+  const icCurr = investedCapital(current);
+  if (icCurr === null || icCurr <= 0) return null;
+  const icPrev = previous ? investedCapital(previous) : null;
+  const denom = icPrev !== null && icPrev > 0 ? (icCurr + icPrev) / 2 : icCurr;
+  if (denom <= 0) return null;
+  const nopat = current.operatingIncome * 0.75;
+  return nopat / denom;
+}
+
+export function fcfExSbcConversion(period: FinancialPeriod) {
+  if (period.freeCashFlow === null || period.netIncome === null || period.netIncome <= 0) {
+    return null;
+  }
+  const realFcf = period.stockBasedCompensation !== null && period.stockBasedCompensation !== undefined
+    ? period.freeCashFlow - period.stockBasedCompensation
+    : period.freeCashFlow;
+  return realFcf / period.netIncome;
+}
+
+export function fcfYieldOnEv(period: FinancialPeriod, ev: number | null | undefined) {
+  if (period.freeCashFlow === null || ev === null || ev === undefined || !Number.isFinite(ev) || ev <= 0) {
+    return null;
+  }
+  return (period.freeCashFlow * 1_000_000) / ev;
 }
 
 export function returnOnEquity(period: FinancialPeriod) {

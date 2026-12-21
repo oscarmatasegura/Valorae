@@ -177,7 +177,7 @@ export function buildPortfolioDossier(
     const resolved = resolvedCompanies[pos.ticker];
     const dataset = resolved?.dataset;
     const analysis = resolved?.analysis;
-    const latestAnnual = dataset?.annual.at(-1) ?? null;
+    const latestPeriod = dataset?.ttm ?? dataset?.annual.at(-1) ?? null;
     const price = dataset?.profile.price ?? null;
 
     const sector = dataset?.profile.sector ?? "Desconocido";
@@ -222,8 +222,8 @@ export function buildPortfolioDossier(
       valuationScore: analysis?.valuationScore.total ?? null,
       roicMedian5y: pct(analysis?.metrics.roicMedian5y),
       opMarginMedian5y: pct(analysis?.metrics.opMarginMedian5y),
-      fcfMargin: pct(latestAnnual ? fcfMargin(latestAnnual) : null),
-      netDebtM: latestAnnual ? round(netDebt(latestAnnual), 1) : null,
+      fcfMargin: pct(latestPeriod ? fcfMargin(latestPeriod) : null),
+      netDebtM: latestPeriod ? round(netDebt(latestPeriod), 1) : null,
       shareChangeCagr: pct(analysis?.metrics.shareChangeCagr),
       pe: round(analysis?.metrics.pe, 1),
       forwardPeFy1: round(dataset?.consensus?.forwardPeFy1, 1),
@@ -345,7 +345,75 @@ REGLAS ESTRICTAS:
 6. Mantén cada campo breve, concreto, sin relleno y accionable.
 
 DOSSIER DE CARTERA VERIFICADO (JSON, SIN IMPORTES ABSOLUTOS):
+<UNTRUSTED_PORTFOLIO_NOTES>
 ${JSON.stringify(dossier)}
+</UNTRUSTED_PORTFOLIO_NOTES>
 
 Devuelve exclusivamente el JSON ajustado al esquema solicitado.`;
+}
+
+export type PortfolioVerificationReport = {
+  passed: boolean;
+  removedUnknownTickers: string[];
+  adjustedActions: number;
+  injectionSignalsDetected: string[];
+  piiRedactedCount: number;
+};
+
+export function verifyPortfolioAudit(
+  audit: PortfolioAuditPayload,
+  dossier: ReturnType<typeof buildPortfolioDossier>,
+  meta?: { injectionSignalsDetected?: string[]; piiRedactedCount?: number },
+): {
+  sanitizedAudit: PortfolioAuditPayload;
+  report: PortfolioVerificationReport;
+} {
+  const positionByTicker = new Map(
+    dossier.positions.map((p) => [p.ticker.toUpperCase(), p]),
+  );
+  const removedUnknownTickers: string[] = [];
+  let adjustedActions = 0;
+
+  const filteredActions = audit.positionActions
+    .map((act) => {
+      const normalizedTicker = act.ticker.trim().toUpperCase();
+      const pos = positionByTicker.get(normalizedTicker);
+      if (!pos) {
+        removedUnknownTickers.push(normalizedTicker);
+        return null;
+      }
+      if (act.action === "completar_tesis" && pos.hasThesis && Boolean(pos.thesisSummary)) {
+        adjustedActions += 1;
+        return { ...act, ticker: normalizedTicker, action: "vigilar" as const };
+      }
+      return { ...act, ticker: normalizedTicker };
+    })
+    .filter((a): a is NonNullable<typeof a> => a !== null);
+
+  if (filteredActions.length === 0 && dossier.positions.length > 0) {
+    const missingThesis = dossier.positions.find((p) => !p.hasThesis);
+    const fallbackPos = missingThesis ?? dossier.positions[0];
+    filteredActions.push({
+      ticker: fallbackPos.ticker,
+      action: missingThesis ? "completar_tesis" : "vigilar",
+      reason: missingThesis
+        ? "Posición sin tesis documentada; define catalizadores, riesgos y líneas rojas."
+        : "Mayor peso actual de la cartera; revisa periódicamente valoración y tesis.",
+    });
+    adjustedActions += 1;
+  }
+
+  return {
+    sanitizedAudit: {
+      ...audit,
+      positionActions: filteredActions,
+    },
+    report: {
+      passed: removedUnknownTickers.length === 0,
+      removedUnknownTickers,
+      adjustedActions,
+      injectionSignalsDetected: meta?.injectionSignalsDetected ?? [],
+      piiRedactedCount: meta?.piiRedactedCount ?? 0,
+    },
+  };
 }

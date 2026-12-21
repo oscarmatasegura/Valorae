@@ -6,7 +6,6 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
-  Eye,
   HelpCircle,
   History,
   LoaderCircle,
@@ -82,7 +81,6 @@ function ThesisForm({ ticker }: { ticker: string }) {
   const [auditing, setAuditing] = useState(false);
   const [auditError, setAuditError] = useState<string | null>(null);
   const [localAudit, setLocalAudit] = useState<ThesisAuditResult | null>(null);
-  const [showPayloadPreview, setShowPayloadPreview] = useState(false);
 
   const audit = localAudit ?? existing?.lastAudit ?? null;
   const [indexing, setIndexing] = useState(false);
@@ -112,13 +110,6 @@ function ThesisForm({ ticker }: { ticker: string }) {
       setIndexing(false);
     }
   }
-
-  const previewPayload = {
-    ticker: cleanTicker,
-    tone: workspace.settings.aiTone,
-    thesis: { status, conviction, moatTrend, summary, catalysts, risks, redLines },
-    fairValue: savedFv ? { fairValue: savedFv.fairValue, targetBuyPrice: savedFv.targetBuyPrice } : null,
-  };
 
   function persistThesis(note?: string) {
     workspaceActions.saveThesis(
@@ -272,7 +263,7 @@ function ThesisForm({ ticker }: { ticker: string }) {
           <div className="flex items-center justify-between gap-2">
             <p className="eyebrow flex items-center gap-1.5 text-[var(--accent)]">
               <Sparkles size={12} />
-              {tr("Auditor IA · Gemini")}
+              {tr("Contraste de tesis")}
             </p>
           </div>
           <h3 className="mt-1 text-sm font-bold">{tr("Contrasta tu tesis con los datos")}</h3>
@@ -284,7 +275,7 @@ function ThesisForm({ ticker }: { ticker: string }) {
             className="focus-ring mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#3b82f6] to-[#06b6d4] text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {auditing ? <LoaderCircle size={14} className="animate-spin" /> : <Sparkles size={14} />}
-            {tr(auditing ? "Auditando con datos reales…" : "Auditar tesis con Gemini")}
+            {tr(auditing ? "Analizando con datos reales…" : "Contrastar tesis")}
           </button>
 
           <div className="mt-2 text-[11px] leading-4 text-[var(--muted)]">
@@ -292,22 +283,8 @@ function ThesisForm({ ticker }: { ticker: string }) {
               className="font-bold text-[var(--brand)] disabled:opacity-60">
               {tr(indexing ? "Cargando informes SEC…" : "Actualizar informes SEC")}
             </button>
-            <p role="status">{tr(indexMessage || "La auditoría buscará también en los informes indexados de esta empresa.")}</p>
+            <p role="status">{tr(indexMessage || "El análisis buscará también en los informes indexados de esta empresa.")}</p>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowPayloadPreview((v) => !v)}
-            className="mt-2 inline-flex w-full items-center justify-center gap-1.5 text-[10.5px] font-semibold text-[var(--muted)] hover:text-[var(--foreground)]"
-          >
-            <Eye size={12} />
-            {tr(showPayloadPreview ? "Ocultar datos que se enviarán" : "Ver datos que se enviarán a la IA")}
-          </button>
-
-          {showPayloadPreview && (
-            <pre className="num mt-2 max-h-44 overflow-auto rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-2.5 text-[10px] leading-4 text-[var(--muted)] scrollbar-thin">
-              {tr(JSON.stringify(previewPayload, null, 2))}
-            </pre>
-          )}
 
           {auditError && (
             <p className="mt-3 flex gap-2 rounded-lg bg-rose-500/10 p-2.5 text-[11px] leading-4 text-[var(--negative)]">
@@ -378,7 +355,7 @@ function ThesisForm({ ticker }: { ticker: string }) {
                       )}
                       <div className="min-w-0 flex-1">
                         <strong className="block text-[11px] leading-snug">{c.claim}</strong>
-                        <span className="text-[10.5px] leading-4 text-[var(--muted)]">{c.evidence || tr("La referencia no coincide con la afirmación o la cifra. Revisa la fuente.")}</span>
+                        <span className="text-[10.5px] leading-4 text-[var(--muted)]">{c.evidence || tr("Sin evidencia directa en los informes cargados para esta afirmación.")}</span>
                         {c.status !== "no_verificable" && c.resolvedEvidence && c.resolvedEvidence.length > 0 && (
                           <div className="mt-1.5 flex flex-wrap gap-1">
                             {c.resolvedEvidence.map((ev) => ev.sourceUrl && /^https:\/\/(www\.)?sec\.gov\/Archives\//i.test(ev.sourceUrl) ? (
@@ -424,7 +401,7 @@ function ThesisForm({ ticker }: { ticker: string }) {
               </p>
 
               <p className="num text-[9.5px] text-[var(--muted)]">
-                {tr("Última auditoría:")} {tr(audit.auditedAt)}
+                {tr("Último análisis:")} {tr(audit.auditedAt)}
               </p>
             </div>
           )}

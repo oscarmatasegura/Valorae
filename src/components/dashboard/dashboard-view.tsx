@@ -296,7 +296,7 @@ export function DashboardView({ demoRows }: { demoRows: WatchlistRow[] }) {
                 href="/portfolio"
                 className="flex items-center justify-between rounded-lg bg-[var(--surface-muted)]/70 px-3 py-2 text-xs font-bold transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
               >
-                <span className="flex items-center gap-2"><Briefcase size={13} />{tr("Mi Cartera y Auditor IA")}</span>
+                <span className="flex items-center gap-2"><Briefcase size={13} />{tr("Mi Cartera")}</span>
                 <ArrowRight size={13} />
               </Link>
               <Link

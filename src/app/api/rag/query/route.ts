@@ -123,7 +123,7 @@ export async function POST(request: NextRequest) {
       embeddingModel,
       mode: "retrieval_only",
       answer: {
-        summary: `Se recuperaron ${chunks.length} fragmentos oficiales relevantes de SEC EDGAR. Configura GEMINI_API_KEY para síntesis automática con citas.`,
+        summary: `Se recuperaron ${chunks.length} fragmentos oficiales relevantes de SEC EDGAR. Configura el servicio de IA para síntesis automática con citas.`,
         keyFindings: chunks.slice(0, 3).map((c) => ({
           statement: `[${c.formType} ${c.filingDate} · ${c.section}] ${c.content.slice(0, 220)}…`,
           citationIds: [c.id],
@@ -176,7 +176,7 @@ export async function POST(request: NextRequest) {
     );
 
     if (!res.ok) {
-      return NextResponse.json({ error: `Gemini respondió con HTTP ${res.status}` }, { status: 502 });
+      return NextResponse.json({ error: `El servicio de IA respondió con HTTP ${res.status}` }, { status: 502 });
     }
 
     const data = await res.json() as {
@@ -229,6 +229,6 @@ export async function POST(request: NextRequest) {
       injectionSignalsDetected: injectionSignals,
     });
   } catch {
-    return NextResponse.json({ error: "Error conectando con Gemini para síntesis RAG." }, { status: 502 });
+    return NextResponse.json({ error: "Error conectando con el servicio de IA para síntesis documental." }, { status: 502 });
   }
 }

@@ -145,6 +145,8 @@ export type CompanyAnalysisSummary = {
     evEbit: number | null;
     fcfYieldVal: number | null;
     fcfYieldEv: number | null;
+    revenueGrowth12m?: number | null;
+    revenueGrowthAcceleration?: number | null;
   };
 };
 
@@ -240,6 +242,29 @@ export function analyzeCompany(
     : null;
   const revenueCagr5y = revBase5 && latestAnnual && yearsRev5 >= 4
     ? cagr(revBase5.revenue, latestAnnual.revenue, yearsRev5)
+    : null;
+
+  // 12M revenue growth (last 4 quarters vs prior 4 quarters; fallback to latest annual YoY)
+  const validQuarters = quarterly.filter((q) => q.revenue !== null && Number.isFinite(q.revenue));
+  let revGrowth12m: number | null = null;
+  if (validQuarters.length >= 8) {
+    const recent4Sum = validQuarters.slice(-4).reduce((s, q) => s + (q.revenue ?? 0), 0);
+    const prior4Sum = validQuarters.slice(-8, -4).reduce((s, q) => s + (q.revenue ?? 0), 0);
+    if (prior4Sum > 0) revGrowth12m = (recent4Sum - prior4Sum) / prior4Sum;
+  } else if (
+    latestAnnual?.revenue !== null
+    && latestAnnual?.revenue !== undefined
+    && prevAnnual?.revenue !== null
+    && prevAnnual?.revenue !== undefined
+    && prevAnnual.revenue > 0
+  ) {
+    revGrowth12m = (latestAnnual.revenue - prevAnnual.revenue) / prevAnnual.revenue;
+  }
+  const revenueGrowthAcceleration = revGrowth12m !== null && revenueCagr3y !== null
+    ? revGrowth12m - revenueCagr3y
+    : null;
+  const growthAccelerationScore = revenueGrowthAcceleration !== null
+    ? clampScore(55 + (revenueGrowthAcceleration / 0.1) * 45)
     : null;
 
   const fcf3 = safeCagrOrZeroOnTurnNegative(revBase3?.freeCashFlow, latestAnnual?.freeCashFlow, yearsRev3);
@@ -433,6 +458,14 @@ export function analyzeCompany(
       score: linearScore(growthConsistency, 0.2, 1),
       formula: "% de años recientes con crecimiento positivo de ingresos",
     },
+    {
+      label: "Aceleración ingresos (12M vs 3A)",
+      value: revenueGrowthAcceleration !== null
+        ? `${revenueGrowthAcceleration >= 0 ? "+" : ""}${(revenueGrowthAcceleration * 100).toFixed(1)} pp`
+        : "—",
+      score: growthAccelerationScore,
+      formula: "Crecimiento ingresos últimos 12M − media anualizada 3A (puntúa según desviación)",
+    },
   ];
 
   // Pillar 3: Asignación de Capital (20%)
@@ -551,24 +584,114 @@ export function analyzeCompany(
   const normalizedGrowth = normalizedGrowthCandidates.length > 0
     ? Math.min(0.3, median(normalizedGrowthCandidates) ?? 0)
     : null;
-  const valuationSpread = reverseDcfImpliedGrowth !== null && normalizedGrowth !== null
-    ? normalizedGrowth - reverseDcfImpliedGrowth
+
+  // Distinguish high-ROIC Growth CapEx from value-destroying CapEx so reinvestment phases
+  // aren't double-penalized in Valuation Score (reported FCF Yield metrics stay untouched).
+  const capexAbs = fcfPeriod?.capitalExpenditures !== null && fcfPeriod?.capitalExpenditures !== undefined
+    ? Math.abs(fcfPeriod.capitalExpenditures)
+    : null;
+  const ocfLatest = fcfPeriod?.operatingCashFlow ?? null;
+  const ocfPrev = prevAnnual?.operatingCashFlow ?? null;
+  const capexToOcf = capexAbs !== null && ocfLatest !== null && ocfLatest > 0 ? capexAbs / ocfLatest : null;
+  const daLatest = fcfPeriod?.depreciationAndAmortization !== null && fcfPeriod?.depreciationAndAmortization !== undefined && fcfPeriod.depreciationAndAmortization >= 0
+    ? fcfPeriod.depreciationAndAmortization
+    : ebLatest !== null && fcfPeriod?.operatingIncome !== null && fcfPeriod?.operatingIncome !== undefined && ebLatest > fcfPeriod.operatingIncome
+      ? ebLatest - fcfPeriod.operatingIncome
+      : null;
+
+  const isHighRoicReinvestment = Boolean(
+    roicMedian5y !== null
+    && roicMedian5y >= 0.15
+    && ocfLatest !== null
+    && ocfLatest > 0
+    && (ocfPrev === null || ocfPrev <= 0 || ocfLatest >= ocfPrev * 0.9)
+    && (
+      (capexToOcf !== null && capexToOcf >= 0.45)
+      || (capexAbs !== null && daLatest !== null && daLatest > 0 && capexAbs >= daLatest * 1.5)
+    ),
+  );
+
+  let valuationCashFlow: number | null = fcfPeriod?.freeCashFlow ?? null;
+  let valuationCashFlowMode: "reported" | "owner_earnings" | "normalized_fcf" = "reported";
+  if (isHighRoicReinvestment && ocfLatest !== null) {
+    let candidate: number | null = null;
+    let candidateMode: "owner_earnings" | "normalized_fcf" | null = null;
+    if (daLatest !== null && capexAbs !== null && capexAbs > daLatest) {
+      const oe = ocfLatest - daLatest;
+      if (oe > 0) {
+        candidate = oe;
+        candidateMode = "owner_earnings";
+      }
+    }
+    if (candidate === null && fcfPeriod?.revenue !== null && fcfPeriod?.revenue !== undefined && fcfPeriod.revenue > 0 && fcfMarginMedian5y !== null && fcfMarginMedian5y > 0) {
+      candidate = fcfPeriod.revenue * fcfMarginMedian5y;
+      candidateMode = "normalized_fcf";
+    }
+    if (candidate !== null && candidateMode !== null && candidate > (fcfPeriod?.freeCashFlow ?? -Infinity)) {
+      valuationCashFlow = candidate;
+      valuationCashFlowMode = candidateMode;
+    }
+  }
+
+  const valuationYieldEv = valuationCashFlowMode !== "reported" && valuationCashFlow !== null && ev !== null && ev > 0
+    ? (valuationCashFlow * 1_000_000) / ev
+    : fcfYieldEv;
+
+  const valuationReverseDcf = valuationCashFlowMode !== "reported"
+    && valuationCashFlow !== null
+    && valuationCashFlow > 0
+    && fcfPeriod?.dilutedShares
+    && fcfPeriod.dilutedShares > 0
+    && profile.price > 0
+    ? calculateReverseDcf({
+      currentPrice: profile.price,
+      baseFcf: valuationCashFlow,
+      years: 5,
+      wacc: 0.1,
+      terminalGrowth: 0.03,
+      debt: latest?.totalDebt ?? fcfPeriod.totalDebt ?? 0,
+      cash: latest?.cash ?? fcfPeriod.cash ?? 0,
+      dilutedShares: fcfPeriod.dilutedShares,
+    })
+    : reverseDcf;
+  const effectiveReverseDcfGrowth = valuationReverseDcf?.impliedFcfCagr ?? null;
+
+  const valuationSpread = effectiveReverseDcfGrowth !== null && normalizedGrowth !== null
+    ? normalizedGrowth - effectiveReverseDcfGrowth
     : null;
 
   const pegNegativeGrowth = Boolean(pe !== null && growthRefForPeg !== null && growthRefForPeg <= 0);
-  const fcfYieldEvScore = latest !== null && latest.freeCashFlow !== null && latest.freeCashFlow <= 0
-    ? 0
-    : linearScore(fcfYieldEv, 0.015, 0.075);
+  const fcfYieldEvScore = valuationCashFlowMode !== "reported"
+    ? linearScore(valuationYieldEv, 0.015, 0.075)
+    : latest !== null && latest.freeCashFlow !== null && latest.freeCashFlow <= 0
+      ? 0
+      : linearScore(fcfYieldEv, 0.015, 0.075);
   const evEbitScore = latest !== null && latest.operatingIncome !== null && latest.operatingIncome <= 0
     ? 0
     : linearScore(evEbit !== null ? -evEbit : null, -38, -10);
 
+  const cashYieldLabel = valuationCashFlowMode === "owner_earnings"
+    ? "Owner Earnings / EV"
+    : valuationCashFlowMode === "normalized_fcf"
+      ? "FCF normalizado / EV"
+      : "FCF Yield sobre EV";
+  const cashYieldFormula = valuationCashFlowMode === "owner_earnings"
+    ? "OCF − D&A (CapEx de crecimiento con ROIC ≥ 15%) / EV"
+    : valuationCashFlowMode === "normalized_fcf"
+      ? "Ingresos × Margen FCF med. 5A (reinversión ROIC ≥ 15%) / EV"
+      : "FCF / Enterprise Value (incluye deuda y caja)";
+  const reverseDcfLabel = valuationCashFlowMode === "owner_earnings"
+    ? "Margen Reverse DCF (5A · Owner Earnings)"
+    : valuationCashFlowMode === "normalized_fcf"
+      ? "Margen Reverse DCF (5A · normalizado)"
+      : "Margen Reverse DCF (5A)";
+
   const valuationMetrics: HealthPillarMetric[] = [
     {
-      label: "FCF Yield sobre EV",
-      value: formatPercent(fcfYieldEv),
+      label: cashYieldLabel,
+      value: formatPercent(valuationYieldEv),
       score: fcfYieldEvScore,
-      formula: "FCF / Enterprise Value (incluye deuda y caja)",
+      formula: cashYieldFormula,
     },
     {
       label: "EV / EBIT",
@@ -587,12 +710,22 @@ export function analyzeCompany(
       formula: "P/E / (CAGR EPS × 100)",
     },
     {
-      label: "Margen Reverse DCF (5A)",
+      label: reverseDcfLabel,
       value: valuationSpread !== null ? `${valuationSpread >= 0 ? "+" : ""}${(valuationSpread * 100).toFixed(1)} pp` : "—",
       score: linearScore(valuationSpread, -0.12, 0.08),
       formula: "Crecimiento mediano 5A (tope 30%) − CAGR implícito mercado",
     },
   ];
+
+  const forwardPe = dataset.consensus?.ntmPe ?? dataset.consensus?.forwardPeFy1 ?? null;
+  if (forwardPe !== null && forwardPe > 0) {
+    valuationMetrics.push({
+      label: dataset.consensus?.ntmPe ? "Forward P/E (NTM)" : "Forward P/E (FY1)",
+      value: `${forwardPe.toFixed(1)}x`,
+      score: linearScore(-forwardPe, -40, -12),
+      formula: "Precio actual / EPS estimado próximos 12M (o FY1)",
+    });
+  }
 
   const valuationPillar: HealthPillar = {
     key: "valuation",
@@ -747,14 +880,31 @@ export function analyzeCompany(
     });
   }
 
-  if (sbcNegativeFcf || (sbcFcf !== null && sbcFcf >= 0.25)) {
+  const sbcToOcf =
+    latest &&
+    latest.stockBasedCompensation !== null &&
+    latest.stockBasedCompensation !== undefined &&
+    latest.operatingCashFlow !== null &&
+    latest.operatingCashFlow > 0
+      ? latest.stockBasedCompensation / latest.operatingCashFlow
+      : null;
+  const buybacksOffsetSbc = shareChangeCagr !== null && shareChangeCagr <= -0.005;
+  const sbcRiskMaterialNegativeFcf = sbcNegativeFcf && (sbcRev === null || sbcRev >= 0.05);
+  const sbcRiskElevated =
+    sbcFcf !== null &&
+    sbcFcf >= 0.25 &&
+    (!buybacksOffsetSbc ||
+      (sbcToOcf !== null && sbcToOcf >= 0.2) ||
+      (sbcRev !== null && sbcRev >= 0.12));
+
+  if (sbcRiskMaterialNegativeFcf || sbcRiskElevated) {
     highlights.push({
       kind: "risk",
       title: "SBC elevada frente al FCF",
-      detail: sbcNegativeFcf
+      detail: sbcRiskMaterialNegativeFcf
         ? "Emite compensación en acciones mientras el Free Cash Flow es nulo o negativo."
         : `La compensación en acciones absorbe el ${formatPercent(sbcFcf)} del FCF (${formatPercent(sbcRev)} de ingresos).`,
-      metric: sbcNegativeFcf ? "Alerta" : formatPercent(sbcFcf),
+      metric: sbcRiskMaterialNegativeFcf ? "Alerta" : formatPercent(sbcFcf),
       category: "Capital",
     });
   }
@@ -787,21 +937,47 @@ export function analyzeCompany(
     });
   }
 
-  if (reverseDcfImpliedGrowth !== null && normalizedGrowth !== null) {
-    if (reverseDcfImpliedGrowth > normalizedGrowth + 0.05) {
+  if (revenueGrowthAcceleration !== null && revenueGrowthAcceleration >= 0.03 && revGrowth12m !== null && revenueCagr3y !== null) {
+    highlights.push({
+      kind: "strength",
+      title: "Aceleración del crecimiento",
+      detail: `Los ingresos de los últimos 12M (${formatPercent(revGrowth12m)}) superan en +${(revenueGrowthAcceleration * 100).toFixed(1)} pp a la media de 3 años (${formatPercent(revenueCagr3y)}).`,
+      metric: `+${(revenueGrowthAcceleration * 100).toFixed(1)} pp`,
+      category: "Crecimiento",
+    });
+  }
+
+  if (valuationCashFlowMode !== "reported" && capexToOcf !== null) {
+    const cfLabel = valuationCashFlowMode === "owner_earnings" ? "Owner Earnings" : "FCF normalizado";
+    highlights.push({
+      kind: "risk",
+      title: "Fase de reinversión intensa (CapEx)",
+      detail: `El CapEx consume el ${formatPercent(capexToOcf, 0)} del flujo operativo; la valoración usa ${cfLabel} dado un ROIC mediano ≥15%, pero conviene vigilar el retorno de esa inversión.`,
+      metric: formatPercent(capexToOcf, 0),
+      category: "Capital",
+    });
+  }
+
+  if (effectiveReverseDcfGrowth !== null && normalizedGrowth !== null) {
+    const dcfBasis = valuationCashFlowMode === "owner_earnings"
+      ? "Owner Earnings"
+      : valuationCashFlowMode === "normalized_fcf"
+        ? "FCF normalizado"
+        : "FCF";
+    if (effectiveReverseDcfGrowth > normalizedGrowth + 0.05) {
       highlights.push({
         kind: "risk",
         title: "Expectativas exigentes en precio",
-        detail: `El Reverse DCF (WACC 10%) descuenta un ${formatPercent(reverseDcfImpliedGrowth)} anual en FCF frente a ${formatPercent(normalizedGrowth)} histórico.`,
-        metric: `${formatPercent(reverseDcfImpliedGrowth)} impl.`,
+        detail: `El Reverse DCF (WACC 10%, base ${dcfBasis}) descuenta un ${formatPercent(effectiveReverseDcfGrowth)} anual frente a ${formatPercent(normalizedGrowth)} histórico.`,
+        metric: `${formatPercent(effectiveReverseDcfGrowth)} impl.`,
         category: "Valoración",
       });
-    } else if (reverseDcfImpliedGrowth <= normalizedGrowth - 0.03) {
+    } else if (effectiveReverseDcfGrowth <= normalizedGrowth - 0.03) {
       highlights.push({
         kind: "strength",
         title: "Valoración implícita razonable",
-        detail: `El Reverse DCF (WACC 10%) implica un ${formatPercent(reverseDcfImpliedGrowth)} anual en FCF frente a ${formatPercent(normalizedGrowth)} histórico.`,
-        metric: `${formatPercent(reverseDcfImpliedGrowth)} impl.`,
+        detail: `El Reverse DCF (WACC 10%, base ${dcfBasis}) implica un ${formatPercent(effectiveReverseDcfGrowth)} anual frente a ${formatPercent(normalizedGrowth)} histórico.`,
+        metric: `${formatPercent(effectiveReverseDcfGrowth)} impl.`,
         category: "Valoración",
       });
     }
@@ -861,6 +1037,8 @@ export function analyzeCompany(
       evEbit,
       fcfYieldVal,
       fcfYieldEv,
+      revenueGrowth12m: revGrowth12m,
+      revenueGrowthAcceleration,
     },
   };
 }

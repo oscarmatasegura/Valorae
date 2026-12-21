@@ -16,6 +16,7 @@ import {
   Sparkles,
   Wrench,
 } from "lucide-react";
+import { MarkdownContent } from "@/components/ui/markdown-content";
 import { cn } from "@/lib/utils";
 
 type Mode = "agent" | "rag" | "diff";
@@ -188,17 +189,17 @@ function ResearchWorkspaceInner() {
         <div>
           <p className="eyebrow flex items-center gap-1.5 text-[var(--accent)]">
             <Sparkles size={12} />
-            {tr("Investigación IA · RAG & Herramientas Deterministas")}
+            {tr("Análisis asistido")}
           </p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
             {tr("Investigación IA")}
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-[var(--muted)]">
-            {tr("Combina un agente con 14 herramientas financieras verificables y recuperación híbrida (BM25 + semántica + RRF) sobre filings oficiales de SEC EDGAR.")}
+            {tr("Pregunta sobre valoración, compara empresas o consulta informes oficiales (10-K y 10-Q) con cifras y fuentes verificables.")}
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] p-0.5 text-xs font-bold">
+        <div className="flex shrink-0 flex-wrap gap-1 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] p-0.5 text-xs font-bold sm:flex-nowrap">
           {([
             ["agent", "Agente Financiero", Bot],
             ["rag", "Documentos SEC (RAG)", FileSearch],
@@ -278,11 +279,11 @@ function ResearchWorkspaceInner() {
                     onChange={(e) => setSection(e.target.value)}
                     className="focus-ring h-10 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] px-3 text-xs font-bold"
                   >
-                    <option value="Risk Factors">{tr("Risk Factors")}</option>
-                    <option value="MD&A">{tr("MD&A")}</option>
-                    <option value="Liquidity and Capital Resources">{tr("Liquidity and Capital Resources")}</option>
-                    <option value="Business">{tr("Business")}</option>
-                    <option value="Debt">{tr("Debt")}</option>
+                    <option value="Risk Factors">{tr("Factores de riesgo")}</option>
+                    <option value="MD&A">{tr("Análisis de la dirección (MD&A)")}</option>
+                    <option value="Liquidity and Capital Resources">{tr("Liquidez y recursos de capital")}</option>
+                    <option value="Business">{tr("Descripción del negocio")}</option>
+                    <option value="Debt">{tr("Deuda y financiación")}</option>
                   </select>
                 </label>
                 <button
@@ -350,9 +351,8 @@ function ResearchWorkspaceInner() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="eyebrow flex items-center gap-1.5 text-[var(--positive)]">
                   <CheckCircle2 size={13} />
-                  {tr("Ejecución verificada (")}{tr(agentResult.mode === "gemini_agent" ? "Agente + Herramientas" : "Modo determinista")})
+                  {tr(agentResult.mode === "gemini_agent" ? "Análisis completado" : "Cálculo determinista")}
                 </span>
-                <span className="num text-[10px] text-[var(--muted)]">{agentResult.requestId}</span>
               </div>
 
               {/* Transparent Tool Execution Log */}
@@ -374,8 +374,8 @@ function ResearchWorkspaceInner() {
                 ))}
               </div>
 
-              <div className="whitespace-pre-wrap rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/40 p-4 text-sm leading-6">
-                {agentResult.answer}
+              <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/35 p-5">
+                <MarkdownContent content={agentResult.answer} />
               </div>
             </section>
           )}
@@ -392,12 +392,12 @@ function ResearchWorkspaceInner() {
                   {tr(ragResult.removedHallucinatedCitations > 0 && ` · ${ragResult.removedHallucinatedCitations} cita(s) filtrada(s)`)}
                 </span>
               </div>
-              <p className="text-sm leading-6">{ragResult.answer.summary}</p>
+              <MarkdownContent content={ragResult.answer.summary} />
               {ragResult.answer.keyFindings.length > 0 && (
                 <ul className="space-y-2">
                   {ragResult.answer.keyFindings.map((f, idx) => (
                     <li key={idx} className="rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/40 p-3 text-xs leading-5">
-                      <p>{tr(f.statement)}</p>
+                      <MarkdownContent content={tr(f.statement)} className="text-xs leading-5 space-y-1.5" />
                       {f.citationIds.length > 0 && (
                         <div className="mt-1.5 flex flex-wrap gap-1">
                           {f.citationIds.map((cid) => (

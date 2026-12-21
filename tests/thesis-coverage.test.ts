@@ -106,4 +106,98 @@ describe("Thesis evidence coverage", () => {
     expect(split.sanitizedClaims[0].status).toBe("respaldado");
     expect(split.sanitizedClaims[1].status).toBe("no_verificable");
   });
+
+  it("matches normalized SEC table pipes, casing, and Spanish intros while still rejecting altered numbers", () => {
+    const tableChunk = "| Google Cloud | $ | 15,157 | $ | 11,955 | Operating income grew strongly to $ 3,594 million. |";
+    // Case + pipe tolerance (returns clean sentence from filing)
+    expect(
+      resolveFilingQuote(tableChunk, "google cloud 15,157 11,955 operating income grew strongly to $ 3,594 million", "Google Cloud"),
+    ).toContain("Operating income grew strongly to $ 3,594 million.");
+    // Spanish prefix with verbatim English window
+    expect(
+      resolveFilingQuote(tableChunk, "El informe confirma: operating income grew strongly to $ 3,594 million", "Google Cloud"),
+    ).toContain("Operating income grew strongly to $ 3,594 million.");
+    // Altered number MUST still be rejected
+    expect(
+      resolveFilingQuote(tableChunk, "operating income grew strongly to $ 4,999 million", "Google Cloud"),
+    ).toBeNull();
+  });
+
+  it("retrieves quantitative MD&A passages over boilerplate segment definitions for any company", () => {
+    const orclBoilerplate: StoredDocumentChunk = {
+      ...passage,
+      ticker: "ORCL",
+      id: "orcl-def",
+      section: "Note 13. Segment Information",
+      content: "We report our financial results for our two reportable segments: Cloud and License. Significant accounting policies apply.",
+    };
+    const orclQuant: StoredDocumentChunk = {
+      ...passage,
+      ticker: "ORCL",
+      id: "orcl-mda",
+      section: "MD&A - Results of Operations",
+      content: "Oracle Cloud Infrastructure (OCI) revenue increased 52% to $3.0 billion, and remaining performance obligations (RPO) reached $138 billion. Capital expenditures were $21.2 billion.",
+    };
+    const results = filingEvidence("ORCL", "Crecimiento fuerte de OCI y cartera RPO con aumento de CapEx.", [
+      orclBoilerplate,
+      orclQuant,
+    ]);
+    expect(results.length).toBeGreaterThan(0);
+    expect(results[0].value).toContain("$138 billion");
+  });
+
+  it("returns a helpful non-empty Spanish explanation when downgrading unverifiable claims", () => {
+    const { sanitizedClaims } = verifyThesisAuditClaims([
+      {
+        claim: "Crecimiento sostenido en Reality Labs",
+        status: "respaldado",
+        evidence: "Frase inventada sin coincidencia literal en SEC",
+        evidenceIds: ["sec:nonexistent:1"],
+      },
+    ], registry);
+    expect(sanitizedClaims[0].status).toBe("no_verificable");
+    expect(sanitizedClaims[0].evidence.length).toBeGreaterThan(15);
+    expect(sanitizedClaims[0].resolvedEvidence).toEqual([]);
+  });
+
+  it("accepts universal acronym equivalents (CapEx, RPO) and prioritizes late named entities", () => {
+    expect(
+      resolveFilingQuote(
+        "Cash used for capital expenditures increased to $28.5 billion in the quarter.",
+        "Cash used for capital expenditures increased to $28.5 billion",
+        "Fuerte aumento de CapEx",
+      ),
+    ).toContain("capital expenditures");
+    expect(
+      resolveFilingQuote(
+        "Remaining performance obligations were $638 billion as of period end.",
+        "Remaining performance obligations were $638 billion",
+        "Expansión de cartera RPO",
+      ),
+    ).toContain("$638 billion");
+
+    const fillerChunks: StoredDocumentChunk[] = Array.from({ length: 12 }, (_, idx) => ({
+      ...passage,
+      ticker: "META",
+      id: `filler-${idx}`,
+      chunkIndex: idx + 1,
+      section: "Financial Statements",
+      content: `Advertising revenue increased $${10 + idx} billion driven by price and impressions delivered across core feeds.`,
+    }));
+    const realityChunk: StoredDocumentChunk = {
+      ...passage,
+      ticker: "META",
+      id: "rl-loss",
+      chunkIndex: 99,
+      section: "MD&A",
+      content: "Reality Labs operating loss was $4.4 billion in the third quarter due to elevated research and development expenses.",
+    };
+    const longThesis =
+      "Gran crecimiento de ingresos publicitarios y expansión de márgenes operativos. " +
+      "Mejora de precios e impresiones y fuerte generación de caja libre. " +
+      "Inversiones continuas en centros de datos e infraestructura de inteligencia artificial. " +
+      "Riesgo: Gasto elevado en Reality Labs.";
+    const retrieved = filingEvidence("META", longThesis, [...fillerChunks, realityChunk]);
+    expect(retrieved.some((e) => (e.value ?? "").includes("Reality Labs operating loss"))).toBe(true);
+  });
 });

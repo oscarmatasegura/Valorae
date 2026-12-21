@@ -40,7 +40,7 @@ class InMemoryRateLimitStore implements RateLimitStore {
         allowed: false,
         retryAfterSec: 3600,
         remaining: 0,
-        reason: "Se ha alcanzado el presupuesto diario de auditorías IA en este servidor. Vuelve mañana o ejecuta la app localmente con tu propia clave.",
+        reason: "Se ha alcanzado el presupuesto diario de análisis IA en este servidor. Vuelve mañana o ejecuta la app localmente con tu propia clave.",
       };
     }
 
@@ -56,7 +56,7 @@ class InMemoryRateLimitStore implements RateLimitStore {
         allowed: false,
         retryAfterSec,
         remaining: 0,
-        reason: `Has alcanzado el límite de ${perHour} auditorías IA por hora. Espera ${Math.ceil(retryAfterSec / 60)} min e inténtalo de nuevo.`,
+        reason: `Has alcanzado el límite de ${perHour} análisis IA por hora. Espera ${Math.ceil(retryAfterSec / 60)} min e inténtalo de nuevo.`,
       };
     }
 
@@ -102,9 +102,10 @@ export function checkAiRateLimit(
   ip: string,
   options?: { perHour?: number; dailyGlobal?: number; now?: number },
 ): RateLimitResult {
+  const isProd = process.env.NODE_ENV === "production";
   return activeStore.checkAndConsume(ip, {
     now: options?.now ?? Date.now(),
-    perHour: options?.perHour ?? getEnvInt("AI_RATE_LIMIT_PER_HOUR", 20),
-    dailyGlobal: options?.dailyGlobal ?? getEnvInt("AI_DAILY_GLOBAL_LIMIT", 150),
+    perHour: options?.perHour ?? getEnvInt("AI_RATE_LIMIT_PER_HOUR", isProd ? 20 : 100),
+    dailyGlobal: options?.dailyGlobal ?? getEnvInt("AI_DAILY_GLOBAL_LIMIT", isProd ? 150 : 500),
   });
 }

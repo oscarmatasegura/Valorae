@@ -253,22 +253,6 @@ export function SettingsWorkspace() {
               />
             </label>
           </div>
-          <div className="mt-3">
-            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]/40 px-3.5 py-2.5 sm:max-w-md">
-              <div>
-                <span className="block text-xs font-bold">{tr("Modo desarrollador (Laboratorio de IA)")}</span>
-                <span className="text-[10.5px] text-[var(--muted)]">
-                  {tr("Muestra /lab en el menú lateral con métricas de evaluación, RAG y observabilidad.")}
-                </span>
-              </div>
-              <input
-                type="checkbox"
-                checked={Boolean(s.developerMode)}
-                onChange={(e) => update({ developerMode: e.target.checked })}
-                className="accent-[var(--brand)]"
-              />
-            </label>
-          </div>
         </section>
 
         {/* 3. Custom Quality Scorecard Weights */}
@@ -333,7 +317,7 @@ export function SettingsWorkspace() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <p className="eyebrow flex items-center gap-1.5 text-[var(--accent)]">
               <Sparkles size={12} />
-              {tr("Auditor IA")}
+              {tr("Asistente IA")}
             </p>
             <span
               className={cn(

@@ -4,24 +4,22 @@ Añadir nuevas entradas **arriba** (máx. 6 líneas por entrada). Eliminar la 6�
 
 ---
 
-## 2026-12-21 · Codex · VC-LIVE bloqueado por cuota diaria
-- Gemini real 3.5 Flash (Google devolvió 3.6, aceptado). Fallaron citas y hubo 503/429. Sin push. Reintento estimado 09:00 CET.
-- Validación de recompras y extracción de citas corregidas localmente. tsc, ESLint, 93 pruebas y build OK.
-- Repetir META GOOGL ORCL NVDA TSM BABA con servidor en 3492 y GEMINI_MODEL=gemini-3.5-flash. Revisar script temporal vericap-flash.cjs antes de usarlo. Push solo si todo pasa.
+## 2026-12-21 · antigravity · Valoración justa para Growth CapEx + aceleración 12M vs 3A
+- Hecho: `src/lib/financial/insights.ts` incorpora `Owner Earnings / EV` (`OCF − D&A`) o `FCF normalizado / EV` en la nota de Valoración solo cuando `ROIC med. 5A ≥ 15%`, OCF sano y CapEx alto (sin tocar el FCF reportado), añade `Forward P/E (NTM/FY1)` del consenso y suma el subindicador **Aceleración ingresos (12M vs 3A)** proporcional a la desviación (+ highlight si `≥ +3 pp` y aviso de fase de reinversión intensa).
+- Verificado: `tsc 0` · `eslint 0` · `vitest 27/27 (103 tests)` · scores en vivo revisados en `META` (72/82), `GOOGL` (53/95), `ORCL` (46/63), `NVDA` (86/80).
 
-## 2026-12-21 · Codex · VC-AUD
-- Ejemplo real por defecto. Auditor con fuentes SEC indexadas, control de citas, puntos porcentuales y cobertura. META indexada localmente.
-- tsc, ESLint, 91 pruebas y build webpack OK. Playwright comprobó inicio y persistencia. Respuesta de Gemini simulada, sin gastar cuota.
+## 2026-12-21 · antigravity · SEC generalista, calibración SBC y cartera IA endurecida
+- Hecho: `filing-evidence.ts` bilingüe agnóstico de empresa (cláusulas, glosario ES→EN, entidades priorizadas, anti-boilerplate, *round-robin* 12 extractos); `verification.ts` con equivalencias de acrónimos (`CapEx`/`RPO`/`OCI`/`FCF`/`DAP`/`GPU`/`ASIC`), explicaciones deterministas al degradar y *split* atómico; `insights.ts`+`thesis-audit.ts` calibran SBC (sin falsa alarma si recompras compensan y `SBC/OCF < 20%`); `portfolio-audit.ts`+`portfolio-review` con `TTM`, seguridad PII/inyección, timeout/retry 503 y `verifyPortfolioAudit`; `rate-limit.ts` `100/h` en dev (`20/h` en prod).
+- Verificado: `tsc 0` · `eslint 0` · `vitest 27/27 (100 tests)` · live `META`/`GOOGL`/`ORCL`/`NVDA`/`MSFT` y `portfolio-review` (`passed: true`, PII redactada, 0 falsas alertas SBC).
 
-## 2026-12-20 · antigravity · Wave 4 completada (Fases 9–13) · VeriCap 2.0
-- Hecho: **V2-12** `src/lib/server/env.ts`, `GET /api/health` (sin secretos) y `.env.example`. **V2-09** enlaces contextuales (`Investigación IA` en ficha y `Ctrl+K`, `/alerts`, `/lab`). **V2-10** `tests/api-integration.test.ts` (incl. `PrismaDocumentStore` mock), `test:coverage` y `.github/workflows/ci.yml`. **V2-11** 8 guías en `docs/*.md`, `README.md`/`README.es.md` ampliados con métricas reales y guía privada de entrevista/CV fuera del repo.
-- Verificado: **13/13 rutas HTTP `200`** · `tsc 0` · `eslint 0` · `vitest 24/24 (87 tests)` · `eval:offline` (C `74/80`, F1 `0.9516`) · `eval:rag` (E/F `MRR 1.0`, `nDCG@5 1.0`) · `next build --webpack`.
-- Nota: `V2-03` sigue `IMPLEMENTED_PENDING_EXTERNAL_VALIDATION` (Postgres `5432` no activo). Sin `git push`.
+## 2026-12-21 · antigravity · Limpieza de UI, Markdown y verificación SEC
+- Hecho: `verification.ts` con matching normalizado (tablas `|`, mayúsculas, comillas tipográficas, ventana deslizante, estricto en cifras); `filing-evidence.ts` prioriza narrativa vs tablas; nuevo `MarkdownContent` seguro (sin `dangerouslySetInnerHTML`) aplicado en `/research`; cabecera limpia y secciones **Comparar 10-K** en español; eliminado **Modo desarrollador** de `/settings`, sidebar y `Ctrl+K` (`/lab` accesible solo por URL directa); eliminadas menciones visibles a `Gemini`/`Auditor IA` en UI y mensajes HTTP.
+- Verificado: `tsc 0` · `eslint 0` · `vitest 27/27 (96 tests)` · `next build --webpack 34/34` · live `GOOGL` (`passed: true`, `downgradedClaims: 0`, `issues: []`) · `/lab` HTTP `200`.
 
-## 2026-12-20 · antigravity · Cierre Wave 2 + Wave 3 (Fases 6, 7 y 8)
-- Hecho: **V2-05** Function Calling nativo Gemini (`role: "user"`, 14 tools Zod, `planner.ts` puro). **V2-03** `PrismaDocumentStore` lazy. **V2-08** observabilidad + `RateLimitStore`. **V2-06** `rules-engine.ts`, `/api/thesis/*`, `ThesisHealthPanel` y `/alerts`. **V2-07** AI Eval Lab (100 casos, A–G, CLI `eval:*`, `/lab`).
-- Verificado: `tsc 0` · `eslint 0` · `vitest 23/23 (82 tests)` · `next build --webpack 33/33` · live SEC RAG `NVDA` · live Gemini native tool-use · `eval:ai --limit 10` (`10/10`, p50 `463ms`, `$0.000327`).
+## 2026-12-21 · antigravity · Fix claims compuestos + default ejemplo real (`c87844d`)
+- Hecho: `resolveFilingQuote` separado de `relevantQuote` para devolver `irrelevant_evidence` con guía de separación; `INITIAL_WORKSPACE` con `REAL_SAMPLE_WORKSPACE` por defecto.
+- Verificado: `tsc 0` · `eslint 0` · `vitest 26/26 (94 tests)` · push `c87844d` a `VeriCap`.
 
-## 2026-12-20 · Codex · ES/EN
-- Selector persistente, interfaz y agente bilingües en local. README y cuatro capturas EN publicados 38c34b4.
-- tsc, ESLint, 71 pruebas y build webpack OK. Playwright ES/EN y móvil 375 px.
+## 2026-12-21 · antigravity · Renombrado completo a VeriCap (`72becce`)
+- Hecho: 61 archivos renombrados (`Valorae`→`VeriCap`), caché `.vericap-cache/`, 5 capturas regeneradas y repo GitHub renombrado a `oscarmatasegura/VeriCap` (`PUBLIC`).
+- Verificado: `tsc 0` · `eslint 0` · `vitest 24/24 (87 tests)` · `next build --webpack 34/34`.

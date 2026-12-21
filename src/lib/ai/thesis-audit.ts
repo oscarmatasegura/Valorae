@@ -33,12 +33,12 @@ export const thesisAuditResponseSchema = z.object({
   verdict: z.enum(["solida", "con_matices", "vulnerable"]),
   alignmentScore: z.number().min(0).max(100),
   headline: z.string().min(5).max(350),
-  claims: z.array(z.object({
-    claim: z.string().max(350),
-    status: z.enum(["respaldado", "contradicho", "no_verificable"]),
-    evidence: z.string().max(550),
-    evidenceIds: z.array(z.string().max(120)).max(6).default([]),
-  })).min(1).max(8),
+    claims: z.array(z.object({
+      claim: z.string().max(350),
+      status: z.enum(["respaldado", "contradicho", "no_verificable"]),
+      evidence: z.string().max(550),
+      evidenceIds: z.array(z.string().max(120)).max(6).default([]),
+    })).min(1).max(10),
   blindSpots: z.array(z.object({
     title: z.string().max(180),
     detail: z.string().max(550),
@@ -77,7 +77,7 @@ export const GEMINI_RESPONSE_JSON_SCHEMA = {
     alignmentScore: { type: "INTEGER" },
     headline: { type: "STRING" },
     claims: {
-      type: "ARRAY", minItems: 1, maxItems: 8,
+      type: "ARRAY", minItems: 1, maxItems: 10,
       items: {
         type: "OBJECT",
         properties: {
@@ -141,6 +141,22 @@ export function buildFinancialDossier(
     interestCoverage: round(interestCoverage(p), 1),
   }));
 
+  const latestPeriod = dataset.ttm ?? dataset.annual.at(-1) ?? null;
+  const sbcVal = latestPeriod?.stockBasedCompensation ?? null;
+  const ocfVal = latestPeriod?.operatingCashFlow ?? null;
+  const fcfVal = latestPeriod?.freeCashFlow ?? null;
+  const revVal = latestPeriod?.revenue ?? null;
+  const capexVal =
+    latestPeriod?.capitalExpenditures !== null && latestPeriod?.capitalExpenditures !== undefined
+      ? Math.abs(latestPeriod.capitalExpenditures)
+      : null;
+  const sbcToOcf = sbcVal !== null && ocfVal !== null && ocfVal > 0 ? sbcVal / ocfVal : null;
+  const sbcToRevenue = sbcVal !== null && revVal !== null && revVal > 0 ? sbcVal / revVal : null;
+  const sbcToFcf = sbcVal !== null && fcfVal !== null && fcfVal > 0 ? sbcVal / fcfVal : null;
+  const capexToOcf = capexVal !== null && ocfVal !== null && ocfVal > 0 ? capexVal / ocfVal : null;
+  const buybacksOffsetSbc =
+    analysis.metrics.shareChangeCagr !== null && analysis.metrics.shareChangeCagr <= -0.005;
+
   return {
     ticker: dataset.profile.ticker,
     name: dataset.profile.name,
@@ -164,6 +180,11 @@ export function buildFinancialDossier(
       evEbit: round(analysis.metrics.evEbit, 1),
       fcfYieldEv: pct(analysis.metrics.fcfYieldEv),
       reverseDcfImpliedFcfCagr5y: pct(analysis.reverseDcfImpliedGrowth),
+      sbcToRevenue: pct(sbcToRevenue),
+      sbcToOcf: pct(sbcToOcf),
+      sbcToFcf: pct(sbcToFcf),
+      capexToOcf: pct(capexToOcf),
+      buybacksOffsetSbc,
     },
     signals: analysis.highlights.map((h) => ({ kind: h.kind, title: h.title, metric: h.metric })),
     consensus: dataset.consensus
@@ -215,7 +236,8 @@ REGLAS ESTRICTAS:
 4. Si una afirmación contradice los números (p. ej. dice "caja neta" con netDebtM positivo), márcala como "contradicho" citando la cifra exacta.
 5. alignmentScore es un entero de 0 a 100 que mide qué tan bien respaldada está la tesis por los fundamentales actuales.
 6. Evalúa solo afirmaciones del inversor, sin añadir supuestos ni tratar sus líneas rojas como hechos actuales. Una caída de acciones diluidas no demuestra recompras constantes. Para recompras exige citas SEC directas.
-7. Devuelve de 3 a 6 afirmaciones, de 1 a 3 puntos ciegos y 2 preguntas. Máximo 250 caracteres por texto.
+7. Devuelve de 4 a 7 afirmaciones, de 1 a 3 puntos ciegos y 2 preguntas. Máximo 250 caracteres por texto.
+8. Cuando buybacksOffsetSbc es true y sbcToOcf es moderada (<20%), NO señales la SBC como un punto ciego alarmante solo porque capexToOcf comprima temporalmente el FCF; analiza en su lugar la intensidad de CapEx y su retorno.
 
 DOSSIER FINANCIERO VERIFICADO (JSON):
 ${JSON.stringify(dossier)}

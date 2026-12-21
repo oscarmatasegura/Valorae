@@ -11,7 +11,6 @@ import {
   Briefcase,
   Building2,
   Calculator,
-  FlaskConical,
   GitCompareArrows,
   LayoutDashboard,
   Settings,
@@ -41,10 +40,6 @@ const profileNav = [
   { href: "/theses", label: "Mis Tesis", icon: BookOpen, match: "/theses" },
   { href: "/alerts", label: "Alertas", icon: Bell, match: "/alerts" },
   { href: "/settings", label: "Configuración", icon: Settings, match: "/settings" },
-];
-
-const devNav = [
-  { href: "/lab", label: "Laboratorio de IA", icon: FlaskConical, match: "/lab" },
 ];
 
 const mobileNav = [
@@ -115,9 +110,6 @@ export function Sidebar() {
           <NavGroup title={tr("Investigación")} items={primaryNav} pathname={pathname} />
           <NavGroup title={tr("Valoración")} items={valuationNav} pathname={pathname} />
           <NavGroup title={tr("Mi Perfil")} items={profileNav} pathname={pathname} />
-          {(workspace.settings.developerMode || pathname.startsWith("/lab")) && (
-            <NavGroup title={tr("Desarrollador")} items={devNav} pathname={pathname} />
-          )}
         </div>
 
         <div className="mt-auto space-y-3 border-t border-[var(--sidebar-border)] pt-4">

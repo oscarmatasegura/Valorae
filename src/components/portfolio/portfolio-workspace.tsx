@@ -603,7 +603,7 @@ export function PortfolioWorkspace({
                     <div className="flex items-center gap-1 sm:flex-col">
                       <Link
                         href={`/theses?ticker=${pos.ticker}`}
-                        title={tr("Abrir tesis y auditoría IA")}
+                        title={tr("Abrir tesis y análisis")}
                         className="focus-ring grid size-7 place-items-center rounded-md border border-[var(--line)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--brand)]"
                       >
                         <BookOpen size={12} />
@@ -631,7 +631,7 @@ export function PortfolioWorkspace({
           ["fairvalues", `Fair Values y MoS (${fvTickers.length})`, Target],
           ["movements", `Movimientos y cerradas (${calc.enrichedTransactions.length})`, TrendingUp],
           ["theses", `Mis Tesis (${thesesList.length})`, BookOpen],
-          ["audit", "Auditoría IA", Sparkles],
+          ["audit", "Análisis IA", Sparkles],
         ] as [LowerTab, string, typeof Target][]).map(([key, label, Icon]) => (
           <button
             key={key}

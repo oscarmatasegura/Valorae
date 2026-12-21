@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { compareAnnualSection, indexCompanyFilings } from "@/lib/rag/index-service";
-import { defaultDocumentStore } from "@/server/repositories/local-document-store";
+import { getDocumentStore } from "@/server/repositories";
 
 const indexRequestSchema = z.object({
   ticker: z.string().trim().toUpperCase().regex(/^[A-Z0-9.-]{1,15}$/),
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(diff);
   }
 
-  const documents = await defaultDocumentStore.listDocuments(ticker);
+  const documents = await getDocumentStore().listDocuments(ticker);
   return NextResponse.json({ ticker: ticker ?? null, documents });
 }
 

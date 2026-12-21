@@ -142,5 +142,5 @@ export async function downloadSecFilingHtml(url: string): Promise<string> {
   if (parsed.protocol !== "https:" || parsed.hostname !== "www.sec.gov") {
     throw new Error("Solo se permiten descargas desde https://www.sec.gov");
   }
-  return fetchWithRetry(url, { maxBytes: 1_500_000, timeoutMs: 20_000, retries: 2 });
+  return fetchWithRetry(url, { maxBytes: 8_000_000, timeoutMs: 20_000, retries: 2 });
 }

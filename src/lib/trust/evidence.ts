@@ -256,6 +256,12 @@ export function buildCompanyEvidenceRegistry(
   const ndId = makeCalculated("netDebt", "Deuda neta", ndVal, "currency_M", ndVal !== null ? formatMillions(ndVal, currency) : null, "totalDebt - cash", [debtId, cashId]);
   const roicVal = latest ? returnOnInvestedCapital(latest) : null;
   makeCalculated("roic", "ROIC", roicVal, "percent", formatPercent(roicVal), "(operatingIncome × 0.75) / (totalDebt + totalEquity - cash)", [ebitId, debtId, eqId, cashId]);
+  const delta = analysis.metrics.operatingMarginChange;
+  if (delta != null && analysis.metrics.marginBasePeriod) {
+    makeCalculated("operatingMarginChange", "Cambio del margen operativo vs " + analysis.metrics.marginBasePeriod,
+      delta, "percentage_points", (delta * 100).toFixed(1) + " pp",
+      "Operating margin − operating margin (" + analysis.metrics.marginBasePeriod + ")", [ebitId, revId]);
+  }
   makeCalculated("roicMedian5y", "ROIC mediano 5A", analysis.metrics.roicMedian5y, "percent", formatPercent(analysis.metrics.roicMedian5y), "Mediana 5A de NOPAT / Capital Invertido medio", [ebitId, debtId, eqId, cashId], latestAnnual);
   makeCalculated("shareChangeCagr", "CAGR cambio acciones", analysis.metrics.shareChangeCagr, "percent", formatPercent(analysis.metrics.shareChangeCagr), "(dilutedShares_actual / dilutedShares_base)^(1/n) - 1", [sharesId], latestAnnual);
   makeCalculated("pe", "P / E (TTM)", analysis.metrics.pe, "ratio", formatMultiple(analysis.metrics.pe), "price / eps", [priceId, epsId]);

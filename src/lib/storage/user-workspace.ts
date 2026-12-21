@@ -232,8 +232,10 @@ function mergeSettings(raw?: Partial<UserSettings>): UserSettings {
   };
 }
 
+const INITIAL_WORKSPACE: UserWorkspace = { ...SAMPLE_WORKSPACE, ...REAL_SAMPLE_WORKSPACE };
+
 let cachedRaw: string | null = null;
-let cachedParsed: UserWorkspace = SAMPLE_WORKSPACE;
+let cachedParsed: UserWorkspace = INITIAL_WORKSPACE;
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -241,10 +243,10 @@ function emit() {
 }
 
 function readSnapshot(): UserWorkspace {
-  if (typeof window === "undefined") return SAMPLE_WORKSPACE;
+  if (typeof window === "undefined") return INITIAL_WORKSPACE;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return SAMPLE_WORKSPACE;
+    if (!raw) return INITIAL_WORKSPACE;
     if (raw === cachedRaw) return cachedParsed;
     const parsed = JSON.parse(raw) as Partial<UserWorkspace>;
     const settings = mergeSettings(parsed.settings);
@@ -259,12 +261,12 @@ function readSnapshot(): UserWorkspace {
     };
     return cachedParsed;
   } catch {
-    return SAMPLE_WORKSPACE;
+    return INITIAL_WORKSPACE;
   }
 }
 
 function getServerSnapshot(): UserWorkspace {
-  return SAMPLE_WORKSPACE;
+  return INITIAL_WORKSPACE;
 }
 
 function subscribe(callback: () => void) {

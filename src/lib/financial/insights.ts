@@ -130,6 +130,8 @@ export type CompanyAnalysisSummary = {
     epsCagr5y: number | null;
     shareChangeCagr: number | null;
     roic: number | null;
+    operatingMarginChange: number | null;
+    marginBasePeriod: string | null;
     roicMedian5y: number | null;
     roe: number | null;
     opMargin: number | null;
@@ -844,6 +846,8 @@ export function analyzeCompany(
       epsCagr5y: eps5.cagrVal,
       shareChangeCagr,
       roic: roicLatest,
+      operatingMarginChange: opMarginDelta,
+      marginBasePeriod: revBase3?.label ?? null,
       roicMedian5y,
       roe,
       opMargin,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslate } from "@/lib/i18n/language";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   AlertTriangle,
   Check,
@@ -51,7 +51,15 @@ const VERDICT_META = {
   vulnerable: { label: "Vulnerable", className: "bg-rose-500/15 text-[var(--negative)] ring-1 ring-rose-500/30" },
 };
 
+const subscribeHydration = () => () => {};
+
 export function ThesisEditor({ ticker }: { ticker: string }) {
+  // Seed the form from the saved browser workspace, not the server's sample.
+  const ready = useSyncExternalStore(subscribeHydration, () => true, () => false);
+  return ready ? <ThesisForm key={ticker} ticker={ticker} /> : null;
+}
+
+function ThesisForm({ ticker }: { ticker: string }) {
   const tr = useTranslate();
   const cleanTicker = ticker.trim().toUpperCase();
   const workspace = useUserWorkspace();
@@ -77,6 +85,34 @@ export function ThesisEditor({ ticker }: { ticker: string }) {
   const [showPayloadPreview, setShowPayloadPreview] = useState(false);
 
   const audit = localAudit ?? existing?.lastAudit ?? null;
+  const [indexing, setIndexing] = useState(false);
+  const [indexMessage, setIndexMessage] = useState("");
+  const backed = audit?.claims.filter(c => c.status === "respaldado" && c.resolvedEvidence?.length).length ?? 0;
+  const opposed = audit?.claims.filter(c => c.status === "contradicho" && c.resolvedEvidence?.length).length ?? 0;
+  const missing = (audit?.claims.length ?? 0) - backed - opposed;
+
+  async function indexReports() {
+    setIndexing(true);
+    setIndexMessage("");
+    try {
+      const response = await fetch("/api/rag/index", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ticker: cleanTicker, maxFilings: 4 }),
+      });
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      const count = result.documents.filter((doc: { chunkCount: number }) => doc.chunkCount > 0).length;
+      setIndexMessage(!count && result.errors.length ? "No se pudieron cargar los informes SEC."
+        : !count ? "No hay informes disponibles para este símbolo."
+        : result.errors.length ? "Carga parcial. Repite la auditoría con los informes disponibles."
+        : "Informes preparados. Repite la auditoría para incluirlos.");
+    } catch {
+      setIndexMessage("No se pudieron cargar los informes SEC.");
+    } finally {
+      setIndexing(false);
+    }
+  }
+
   const previewPayload = {
     ticker: cleanTicker,
     tone: workspace.settings.aiTone,
@@ -243,7 +279,7 @@ export function ThesisEditor({ ticker }: { ticker: string }) {
 
           <button
             type="button"
-            disabled={auditing}
+            disabled={auditing || indexing}
             onClick={() => void runAiAudit()}
             className="focus-ring mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#3b82f6] to-[#06b6d4] text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60"
           >
@@ -251,6 +287,13 @@ export function ThesisEditor({ ticker }: { ticker: string }) {
             {tr(auditing ? "Auditando con datos reales…" : "Auditar tesis con Gemini")}
           </button>
 
+          <div className="mt-2 text-[11px] leading-4 text-[var(--muted)]">
+            <button type="button" disabled={indexing || auditing} onClick={indexReports}
+              className="font-bold text-[var(--brand)] disabled:opacity-60">
+              {tr(indexing ? "Cargando informes SEC…" : "Actualizar informes SEC")}
+            </button>
+            <p role="status">{tr(indexMessage || "La auditoría buscará también en los informes indexados de esta empresa.")}</p>
+          </div>
           <button
             type="button"
             onClick={() => setShowPayloadPreview((v) => !v)}
@@ -298,14 +341,20 @@ export function ThesisEditor({ ticker }: { ticker: string }) {
               {audit.verification && (
                 <div className={cn(
                   "flex flex-wrap items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-bold",
-                  audit.verification.passed
+                  !missing && !opposed && audit.verification.passed
                     ? "bg-emerald-500/10 text-[var(--positive)]"
                     : "bg-amber-500/10 text-[var(--warning)]",
                 )}>
                   <ShieldCheck size={12} />
-                  {tr(audit.verification.passed
-                    ? `Verificado (${audit.verification.verifiedClaims} claims con evidencia)`
-                    : `${audit.verification.downgradedClaims} degradada(s) a no verificable`)}
+                  <span>{backed} {tr("respaldadas")} · {opposed} {tr("contradichas")} · {missing} {tr("sin evidencia suficiente")}</span>
+                  <span className="w-full font-medium text-[var(--muted)]">
+                    {tr(audit.verification.secCoverage === "included" ? "Extractos SEC consultados"
+                      : audit.verification.secCoverage === "empty" ? "Sin informes indexados. Actualiza los informes SEC y repite la auditoría."
+                      : audit.verification.secCoverage === "unavailable" ? "Error de acceso a los informes SEC. Solo se usaron métricas."
+                      : audit.verification.secCoverage === "no_match" ? "Sin coincidencias en los informes indexados."
+                      : audit.verification.secCoverage === "demo" ? "Datos de demostración." : "Auditoría anterior. Repite el análisis para contrastar las fuentes.")}
+                    {audit.verification.secCoverage === "included" && " · " + audit.verification.secPassages}
+                  </span>
                   {audit.verification.piiRedactedCount > 0 && (
                     <span className="ml-auto rounded bg-[var(--surface)] px-1.5 py-0.5 text-[9.5px] text-[var(--muted)]">
                       {tr(audit.verification.piiRedactedCount)} {tr("PII redactado(s)")}
@@ -329,10 +378,12 @@ export function ThesisEditor({ ticker }: { ticker: string }) {
                       )}
                       <div className="min-w-0 flex-1">
                         <strong className="block text-[11px] leading-snug">{c.claim}</strong>
-                        <span className="text-[10.5px] leading-4 text-[var(--muted)]">{c.evidence}</span>
-                        {c.resolvedEvidence && c.resolvedEvidence.length > 0 && (
+                        <span className="text-[10.5px] leading-4 text-[var(--muted)]">{c.evidence || tr("La referencia no coincide con la afirmación o la cifra. Revisa la fuente.")}</span>
+                        {c.status !== "no_verificable" && c.resolvedEvidence && c.resolvedEvidence.length > 0 && (
                           <div className="mt-1.5 flex flex-wrap gap-1">
-                            {c.resolvedEvidence.map((ev) => (
+                            {c.resolvedEvidence.map((ev) => ev.sourceUrl && /^https:\/\/(www\.)?sec\.gov\/Archives\//i.test(ev.sourceUrl) ? (
+                              <a key={ev.id} className="text-[10px] font-bold text-[var(--brand)] underline" href={ev.sourceUrl} target="_blank" rel="noopener noreferrer">{ev.label} ↗</a>
+                            ) : (
                               <span
                                 key={ev.id}
                                 title={tr(ev.id)}

@@ -1209,5 +1209,22 @@
   "calculados": "calculated",
   "estimados": "estimated",
   "Point-in-time exacto": "Exact point-in-time",
-  "Estricto (filingDate +1d)": "Strict (filing date +1d)"
+  "Estricto (filingDate +1d)": "Strict (filing date +1d)",
+  "Actualizar informes SEC": "Update SEC filings",
+  "Cargando informes SEC…": "Loading SEC filings…",
+  "No se pudieron cargar los informes SEC.": "Could not load SEC filings.",
+  "No hay informes disponibles para este símbolo.": "No filings available for this ticker.",
+  "Carga parcial. Repite la auditoría con los informes disponibles.": "Partial download. Run the audit again with the available filings.",
+  "Informes preparados. Repite la auditoría para incluirlos.": "Filings ready. Run the audit again to include them.",
+  "La auditoría buscará también en los informes indexados de esta empresa.": "The review also searches this company's indexed filings.",
+  "respaldadas": "supported",
+  "contradichas": "contradicted",
+  "sin evidencia suficiente": "insufficient evidence",
+  "Extractos SEC consultados": "SEC passages reviewed",
+  "Sin informes indexados. Actualiza los informes SEC y repite la auditoría.": "No indexed filings. Update SEC filings and run the review again.",
+  "Error de acceso a los informes SEC. Solo se usaron métricas.": "Could not access SEC filings. Only metrics were used.",
+  "Sin coincidencias en los informes indexados.": "No matches in indexed filings.",
+  "Datos de demostración.": "Demo data.",
+  "Auditoría anterior. Repite el análisis para contrastar las fuentes.": "Previous review. Run it again to check sources.",
+  "La referencia no coincide con la afirmación o la cifra. Revisa la fuente.": "The reference did not match the statement or figure. Check the source."
 }

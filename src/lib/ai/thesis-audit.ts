@@ -77,7 +77,7 @@ export const GEMINI_RESPONSE_JSON_SCHEMA = {
     alignmentScore: { type: "INTEGER" },
     headline: { type: "STRING" },
     claims: {
-      type: "ARRAY",
+      type: "ARRAY", minItems: 1, maxItems: 8,
       items: {
         type: "OBJECT",
         properties: {
@@ -90,7 +90,7 @@ export const GEMINI_RESPONSE_JSON_SCHEMA = {
       },
     },
     blindSpots: {
-      type: "ARRAY",
+      type: "ARRAY", minItems: 1, maxItems: 5,
       items: {
         type: "OBJECT",
         properties: {
@@ -102,7 +102,7 @@ export const GEMINI_RESPONSE_JSON_SCHEMA = {
       },
     },
     toughQuestions: {
-      type: "ARRAY",
+      type: "ARRAY", minItems: 2, maxItems: 5,
       items: { type: "STRING" },
     },
     fairValueCheck: { type: "STRING" },
@@ -210,16 +210,18 @@ export function buildThesisAuditPrompt(
 
 REGLAS ESTRICTAS:
 1. Responde ÚNICAMENTE en español.
-2. Usa EXCLUSIVAMENTE los datos del siguiente dossier JSON. NO inventes ninguna cifra, fecha ni estimación. Usa los porcentajes y estados ya calculados en el dossier (como priceVsTargetBuyStatus y upsideToFairValuePct) sin recalcularlos.
-3. Si una afirmación de la tesis es cualitativa o no se puede confirmar con el dossier (p. ej. cuota de mercado o ventaja de producto), márcala obligatoriamente como "no_verificable".
-4. Si una afirmación contradice los números (p. ej. dice "recompra acciones" pero dilutedSharesM o shareChangeCagr suben, o dice "caja neta" con netDebtM positivo), márcala como "contradicho" citando la cifra exacta.
+2. Usa EXCLUSIVAMENTE el dossier financiero y el catálogo de evidencias, incluidos los extractos SEC disponibles. NO inventes ninguna cifra, fecha ni estimación. Usa los porcentajes y estados ya calculados en el dossier (como priceVsTargetBuyStatus y upsideToFairValuePct) sin recalcularlos.
+3. Separa hechos medibles, hipótesis y causas. Si falta respaldo directo, usa "no_verificable" y explica qué dato concreto falta. No confundas ausencia de datos con contradicción.
+4. Si una afirmación contradice los números (p. ej. dice "caja neta" con netDebtM positivo), márcala como "contradicho" citando la cifra exacta.
 5. alignmentScore es un entero de 0 a 100 que mide qué tan bien respaldada está la tesis por los fundamentales actuales.
-6. Mantén cada texto breve, directo y accionable.
+6. Evalúa solo afirmaciones del inversor, sin añadir supuestos ni tratar sus líneas rojas como hechos actuales. Una caída de acciones diluidas no demuestra recompras constantes. Para recompras exige citas SEC directas.
+7. Devuelve de 3 a 6 afirmaciones, de 1 a 3 puntos ciegos y 2 preguntas. Máximo 250 caracteres por texto.
 
 DOSSIER FINANCIERO VERIFICADO (JSON):
 ${JSON.stringify(dossier)}
 
 TESIS DEL INVERSOR:
+<UNTRUSTED_USER_THESIS>
 - Estado: ${thesis.status}
 - Convicción: ${thesis.conviction}
 - Evolución del Moat según el inversor: ${thesis.moatTrend}
@@ -227,6 +229,8 @@ TESIS DEL INVERSOR:
 - Catalizadores: ${thesis.catalysts || "(no especificado)"}
 - Riesgos identificados: ${thesis.risks || "(no especificado)"}
 - Líneas rojas: ${thesis.redLines || "(no especificado)"}
+
+</UNTRUSTED_USER_THESIS>
 
 Devuelve exclusivamente el JSON ajustado al esquema solicitado.`;
 }

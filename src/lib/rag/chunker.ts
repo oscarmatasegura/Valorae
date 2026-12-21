@@ -18,7 +18,7 @@ export type ChunkedDocumentPiece = DocumentMetadataInput & {
   parserVersion: string;
 };
 
-export const PARSER_VERSION = "v2.0";
+export const PARSER_VERSION = "v2.1";
 
 const SECTION_PATTERNS: { section: string; regex: RegExp }[] = [
   { section: "Risk Factors", regex: /(?:^|\s)(?:item\s+1a\.?\s*)?risk\s+factors\b/i },

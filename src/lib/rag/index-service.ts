@@ -27,8 +27,9 @@ export async function indexCompanyFilings(
   let skipped = 0;
   const errors: string[] = [];
 
+  const indexed = await store.listDocuments(clean);
   for (const filing of discovered) {
-    if (await store.hasAccession(clean, filing.accessionNumber)) {
+    if (indexed.some(doc => doc.accessionNumber === filing.accessionNumber && doc.parserVersion === PARSER_VERSION && doc.embeddingModel === embedder.modelId)) {
       skipped += 1;
       continue;
     }
@@ -47,7 +48,8 @@ export async function indexCompanyFilings(
           sourceUrl: filing.sourceUrl,
         },
         html,
-        { maxChunks: 80 },
+        // Keep the remote embedding budget bounded. Local vectors can cover longer reports.
+        { maxChunks: embedder.modelId.startsWith("local-") ? 650 : 80 },
       );
 
       if (pieces.length === 0) {

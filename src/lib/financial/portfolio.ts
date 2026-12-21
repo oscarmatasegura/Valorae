@@ -154,6 +154,7 @@ export type ThesisAuditClaim = {
   evidence: string;
   evidenceIds?: string[];
   resolvedEvidence?: {
+    sourceUrl?: string;
     id: string;
     label: string;
     value: string | null;
@@ -165,6 +166,8 @@ export type ThesisAuditClaim = {
 export type AuditVerificationSummary = {
   passed: boolean;
   verifiedClaims: number;
+  secCoverage?: "empty" | "unavailable" | "no_match" | "included" | "demo";
+  secPassages?: number;
   downgradedClaims: number;
   removedHallucinatedIds: number;
   retryPerformed: boolean;

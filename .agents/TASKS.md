@@ -42,10 +42,12 @@ Estados extra: `IMPLEMENTED_PENDING_EXTERNAL_VALIDATION` | `PARTIAL`.
 | `V2-07` | `DONE` | Fase 7 | AI Evaluation Lab (dataset 100 casos dev/eval, métricas IR/LLM, estrategias A–G, CLI `eval:*`, `/lab` con dev toggle) |
 | `V2-08` | `DONE` | Fase 8 | Observabilidad estructurada (`requestId`, latencia p50/p95, tokens, coste, `/api/observability/summary`, `RateLimitStore`) |
 | `V2-09` | `DONE` | Fase 9 | Product Design & Navegación (`Investigación IA` en ficha y `Ctrl+K`, `/alerts`, `/lab` dev toggle en `/settings`) |
-| `V2-10` | `DONE` | Fase 10 | Testing (24 suites / 87 tests incl. integración API + Prisma mock), `test:coverage` y CI `.github/workflows/ci.yml` |
+| `V2-10` | `DONE` | Fase 10 | Testing (26 suites / 93 tests incl. integración API + Prisma mock), `test:coverage` y CI `.github/workflows/ci.yml` |
 | `V2-11` | `DONE` | Fase 11 | Documentación (`README.md`/`README.es.md` ampliados, 8 guías en `docs/*.md`, guía privada entrevista + 3 CVs EN) |
 | `V2-12` | `DONE` | Fase 12 | Preparación despliegue (`/api/health` sin secretos, `env.ts` Zod, `.env.example` completo, `docs/deployment.md`) |
 | `V2-13` | `DONE` | Fase 13 | Auditoría final independiente: smoke test 13/13 HTTP 200, verificación completa y cierre sin `git push` |
 | `V2-11a` | `DONE` | Fase 11 | README visual bilingüe y capturas en docs/screenshots |
 | V2-11b | DONE | Fase 11 | Capturas de empresas reales |
 | I18N | DONE | UI | ES/EN solicitado, src y capturas docs |
+| VC-AUD | DONE | Storage + IA + UI | Ejemplo por defecto y cobertura de evidencias |
+| VC-LIVE | BLOCKED (cuota diaria de Gemini)  | QA + IA | Verificar Gemini Flash 3.5 y publicar si pasa |

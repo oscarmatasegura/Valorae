@@ -2,8 +2,8 @@
 
 > Mantener estrictamente **< 80 líneas**. Sobrescribir al cerrar sesión (no apilar historial aquí).
 
-- **Actualizado** 2026-12-21 (`antigravity`). Mejora integral de verificación SEC generalista, calibración de SBC y endurecimiento de auditoría de cartera: `filing-evidence.ts` bilingüe agnóstico de empresa con descomposición por cláusulas, glosario financiero ES→EN, priorización de entidades nombradas, re-ranking anti-boilerplate/cuantitativo y *round-robin* (hasta 12 extractos de 1,200 chars); `verification.ts` con equivalencias universales de acrónimos (`CapEx`, `RPO`, `OCI`, `FCF`, `SBC`, `DAP`, `GPU`, `ASIC`), *split* de barras (`Reality Labs/IA`) y explicaciones claras en español al degradar; `insights.ts` y `thesis-audit.ts` calibran alerta `"SBC elevada"` (evita falsos positivos con recompras netas y CapEx alto); `portfolio-audit.ts`/`portfolio-review` alineados a `TTM`, con `systemInstruction`, `<UNTRUSTED_PORTFOLIO_NOTES>`, PII/inyección, timeout/reintento 503 y `verifyPortfolioAudit`; `rate-limit.ts` `100/h` en dev (`20/h` en prod).
-- **Repo público**: https://github.com/oscarmatasegura/VeriCap (`main`). Cambios de esta pasada locales pendientes de push.
+- **Actualizado** 2026-12-22 (`antigravity`). `README.md` y `README.es.md` renovados en paridad completa (badges CI/tests/stack, *Engineering highlights*, recorrido visual pasos 01–04 con **contraste SEC real** y **Mi Cartera**, Quick Start macOS/Linux + PowerShell, eliminada referencia obsoleta a *Modo desarrollador*) y capturas actualizadas en `docs/screenshots/` (`company.png`, `dcf.png`, `research.png`, `theses.png`, `portfolio.png` sin badge dev de Next.js).
+- **Repo público**: https://github.com/oscarmatasegura/VeriCap (`main` en `13e6488`). Cambios de README + capturas locales pendientes de push.
 - **Preservado**: selector ES/EN (`vericap-lang`, `src/lib/i18n/`), default `REAL_SAMPLE_WORKSPACE` (`GOOGL`, `META`, `NVDA`, `TSM`, `ORCL`, `BABA`), caché SEC `.vericap-cache/rag/`.
 
 ## Mapa compacto del código

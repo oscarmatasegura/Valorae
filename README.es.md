@@ -185,7 +185,7 @@ pnpm eval:compare
 pnpm build
 ```
 
-La suite cubre **27 archivos de prueba (103 tests)** sobre cálculos financieros, normalización de *Growth CapEx*, aceleración de crecimiento, valoración *point-in-time*, recuperación SEC bilingüe, verificación literal de citas, endurecimiento de auditoría de cartera, renderizado Markdown seguro, esquemas de herramientas, reglas de tesis, observabilidad e integración API. Consulta [docs/ai-evaluation.md](docs/ai-evaluation.md) y [docs/limitations.md](docs/limitations.md).
+La suite cubre **29 archivos de prueba (116 tests)** sobre cálculos financieros, normalización de splits, normalización de *Growth CapEx*, aceleración de crecimiento, valoración *point-in-time*, recuperación SEC bilingüe, verificación literal de citas, endurecimiento de auditoría de cartera, renderizado Markdown seguro, esquemas de herramientas, reglas de tesis, observabilidad e integración API. Consulta [docs/ai-evaluation.md](docs/ai-evaluation.md) y [docs/limitations.md](docs/limitations.md).
 
 ---
 

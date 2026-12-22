@@ -207,13 +207,17 @@ export function MetricBarCard({
       };
     });
     const isYoy = displayMode === "yoy";
+    const hasNegative = data.some((d) => {
+      const v = isYoy ? d.yoyPct : d.value;
+      return v !== null && v < 0;
+    });
     const showLabels = workspace.settings.showBarLabels && data.length <= 8;
     const gradId = `bar-grad-${title.replace(/\W+/g, "")}-${horizon}`;
 
     return (
       <div className={cn("w-full", heightClass)}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: showLabels ? 20 : 8, right: 6, left: -16, bottom: 0 }}>
+          <BarChart data={data} margin={{ top: showLabels ? 20 : 8, right: 8, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor={effectiveColor} stopOpacity={1} />
@@ -230,11 +234,12 @@ export function MetricBarCard({
             <YAxis
               axisLine={false}
               tickLine={false}
-              domain={isYoy || smartShareColor ? ["auto", "auto"] : [0, "auto"]}
+              width={isYoy ? 42 : format === "perShare" ? 38 : 56}
+              domain={isYoy || hasNegative ? ["auto", "auto"] : [0, "auto"]}
               tick={{ fontSize: 10, fill: "var(--muted)" }}
               tickFormatter={(v: number) => (isYoy ? `${Math.round(v)}%` : format === "perShare" ? v.toFixed(1) : formatCompact(v))}
             />
-            {isYoy && <ReferenceLine y={0} stroke="var(--line-strong)" />}
+            {(isYoy || hasNegative) && <ReferenceLine y={0} stroke="var(--line-strong)" />}
             <Tooltip
               cursor={{ fill: "rgba(148, 163, 184, 0.08)" }}
               content={

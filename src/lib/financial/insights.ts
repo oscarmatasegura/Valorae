@@ -469,6 +469,40 @@ export function analyzeCompany(
   ];
 
   // Pillar 3: Asignación de Capital (20%)
+  // Detect high-ROIC Growth CapEx upfront so Capital Allocation & Valuation Score share one definition.
+  const capexAbs = fcfPeriod?.capitalExpenditures !== null && fcfPeriod?.capitalExpenditures !== undefined
+    ? Math.abs(fcfPeriod.capitalExpenditures)
+    : null;
+  const ocfLatest = fcfPeriod?.operatingCashFlow ?? null;
+  const ocfPrev = prevAnnual?.operatingCashFlow ?? null;
+  const capexToOcf = capexAbs !== null && ocfLatest !== null && ocfLatest > 0 ? capexAbs / ocfLatest : null;
+  const daLatest = fcfPeriod?.depreciationAndAmortization !== null && fcfPeriod?.depreciationAndAmortization !== undefined && fcfPeriod.depreciationAndAmortization >= 0
+    ? fcfPeriod.depreciationAndAmortization
+    : ebLatest !== null && fcfPeriod?.operatingIncome !== null && fcfPeriod?.operatingIncome !== undefined && ebLatest > fcfPeriod.operatingIncome
+      ? ebLatest - fcfPeriod.operatingIncome
+      : null;
+
+  const isHighRoicReinvestment = Boolean(
+    roicMedian5y !== null
+    && roicMedian5y >= 0.15
+    && ocfLatest !== null
+    && ocfLatest > 0
+    && (ocfPrev === null || ocfPrev <= 0 || ocfLatest >= ocfPrev * 0.9)
+    && (
+      (capexToOcf !== null && capexToOcf >= 0.45)
+      || (capexAbs !== null && daLatest !== null && daLatest > 0 && capexAbs >= daLatest * 1.5)
+    ),
+  );
+
+  const sbcToOcf =
+    latest &&
+    latest.stockBasedCompensation !== null &&
+    latest.stockBasedCompensation !== undefined &&
+    latest.operatingCashFlow !== null &&
+    latest.operatingCashFlow > 0
+      ? latest.stockBasedCompensation / latest.operatingCashFlow
+      : null;
+
   const sbcNegativeFcf = Boolean(
     latest
     && latest.freeCashFlow !== null
@@ -477,26 +511,37 @@ export function analyzeCompany(
     && latest.stockBasedCompensation !== undefined
     && latest.stockBasedCompensation > 0,
   );
-  const sbcScore = sbcNegativeFcf
-    ? 0
-    : sbcFcf !== null
-      ? linearScore(-sbcFcf, -0.4, -0.02)
-      : sbcRev !== null
-        ? linearScore(-sbcRev, -0.12, -0.01)
-        : null;
+  const useSbcToOcf = isHighRoicReinvestment && sbcToOcf !== null;
+  const sbcScore = useSbcToOcf
+    ? linearScore(-sbcToOcf, -0.25, -0.02)
+    : sbcNegativeFcf
+      ? 0
+      : sbcFcf !== null
+        ? linearScore(-sbcFcf, -0.4, -0.02)
+        : sbcRev !== null
+          ? linearScore(-sbcRev, -0.12, -0.01)
+          : null;
 
   const capitalMetrics: HealthPillarMetric[] = [
     {
-      label: "Conversión FCF ex-SBC / Bº Neto",
-      value: latestRealConvNegative ? "≤ 0%" : formatPercent(realConvMedian, 0),
-      score: latestRealConvNegative ? 0 : linearScore(realConvMedian, 0.4, 1.05),
-      formula: "Mediana 5A de (FCF − SBC) / Beneficio neto",
+      label: isHighRoicReinvestment ? "Conversión FCF ex-SBC (med. 5A)" : "Conversión FCF ex-SBC / Bº Neto",
+      value: !isHighRoicReinvestment && latestRealConvNegative ? "≤ 0%" : formatPercent(realConvMedian, 0),
+      score: !isHighRoicReinvestment && latestRealConvNegative ? 0 : linearScore(realConvMedian, 0.4, 1.05),
+      formula: isHighRoicReinvestment
+        ? "Mediana 5A de (FCF − SBC) / Beneficio neto (sin penalizar pico puntual de Growth CapEx)"
+        : "Mediana 5A de (FCF − SBC) / Beneficio neto",
     },
     {
-      label: sbcFcf !== null ? "SBC / FCF" : "SBC / Ingresos",
-      value: sbcNegativeFcf ? "FCF ≤ 0 con SBC" : formatPercent(sbcFcf ?? sbcRev),
+      label: useSbcToOcf ? "SBC / OCF (fase CapEx)" : sbcFcf !== null ? "SBC / FCF" : "SBC / Ingresos",
+      value: useSbcToOcf
+        ? formatPercent(sbcToOcf)
+        : sbcNegativeFcf
+          ? "FCF ≤ 0 con SBC"
+          : formatPercent(sbcFcf ?? sbcRev),
       score: sbcScore,
-      formula: "Compensación en acciones frente a FCF real (0 si FCF ≤ 0)",
+      formula: useSbcToOcf
+        ? "Compensación en acciones sobre flujo operativo (fase Growth CapEx con ROIC ≥ 15%)"
+        : "Compensación en acciones frente a FCF real (0 si FCF ≤ 0)",
     },
     {
       label: yearsRev5 >= 4 ? "Cambio acciones (5A CAGR)" : "Cambio acciones (3A CAGR)",
@@ -587,29 +632,6 @@ export function analyzeCompany(
 
   // Distinguish high-ROIC Growth CapEx from value-destroying CapEx so reinvestment phases
   // aren't double-penalized in Valuation Score (reported FCF Yield metrics stay untouched).
-  const capexAbs = fcfPeriod?.capitalExpenditures !== null && fcfPeriod?.capitalExpenditures !== undefined
-    ? Math.abs(fcfPeriod.capitalExpenditures)
-    : null;
-  const ocfLatest = fcfPeriod?.operatingCashFlow ?? null;
-  const ocfPrev = prevAnnual?.operatingCashFlow ?? null;
-  const capexToOcf = capexAbs !== null && ocfLatest !== null && ocfLatest > 0 ? capexAbs / ocfLatest : null;
-  const daLatest = fcfPeriod?.depreciationAndAmortization !== null && fcfPeriod?.depreciationAndAmortization !== undefined && fcfPeriod.depreciationAndAmortization >= 0
-    ? fcfPeriod.depreciationAndAmortization
-    : ebLatest !== null && fcfPeriod?.operatingIncome !== null && fcfPeriod?.operatingIncome !== undefined && ebLatest > fcfPeriod.operatingIncome
-      ? ebLatest - fcfPeriod.operatingIncome
-      : null;
-
-  const isHighRoicReinvestment = Boolean(
-    roicMedian5y !== null
-    && roicMedian5y >= 0.15
-    && ocfLatest !== null
-    && ocfLatest > 0
-    && (ocfPrev === null || ocfPrev <= 0 || ocfLatest >= ocfPrev * 0.9)
-    && (
-      (capexToOcf !== null && capexToOcf >= 0.45)
-      || (capexAbs !== null && daLatest !== null && daLatest > 0 && capexAbs >= daLatest * 1.5)
-    ),
-  );
 
   let valuationCashFlow: number | null = fcfPeriod?.freeCashFlow ?? null;
   let valuationCashFlowMode: "reported" | "owner_earnings" | "normalized_fcf" = "reported";
@@ -880,14 +902,6 @@ export function analyzeCompany(
     });
   }
 
-  const sbcToOcf =
-    latest &&
-    latest.stockBasedCompensation !== null &&
-    latest.stockBasedCompensation !== undefined &&
-    latest.operatingCashFlow !== null &&
-    latest.operatingCashFlow > 0
-      ? latest.stockBasedCompensation / latest.operatingCashFlow
-      : null;
   const buybacksOffsetSbc = shareChangeCagr !== null && shareChangeCagr <= -0.005;
   const sbcRiskMaterialNegativeFcf = sbcNegativeFcf && (sbcRev === null || sbcRev >= 0.05);
   const sbcRiskElevated =

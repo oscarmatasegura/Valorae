@@ -8,6 +8,7 @@ import {
   CartesianGrid,
   Cell,
   LabelList,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -16,12 +17,102 @@ import {
 import { Camera, Maximize2 } from "lucide-react";
 import type { FinancialPeriod } from "@/types/financial";
 import { ChartExportModal, type ChartHorizon } from "@/components/charts/chart-export-modal";
+import { computePeriodYoY, type YoYContext } from "@/lib/financial/growth";
 import { cagr } from "@/lib/financial/metrics";
 import { formatCompact, formatCurrency, formatMillions, formatSignedPercent } from "@/lib/formatting/numbers";
 import { useUserWorkspace } from "@/lib/storage/user-workspace";
 import { cn } from "@/lib/utils";
 
 type MetricFormat = "millions" | "perShare" | "shares";
+type DisplayMode = "abs" | "yoy";
+
+type ChartDatum = {
+  label: string;
+  value: number | null;
+  yoy: number | null;
+  yoyPct: number | null;
+  yoyNotMeaningful: boolean;
+  kind: FinancialPeriod["kind"];
+};
+
+function MetricBarTooltip({
+  active,
+  payload,
+  title,
+  displayMode,
+  smartShareColor,
+  formatHero,
+}: {
+  active?: boolean;
+  payload?: { payload?: ChartDatum }[];
+  title: string;
+  displayMode: DisplayMode;
+  smartShareColor: boolean;
+  formatHero: (v: number | null) => string;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const row = payload[0]?.payload;
+  if (!row) return null;
+
+  const isPositiveYoy = row.yoy !== null && row.yoy >= 0;
+  const isFavorable = smartShareColor ? (row.yoy !== null && row.yoy <= 0) : isPositiveYoy;
+  const yoyText = row.yoy !== null
+    ? `${row.yoy >= 0 ? "+" : ""}${(row.yoy * 100).toFixed(1)}%`
+    : row.yoyNotMeaningful
+      ? "N/M"
+      : null;
+
+  return (
+    <div className="rounded-[10px] border border-[var(--line-strong)] bg-[var(--surface-raised)] px-3 py-2 text-xs shadow-xl">
+      <p className="mb-1 text-[11px] font-bold text-[var(--muted)]">{row.label}</p>
+      {displayMode === "abs" ? (
+        <>
+          <p className="num font-semibold text-[var(--foreground)]">
+            {title}: <span className="font-extrabold">{formatHero(row.value)}</span>
+          </p>
+          {yoyText && (
+            <p className="num mt-0.5 text-[11px] font-semibold text-[var(--muted)]">
+              Var. YoY:{" "}
+              <span
+                className={cn(
+                  "font-extrabold",
+                  row.yoy === null
+                    ? "text-[var(--muted)]"
+                    : isFavorable
+                      ? "text-[var(--positive)]"
+                      : "text-[var(--negative)]",
+                )}
+              >
+                {yoyText}
+              </span>
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          <p className="num font-semibold text-[var(--foreground)]">
+            Var. YoY:{" "}
+            <span
+              className={cn(
+                "font-extrabold",
+                row.yoy === null
+                  ? "text-[var(--muted)]"
+                  : isFavorable
+                    ? "text-[var(--positive)]"
+                    : "text-[var(--negative)]",
+              )}
+            >
+              {yoyText ?? "—"}
+            </span>
+          </p>
+          <p className="num mt-0.5 text-[11px] font-semibold text-[var(--muted)]">
+            {title}: <span className="text-[var(--foreground)]">{formatHero(row.value)}</span>
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
 
 export function MetricBarCard({
   title,
@@ -33,6 +124,7 @@ export function MetricBarCard({
   getter,
   periodsForHorizon,
   currentHorizon,
+  yoyContext,
   smartShareColor = false,
   compact = false,
 }: {
@@ -45,12 +137,14 @@ export function MetricBarCard({
   getter: (p: FinancialPeriod) => number | null | undefined;
   periodsForHorizon: (h: ChartHorizon) => FinancialPeriod[];
   currentHorizon: ChartHorizon;
+  yoyContext?: YoYContext;
   smartShareColor?: boolean;
   compact?: boolean;
 }) {
   const tr = useTranslate();
   const workspace = useUserWorkspace();
   const [modalOpen, setModalOpen] = useState(false);
+  const [displayMode, setDisplayMode] = useState<DisplayMode>("abs");
   const [localHorizon, setLocalHorizon] = useState<ChartHorizon | null>(null);
   const [prevGlobal, setPrevGlobal] = useState<ChartHorizon>(currentHorizon);
   if (prevGlobal !== currentHorizon) {
@@ -97,11 +191,22 @@ export function MetricBarCard({
   }
 
   const renderChart = (horizon: ChartHorizon, heightClass = "h-52") => {
-    const data = periodsForHorizon(horizon).map((p) => ({
-      label: p.label.replace("FY ", ""),
-      value: getter(p) ?? null,
-      kind: p.kind,
-    }));
+    const rawPeriods = periodsForHorizon(horizon);
+    const data: ChartDatum[] = rawPeriods.map((p) => {
+      const value = getter(p) ?? null;
+      const yoyInfo = yoyContext
+        ? computePeriodYoY(p, yoyContext, getter)
+        : { yoy: null, notMeaningful: false };
+      return {
+        label: p.label.replace("FY ", ""),
+        value,
+        yoy: yoyInfo.yoy,
+        yoyPct: yoyInfo.yoy !== null ? Number((yoyInfo.yoy * 100).toFixed(1)) : null,
+        yoyNotMeaningful: yoyInfo.notMeaningful,
+        kind: p.kind,
+      };
+    });
+    const isYoy = displayMode === "yoy";
     const showLabels = workspace.settings.showBarLabels && data.length <= 8;
     const gradId = `bar-grad-${title.replace(/\W+/g, "")}-${horizon}`;
 
@@ -125,38 +230,63 @@ export function MetricBarCard({
             <YAxis
               axisLine={false}
               tickLine={false}
-              domain={smartShareColor ? ["auto", "auto"] : [0, "auto"]}
+              domain={isYoy || smartShareColor ? ["auto", "auto"] : [0, "auto"]}
               tick={{ fontSize: 10, fill: "var(--muted)" }}
-              tickFormatter={(v: number) => (format === "perShare" ? v.toFixed(1) : formatCompact(v))}
+              tickFormatter={(v: number) => (isYoy ? `${Math.round(v)}%` : format === "perShare" ? v.toFixed(1) : formatCompact(v))}
             />
+            {isYoy && <ReferenceLine y={0} stroke="var(--line-strong)" />}
             <Tooltip
               cursor={{ fill: "rgba(148, 163, 184, 0.08)" }}
-              contentStyle={{
-                background: "var(--surface-raised)",
-                border: "1px solid var(--line-strong)",
-                borderRadius: 10,
-                fontSize: 12,
-                color: "var(--foreground)",
-              }}
-              labelStyle={{ color: "var(--muted)", marginBottom: 4, fontWeight: 600 }}
-              itemStyle={{ color: "var(--foreground)", fontWeight: 600 }}
-              formatter={(v) => [formatHero(Number(v)), title]}
-            />
-            <Bar dataKey="value" fill={effectiveColor} radius={[6, 6, 0, 0]} maxBarSize={48}>
-              {data.map((entry, idx) => (
-                <Cell
-                  key={`${entry.label}-${idx}`}
-                  fill={entry.kind === "ttm" ? "#f59e0b" : `url(#${gradId})`}
-                  fillOpacity={entry.kind === "estimate" ? 0.36 : 1}
-                  stroke={entry.kind === "estimate" ? effectiveColor : "none"}
-                  strokeDasharray={entry.kind === "estimate" ? "4 3" : undefined}
+              content={
+                <MetricBarTooltip
+                  title={tr(title)}
+                  displayMode={displayMode}
+                  smartShareColor={smartShareColor}
+                  formatHero={formatHero}
                 />
-              ))}
+              }
+            />
+            <Bar
+              dataKey={isYoy ? "yoyPct" : "value"}
+              fill={effectiveColor}
+              radius={[6, 6, 0, 0]}
+              maxBarSize={48}
+            >
+              {data.map((entry, idx) => {
+                let fill = entry.kind === "ttm" ? "#f59e0b" : `url(#${gradId})`;
+                if (isYoy) {
+                  const pctVal = entry.yoyPct ?? 0;
+                  const favorable = smartShareColor ? pctVal <= 0 : pctVal >= 0;
+                  fill = favorable ? "#10b981" : "#f43f5e";
+                }
+                return (
+                  <Cell
+                    key={`${entry.label}-${idx}`}
+                    fill={fill}
+                    fillOpacity={entry.kind === "estimate" ? 0.4 : 1}
+                    stroke={
+                      entry.kind === "estimate"
+                        ? isYoy
+                          ? (smartShareColor ? (entry.yoyPct ?? 0) <= 0 : (entry.yoyPct ?? 0) >= 0) ? "#10b981" : "#f43f5e"
+                          : effectiveColor
+                        : isYoy && entry.kind === "ttm"
+                          ? "#f59e0b"
+                          : "none"
+                    }
+                    strokeWidth={isYoy && entry.kind === "ttm" ? 1.5 : 1}
+                    strokeDasharray={entry.kind === "estimate" ? "4 3" : undefined}
+                  />
+                );
+              })}
               {showLabels && (
                 <LabelList
-                  dataKey="value"
+                  dataKey={isYoy ? "yoyPct" : "value"}
                   position="top"
-                  formatter={(v) => (typeof v === "number" ? formatBarLabel(v) : "")}
+                  formatter={(v) => {
+                    if (typeof v !== "number" || !Number.isFinite(v)) return "";
+                    if (isYoy) return `${v >= 0 ? "+" : ""}${v.toFixed(0)}%`;
+                    return formatBarLabel(v);
+                  }}
                   style={{ fontSize: 10, fontWeight: 700, fill: "var(--foreground)" }}
                 />
               )}
@@ -174,6 +304,9 @@ export function MetricBarCard({
       : seriesCagr !== null
         ? `${formatSignedPercent(seriesCagr)} CAGR`
         : null;
+
+  const absLabel = format === "shares" ? "M" : "$";
+  const exportTitle = displayMode === "yoy" ? `${title} (YoY %)` : title;
 
   return (
     <>
@@ -215,6 +348,28 @@ export function MetricBarCard({
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
+            {yoyContext && (
+              <div
+                className="flex items-center rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-0.5"
+                title={tr("Alternar entre valores absolutos y crecimiento YoY (%)")}
+              >
+                {([["abs", absLabel], ["yoy", "%"]] as [DisplayMode, string][]).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setDisplayMode(key)}
+                    className={cn(
+                      "focus-ring rounded-md px-1.5 py-0.5 text-[9.5px] font-bold transition-colors",
+                      displayMode === key
+                        ? "bg-[var(--brand)] text-white"
+                        : "text-[var(--muted)] hover:text-[var(--foreground)]",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
             {!compact && (
               <div className="hidden items-center rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-0.5 sm:flex">
                 {([["5y", "5A"], ["10y", "10A"], ["quarterly", "Trim."]] as [ChartHorizon, string][]).map(([key, label]) => (
@@ -256,13 +411,19 @@ export function MetricBarCard({
         </div>
 
         {tr(renderChart(activeHorizon, compact ? "h-44" : "h-52"))}
-        {subtitle && <p className="mt-2 text-[10px] text-[var(--muted)]">{tr(subtitle)}</p>}
+        {subtitle && (
+          <p className="mt-2 text-[10px] text-[var(--muted)]">
+            {displayMode === "yoy"
+              ? tr(activeHorizon === "quarterly" ? "Crecimiento frente al mismo trimestre del año anterior (Q vs Q−4)" : "Crecimiento interanual (YoY %) · N/M si base ≤ 0")
+              : tr(subtitle)}
+          </p>
+        )}
       </section>
 
       <ChartExportModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        defaultTitle={title}
+        defaultTitle={exportTitle}
         defaultSubtitle={subtitle ?? `Evolución ${activeHorizon === "quarterly" ? "trimestral" : `anual (${activeHorizon.toUpperCase()})`} · ${currency}`}
         defaultHorizon={activeHorizon}
         ticker={ticker}

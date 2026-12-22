@@ -16,6 +16,7 @@ import {
 } from "recharts";
 import { Camera, LayoutGrid, SlidersHorizontal } from "lucide-react";
 import type { CompanyDataset, FinancialPeriod } from "@/types/financial";
+import { type YoYContext } from "@/lib/financial/growth";
 import {
   fcfMargin,
   grossMargin,
@@ -175,6 +176,11 @@ export function ChartWall({
 
   const ticker = company.profile.ticker;
   const currency = company.profile.currency;
+  const yoyContext: YoYContext = {
+    annual: company.annual,
+    quarterly: company.quarterly,
+    estimates: company.estimates,
+  };
 
   return (
     <div className="space-y-4">
@@ -261,6 +267,7 @@ export function ChartWall({
               getter={(p) => p.revenue}
               periodsForHorizon={periodsForHorizon}
               currentHorizon={horizon}
+              yoyContext={yoyContext}
             />
           </div>
 
@@ -276,6 +283,7 @@ export function ChartWall({
               getter={(p) => p.eps}
               periodsForHorizon={periodsForHorizon}
               currentHorizon={horizon}
+              yoyContext={yoyContext}
               compact
             />
             <MetricBarCard
@@ -288,6 +296,7 @@ export function ChartWall({
               getter={(p) => p.freeCashFlow}
               periodsForHorizon={periodsForHorizon}
               currentHorizon={horizon}
+              yoyContext={yoyContext}
               compact
             />
             <MetricBarCard
@@ -300,6 +309,7 @@ export function ChartWall({
               getter={(p) => p.dilutedShares}
               periodsForHorizon={periodsForHorizon}
               currentHorizon={horizon}
+              yoyContext={yoyContext}
               smartShareColor
               compact
             />
@@ -317,6 +327,7 @@ export function ChartWall({
               getter={(p) => p.operatingIncome}
               periodsForHorizon={periodsForHorizon}
               currentHorizon={horizon}
+              yoyContext={yoyContext}
             />
             <MetricBarCard
               title={tr("Beneficio Neto")}
@@ -328,6 +339,7 @@ export function ChartWall({
               getter={(p) => p.netIncome}
               periodsForHorizon={periodsForHorizon}
               currentHorizon={horizon}
+              yoyContext={yoyContext}
             />
           </div>
 

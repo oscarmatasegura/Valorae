@@ -297,11 +297,12 @@ export class SecYahooFinancialDataProvider implements FinancialDataProvider {
     if (cached && cached.expiresAt > Date.now()) return cached.data;
 
     try {
-      const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(clean)}?range=5y&interval=1mo`;
-      const response = await fetch(url, {
-        headers: { "User-Agent": "Mozilla/5.0" },
-        cache: "no-store",
-      });
+      const historyUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(clean)}?range=5y&interval=1mo`;
+      const dailyUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(clean)}?range=1d&interval=1d`;
+      const [response, dailyResponse] = await Promise.all([
+        fetch(historyUrl, { headers: { "User-Agent": "Mozilla/5.0" }, cache: "no-store" }),
+        fetch(dailyUrl, { headers: { "User-Agent": "Mozilla/5.0" }, cache: "no-store" }).catch(() => null),
+      ]);
       if (!response.ok) {
         this.yahooCache.set(clean, { expiresAt: Date.now() + 300_000, data: null });
         return null;
@@ -309,7 +310,14 @@ export class SecYahooFinancialDataProvider implements FinancialDataProvider {
       const json = await response.json() as YahooChartResponse;
       const result = json.chart?.result?.[0];
       const meta = result?.meta;
-      const price = meta?.regularMarketPrice;
+      const dailyJson = dailyResponse?.ok
+        ? (await dailyResponse.json().catch(() => null)) as YahooChartResponse | null
+        : null;
+      const dailyMeta = dailyJson?.chart?.result?.[0]?.meta;
+      const price =
+        typeof dailyMeta?.regularMarketPrice === "number" && Number.isFinite(dailyMeta.regularMarketPrice) && dailyMeta.regularMarketPrice > 0
+          ? dailyMeta.regularMarketPrice
+          : meta?.regularMarketPrice;
       if (typeof price !== "number" || !Number.isFinite(price) || price <= 0) {
         this.yahooCache.set(clean, { expiresAt: Date.now() + 300_000, data: null });
         return null;
@@ -329,13 +337,17 @@ export class SecYahooFinancialDataProvider implements FinancialDataProvider {
         }
       }
 
+      // Only trust previousClose from the 1-day chart (never 5Y chartPreviousClose).
+      const dailyPrevClose =
+        typeof dailyMeta?.previousClose === "number" && dailyMeta.previousClose > 0
+          ? dailyMeta.previousClose
+          : typeof dailyMeta?.chartPreviousClose === "number" && dailyMeta.chartPreviousClose > 0
+            ? dailyMeta.chartPreviousClose
+            : null;
+
       const data: YahooMarketSnapshot = {
         price,
-        previousClose: typeof meta?.previousClose === "number"
-          ? meta.previousClose
-          : typeof meta?.chartPreviousClose === "number"
-            ? meta.chartPreviousClose
-            : null,
+        previousClose: dailyPrevClose,
         high52w: typeof meta?.fiftyTwoWeekHigh === "number" ? meta.fiftyTwoWeekHigh : null,
         low52w: typeof meta?.fiftyTwoWeekLow === "number" ? meta.fiftyTwoWeekLow : null,
         currency: (meta?.currency ?? "USD").toUpperCase(),

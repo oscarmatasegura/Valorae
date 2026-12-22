@@ -56,12 +56,18 @@ export function EstimatesPanel({
   const hasTargetRange = consensus.targetLowPrice !== null
     && consensus.targetHighPrice !== null
     && consensus.targetHighPrice > consensus.targetLowPrice;
-  const pricePosPct = hasTargetRange
-    ? Math.max(0, Math.min(100, ((price - consensus.targetLowPrice!) / (consensus.targetHighPrice! - consensus.targetLowPrice!)) * 100))
-    : 50;
+  const scaleMin = hasTargetRange ? Math.min(consensus.targetLowPrice!, price) : 0;
+  const scaleMax = hasTargetRange ? Math.max(consensus.targetHighPrice!, price) : 1;
+  const scaleSpan = Math.max(0.01, scaleMax - scaleMin);
+  const toPct = (v: number) => Math.max(0, Math.min(100, ((v - scaleMin) / scaleSpan) * 100));
+  const lowPosPct = hasTargetRange ? toPct(consensus.targetLowPrice!) : 0;
+  const highPosPct = hasTargetRange ? toPct(consensus.targetHighPrice!) : 100;
+  const pricePosPct = hasTargetRange ? toPct(price) : 50;
   const meanPosPct = hasTargetRange && consensus.targetMeanPrice !== null
-    ? Math.max(0, Math.min(100, ((consensus.targetMeanPrice - consensus.targetLowPrice!) / (consensus.targetHighPrice! - consensus.targetLowPrice!)) * 100))
+    ? toPct(consensus.targetMeanPrice)
     : 50;
+  const priceBelowMin = hasTargetRange && price < consensus.targetLowPrice!;
+  const priceAboveMax = hasTargetRange && price > consensus.targetHighPrice!;
 
   const rec = consensus.recommendationKey ? REC_LABELS[consensus.recommendationKey] : null;
   const fy1Period = consensus.periods.find((p) => p.period === "0y") ?? null;
@@ -150,13 +156,16 @@ export function EstimatesPanel({
             <div className="mt-4">
               <div className="relative h-2.5 rounded-full bg-[var(--line)]">
                 <div
-                  className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#f43f5e]/50 via-[#3b82f6]/60 to-[#10b981]/60"
-                  style={{ width: "100%" }}
+                  className="absolute inset-y-0 rounded-full bg-gradient-to-r from-[#f43f5e]/55 via-[#3b82f6]/60 to-[#10b981]/65"
+                  style={{
+                    left: `${lowPosPct}%`,
+                    width: `${Math.max(2, highPosPct - lowPosPct)}%`,
+                  }}
                 />
                 <span
                   title={tr(`Media consenso: ${formatCurrency(consensus.targetMeanPrice, currency)}`)}
                   style={{ left: `${meanPosPct}%` }}
-                  className="absolute top-1/2 h-4 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--positive)]"
+                  className="absolute top-1/2 h-4 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--positive)] shadow"
                 />
                 <span
                   title={tr(`Precio actual: ${formatCurrency(price, currency)}`)}
@@ -164,10 +173,29 @@ export function EstimatesPanel({
                   className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[var(--brand)] shadow"
                 />
               </div>
-              <div className="num mt-2 flex justify-between text-[11px] font-semibold text-[var(--muted)]">
-                <span>{tr("Mín:")} {formatCurrency(consensus.targetLowPrice, currency)}</span>
-                <span className="text-[var(--foreground)]">{tr("Actual:")} {formatCurrency(price, currency)}</span>
-                <span>{tr("Máx:")} {formatCurrency(consensus.targetHighPrice, currency)}</span>
+              <div className="num mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold">
+                <span className="inline-flex items-center gap-1.5 text-[var(--foreground)]">
+                  <i className="size-2.5 rounded-full border border-white bg-[var(--brand)]" />
+                  {tr("Actual:")} <strong>{formatCurrency(price, currency)}</strong>
+                  {priceBelowMin && (
+                    <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--positive)]">
+                      {tr("Bajo mínimo")}
+                    </span>
+                  )}
+                  {priceAboveMax && (
+                    <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--negative)]">
+                      {tr("Sobre máximo")}
+                    </span>
+                  )}
+                </span>
+                <div className="flex flex-wrap items-center gap-3 text-[var(--muted)]">
+                  <span>{tr("Mín:")} {formatCurrency(consensus.targetLowPrice, currency)}</span>
+                  <span className="inline-flex items-center gap-1.5 text-[var(--positive)]">
+                    <i className="h-3 w-0.5 rounded-full bg-[var(--positive)]" />
+                    {tr("Media:")} {formatCurrency(consensus.targetMeanPrice, currency)}
+                  </span>
+                  <span>{tr("Máx:")} {formatCurrency(consensus.targetHighPrice, currency)}</span>
+                </div>
               </div>
             </div>
           )}

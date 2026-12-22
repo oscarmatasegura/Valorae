@@ -241,4 +241,27 @@ describe("company insights engine (Quality Scorecard v2)", () => {
     expect(fwd!.value).toBe("18.0x");
     expect(fwd!.score!).toBeGreaterThan(70);
   });
+
+  it("evaluates Capital Allocation fairly using SBC/OCF and 5Y conversion during high-ROIC Growth CapEx", () => {
+    const nova = mockCompanies.find((c) => c.profile.ticker === "NOVA")!;
+    const capexCycle = {
+      ...nova,
+      quarterly: [],
+      annual: nova.annual.map((p, idx, arr) => (idx === arr.length - 1
+        ? {
+          ...p,
+          operatingCashFlow: 50_000,
+          capitalExpenditures: -42_500, // 85% of OCF
+          freeCashFlow: 7_500,
+          stockBasedCompensation: 8_000, // FCF - SBC = -500 (negative), but SBC/OCF = 16%
+        }
+        : p)),
+    };
+    const res = analyzeCompany(capexCycle);
+    const capital = res.healthScore.pillars.find((p) => p.key === "capital")!;
+    const sbcMetric = capital.metrics[1];
+    expect(sbcMetric.label).toBe("SBC / OCF (fase CapEx)");
+    expect(sbcMetric.score!).toBeGreaterThan(25);
+    expect(capital.score!).toBeGreaterThan(45);
+  });
 });

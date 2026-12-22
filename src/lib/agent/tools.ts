@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { calculateCashFlowBases, type CashFlowBasis } from "@/lib/financial/cashflow";
 import { calculateDcf, calculateReverseDcf } from "@/lib/financial/dcf";
 import { analyzeCompany } from "@/lib/financial/insights";
 import {
@@ -197,7 +198,7 @@ export const AGENT_TOOL_LIST: AgentToolDefinition[] = [
   },
   {
     name: "calculateDCF",
-    description: "Ejecuta un modelo DCF determinista (Decimal.js) con WACC y crecimiento terminal.",
+    description: "Ejecuta un modelo DCF determinista (Decimal.js) con WACC y crecimiento terminal. En modo 'auto' usa Owner Earnings (OCF - D&A) o FCF normalizado cuando hay Growth CapEx elevado con alto ROIC, devolviendo también la comparativa con FCF reportado.",
     readOnly: true,
     schema: z.object({
       ticker: tickerArg,
@@ -205,6 +206,7 @@ export const AGENT_TOOL_LIST: AgentToolDefinition[] = [
       terminalGrowth: z.number().min(0).max(0.06).default(0.03),
       growthRate: z.number().min(-0.3).max(0.8).default(0.12),
       years: z.number().int().min(3).max(10).default(5),
+      cashFlowBasis: z.enum(["auto", "reported", "owner_earnings", "normalized_fcf"]).default("auto"),
     }),
     jsonSchema: {
       type: "OBJECT",
@@ -214,6 +216,7 @@ export const AGENT_TOOL_LIST: AgentToolDefinition[] = [
         terminalGrowth: { type: "NUMBER", description: "Crecimiento terminal decimal" },
         growthRate: { type: "NUMBER", description: "Crecimiento anual FCF decimal" },
         years: { type: "INTEGER", description: "Años de proyección" },
+        cashFlowBasis: { type: "STRING", description: "auto | reported | owner_earnings | normalized_fcf" },
       },
       required: ["ticker"],
     },
@@ -224,15 +227,35 @@ export const AGENT_TOOL_LIST: AgentToolDefinition[] = [
         terminalGrowth: z.number().min(0).max(0.06).default(0.03),
         growthRate: z.number().min(-0.3).max(0.8).default(0.12),
         years: z.number().int().min(3).max(10).default(5),
+        cashFlowBasis: z.enum(["auto", "reported", "owner_earnings", "normalized_fcf"]).default("auto"),
       }).parse(raw);
       const ds = await CompanyService.get(args.ticker);
       if (!ds) return { error: `Empresa ${args.ticker} no encontrada` };
-      const p = (ds.ttm && ds.ttm.freeCashFlow !== null ? ds.ttm : ds.annual.at(-1)) ?? null;
-      if (!p || !p.freeCashFlow || p.freeCashFlow <= 0 || !p.dilutedShares || p.dilutedShares <= 0) {
-        return { ticker: args.ticker, error: "FCF base positivo o acciones diluidas no disponibles." };
+      const bases = calculateCashFlowBases(ds);
+      const p = bases.period;
+      if (!p || !p.dilutedShares || p.dilutedShares <= 0) {
+        return { ticker: args.ticker, error: "Acciones diluidas no disponibles para DCF." };
       }
+
+      const pickFlow = (basis: CashFlowBasis): { basis: CashFlowBasis; value: number | null } => {
+        if (basis === "owner_earnings" && bases.ownerEarningsM !== null && bases.ownerEarningsM > 0) {
+          return { basis: "owner_earnings", value: bases.ownerEarningsM };
+        }
+        if (basis === "normalized_fcf" && bases.normalizedFcfM !== null && bases.normalizedFcfM > 0) {
+          return { basis: "normalized_fcf", value: bases.normalizedFcfM };
+        }
+        return { basis: "reported", value: bases.reportedFcfM };
+      };
+
+      const chosen = args.cashFlowBasis === "auto"
+        ? pickFlow(bases.recommendedBasis)
+        : pickFlow(args.cashFlowBasis);
+      if (chosen.value === null || chosen.value <= 0) {
+        return { ticker: args.ticker, error: "Flujo de caja base positivo no disponible para DCF." };
+      }
+
       const res = calculateDcf({
-        baseFcf: p.freeCashFlow,
+        baseFcf: chosen.value,
         annualGrowthRates: Array.from({ length: args.years }, () => args.growthRate),
         wacc: args.wacc,
         terminalGrowth: args.terminalGrowth,
@@ -242,12 +265,36 @@ export const AGENT_TOOL_LIST: AgentToolDefinition[] = [
         marginOfSafety: 0.2,
         currentPrice: ds.profile.price,
       });
+
+      const reportedRes =
+        chosen.basis !== "reported" && bases.reportedFcfM !== null && bases.reportedFcfM > 0
+          ? calculateDcf({
+              baseFcf: bases.reportedFcfM,
+              annualGrowthRates: Array.from({ length: args.years }, () => args.growthRate),
+              wacc: args.wacc,
+              terminalGrowth: args.terminalGrowth,
+              debt: p.totalDebt ?? 0,
+              cash: p.cash ?? 0,
+              dilutedShares: p.dilutedShares,
+              marginOfSafety: 0.2,
+              currentPrice: ds.profile.price,
+            })
+          : null;
+
       return {
         ticker: args.ticker,
         currentPrice: ds.profile.price,
-        baseFcfM: p.freeCashFlow,
+        cashFlowBasisUsed: chosen.basis,
+        baseFcfM: chosen.value,
+        baseCashFlowM: chosen.value,
+        reportedFcfM: bases.reportedFcfM,
+        ownerEarningsM: bases.ownerEarningsM,
+        normalizedFcfM: bases.normalizedFcfM,
+        capexToOcf: bases.capexToOcf,
+        isHighRoicReinvestment: bases.isHighRoicReinvestment,
         period: p.label,
         fairValuePerShare: Number(res.fairValuePerShare.toFixed(2)),
+        reportedFcfFairValuePerShare: reportedRes ? Number(reportedRes.fairValuePerShare.toFixed(2)) : null,
         buyPrice20MoS: Number(res.buyPrice.toFixed(2)),
         impliedUpside: res.impliedUpside,
       };
@@ -255,13 +302,14 @@ export const AGENT_TOOL_LIST: AgentToolDefinition[] = [
   },
   {
     name: "calculateReverseDCF",
-    description: "Calcula el crecimiento anual de FCF implícito en el precio actual mediante bisección determinista.",
+    description: "Calcula el crecimiento anual implícito en el precio actual mediante bisección determinista. En modo 'auto' usa Owner Earnings (OCF - D&A) o FCF normalizado cuando hay Growth CapEx elevado con alto ROIC, devolviendo también la comparativa con FCF reportado.",
     readOnly: true,
     schema: z.object({
       ticker: tickerArg,
       wacc: z.number().min(0.04).max(0.25).default(0.1),
       terminalGrowth: z.number().min(0).max(0.06).default(0.03),
       years: z.number().int().min(3).max(10).default(5),
+      cashFlowBasis: z.enum(["auto", "reported", "owner_earnings", "normalized_fcf"]).default("auto"),
     }),
     jsonSchema: {
       type: "OBJECT",
@@ -270,6 +318,7 @@ export const AGENT_TOOL_LIST: AgentToolDefinition[] = [
         wacc: { type: "NUMBER", description: "WACC decimal (ej. 0.10)" },
         terminalGrowth: { type: "NUMBER", description: "Crecimiento terminal decimal" },
         years: { type: "INTEGER", description: "Horizonte en años" },
+        cashFlowBasis: { type: "STRING", description: "auto | reported | owner_earnings | normalized_fcf" },
       },
       required: ["ticker"],
     },
@@ -279,16 +328,36 @@ export const AGENT_TOOL_LIST: AgentToolDefinition[] = [
         wacc: z.number().min(0.04).max(0.25).default(0.1),
         terminalGrowth: z.number().min(0).max(0.06).default(0.03),
         years: z.number().int().min(3).max(10).default(5),
+        cashFlowBasis: z.enum(["auto", "reported", "owner_earnings", "normalized_fcf"]).default("auto"),
       }).parse(raw);
       const ds = await CompanyService.get(args.ticker);
       if (!ds) return { error: `Empresa ${args.ticker} no encontrada` };
-      const p = (ds.ttm && ds.ttm.freeCashFlow !== null ? ds.ttm : ds.annual.at(-1)) ?? null;
-      if (!p || !p.freeCashFlow || p.freeCashFlow <= 0 || !p.dilutedShares || p.dilutedShares <= 0) {
-        return { ticker: args.ticker, error: "Sin FCF positivo suficiente para Reverse DCF." };
+      const bases = calculateCashFlowBases(ds);
+      const p = bases.period;
+      if (!p || !p.dilutedShares || p.dilutedShares <= 0) {
+        return { ticker: args.ticker, error: "Acciones diluidas no disponibles para Reverse DCF." };
       }
+
+      const pickFlow = (basis: CashFlowBasis): { basis: CashFlowBasis; value: number | null } => {
+        if (basis === "owner_earnings" && bases.ownerEarningsM !== null && bases.ownerEarningsM > 0) {
+          return { basis: "owner_earnings", value: bases.ownerEarningsM };
+        }
+        if (basis === "normalized_fcf" && bases.normalizedFcfM !== null && bases.normalizedFcfM > 0) {
+          return { basis: "normalized_fcf", value: bases.normalizedFcfM };
+        }
+        return { basis: "reported", value: bases.reportedFcfM };
+      };
+
+      const chosen = args.cashFlowBasis === "auto"
+        ? pickFlow(bases.recommendedBasis)
+        : pickFlow(args.cashFlowBasis);
+      if (chosen.value === null || chosen.value <= 0) {
+        return { ticker: args.ticker, error: "Sin flujo de caja base positivo suficiente para Reverse DCF." };
+      }
+
       const res = calculateReverseDcf({
         currentPrice: ds.profile.price,
-        baseFcf: p.freeCashFlow,
+        baseFcf: chosen.value,
         years: args.years,
         wacc: args.wacc,
         terminalGrowth: args.terminalGrowth,
@@ -296,14 +365,37 @@ export const AGENT_TOOL_LIST: AgentToolDefinition[] = [
         cash: p.cash ?? 0,
         dilutedShares: p.dilutedShares,
       });
+
+      const reportedRes =
+        chosen.basis !== "reported" && bases.reportedFcfM !== null && bases.reportedFcfM > 0
+          ? calculateReverseDcf({
+              currentPrice: ds.profile.price,
+              baseFcf: bases.reportedFcfM,
+              years: args.years,
+              wacc: args.wacc,
+              terminalGrowth: args.terminalGrowth,
+              debt: p.totalDebt ?? 0,
+              cash: p.cash ?? 0,
+              dilutedShares: p.dilutedShares,
+            })
+          : null;
+
       return {
         ticker: args.ticker,
         currentPrice: ds.profile.price,
-        baseFcfM: p.freeCashFlow,
+        cashFlowBasisUsed: chosen.basis,
+        baseFcfM: chosen.value,
+        baseCashFlowM: chosen.value,
+        reportedFcfM: bases.reportedFcfM,
+        ownerEarningsM: bases.ownerEarningsM,
+        normalizedFcfM: bases.normalizedFcfM,
+        capexToOcf: bases.capexToOcf,
+        isHighRoicReinvestment: bases.isHighRoicReinvestment,
         period: p.label,
         wacc: args.wacc,
         terminalGrowth: args.terminalGrowth,
         impliedFcfCagr: res.impliedFcfCagr,
+        reportedFcfImpliedCagr: reportedRes?.impliedFcfCagr ?? null,
         reachable: res.reachable,
       };
     },

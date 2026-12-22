@@ -765,7 +765,12 @@ export function ReturnCalculator({ mode }: { mode: "eps" | "fcf" }) {
                         <XAxis type="number" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} tickFormatter={(v: number) => `${v}%`} />
                         <YAxis type="category" dataKey="name" width={72} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--foreground)" }} />
                         <ReferenceLine x={0} stroke="var(--line-strong)" />
-                        <Tooltip contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--line-strong)", borderRadius: 10, fontSize: 12 }} formatter={(v) => [`${v}% / año`, "Aporte"]} />
+                        <Tooltip
+                          contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--line-strong)", borderRadius: 10, fontSize: 12, color: "var(--foreground)" }}
+                          labelStyle={{ color: "var(--muted)", fontWeight: 600 }}
+                          itemStyle={{ color: "var(--foreground)", fontWeight: 600 }}
+                          formatter={(v) => [`${v}% / año`, "Aporte"]}
+                        />
                         <Bar dataKey="value" radius={[0, 5, 5, 0]} maxBarSize={20}>
                           {attributionData.map((entry) => (
                             <Cell key={entry.name} fill={entry.fill} />

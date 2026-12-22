@@ -10,6 +10,10 @@ export type CalculatorCompanyPreset = {
   companyShares: number | null;
   annualShareChange: number | null;
   totalFcf?: number | null;
+  ownerEarnings?: number | null;
+  normalizedFcf?: number | null;
+  capexToOcf?: number | null;
+  recommendedCashFlowBasis?: "reported" | "owner_earnings" | "normalized_fcf";
   cash?: number | null;
   totalDebt?: number | null;
   periodLabel: string | null;

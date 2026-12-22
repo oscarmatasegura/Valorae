@@ -41,6 +41,15 @@ const tooltipStyle = {
   color: "var(--foreground)",
 };
 
+const tooltipLabelStyle = { color: "var(--muted)", marginBottom: 4, fontWeight: 600 };
+
+const CARD_HORIZONS: [ChartHorizon, string][] = [
+  ["3y", "3A"],
+  ["5y", "5A"],
+  ["10y", "10A"],
+  ["quarterly", "Trim."],
+];
+
 function CombinedChartCard({
   title,
   subtitle,
@@ -60,6 +69,13 @@ function CombinedChartCard({
 }) {
   const tr = useTranslate();
   const [open, setOpen] = useState(false);
+  const [localHorizon, setLocalHorizon] = useState<ChartHorizon | null>(null);
+  const [prevGlobal, setPrevGlobal] = useState<ChartHorizon>(horizon);
+  if (prevGlobal !== horizon) {
+    setPrevGlobal(horizon);
+    setLocalHorizon(null);
+  }
+  const activeHorizon = localHorizon ?? horizon;
 
   return (
     <>
@@ -68,7 +84,7 @@ function CombinedChartCard({
         style={{ "--accent-color": accentColor } as React.CSSProperties}
       >
         <div className="mb-3 flex items-start justify-between gap-2">
-          <div>
+          <div className="min-w-0">
             <p className="eyebrow">{tr(subtitle)}</p>
             <h3 className="mt-0.5 text-sm font-bold">{tr(title)}</h3>
             <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[10px] font-semibold text-[var(--muted)]">
@@ -80,16 +96,35 @@ function CombinedChartCard({
               ))}
             </div>
           </div>
-          <button
-            type="button"
-            aria-label={tr(`Exportar ${title} en PNG`)}
-            onClick={() => setOpen(true)}
-            className="focus-ring grid size-7 shrink-0 place-items-center rounded-lg text-[var(--muted)] transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
-          >
-            <Camera size={13} />
-          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            <div className="hidden items-center rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-0.5 sm:flex">
+              {CARD_HORIZONS.map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setLocalHorizon(key)}
+                  className={cn(
+                    "focus-ring rounded-md px-1.5 py-0.5 text-[9.5px] font-bold transition-colors",
+                    activeHorizon === key
+                      ? "bg-[var(--foreground)] text-[var(--surface)]"
+                      : "text-[var(--muted)] hover:text-[var(--foreground)]",
+                  )}
+                >
+                  {tr(label)}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              aria-label={tr(`Exportar ${title} en PNG`)}
+              onClick={() => setOpen(true)}
+              className="focus-ring grid size-7 shrink-0 place-items-center rounded-lg text-[var(--muted)] transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
+            >
+              <Camera size={13} />
+            </button>
+          </div>
         </div>
-        {tr(renderChart(horizon, "h-56"))}
+        {tr(renderChart(activeHorizon, "h-56"))}
       </section>
 
       <ChartExportModal
@@ -97,7 +132,7 @@ function CombinedChartCard({
         onClose={() => setOpen(false)}
         defaultTitle={title}
         defaultSubtitle={subtitle}
-        defaultHorizon={horizon}
+        defaultHorizon={activeHorizon}
         ticker={ticker}
         renderChart={(h) => renderChart(h, "h-full")}
       />
@@ -117,14 +152,25 @@ export function ChartWall({
   const [horizon, setHorizon] = useState<ChartHorizon>(workspace.settings.defaultChartHorizon);
   const [viewMode, setViewMode] = useState<"individual" | "studio">("individual");
 
+  const latestAnnual = company.annual.at(-1) ?? null;
+  const ttmIsDistinct = Boolean(
+    ttm && (
+      !latestAnnual
+      || ttm.periodEnd > latestAnnual.periodEnd
+      || ttm.revenue !== latestAnnual.revenue
+      || ttm.freeCashFlow !== latestAnnual.freeCashFlow
+    ),
+  );
+
   const periodsForHorizon = useCallback(
     (h: ChartHorizon): FinancialPeriod[] => {
-      if (h === "quarterly") return company.quarterly.slice(-8);
-      if (h === "3y") return [...company.annual.slice(-3), ...company.estimates.slice(0, 2)];
-      if (h === "5y") return [...company.annual.slice(-5), ...company.estimates.slice(0, 2)];
-      return [...company.annual, ...(ttm ? [ttm] : []), ...company.estimates];
+      if (h === "quarterly") return company.quarterly.slice(-12);
+      const ttmSlice = ttmIsDistinct && ttm ? [ttm] : [];
+      if (h === "3y") return [...company.annual.slice(-3), ...ttmSlice, ...company.estimates.slice(0, 2)];
+      if (h === "5y") return [...company.annual.slice(-5), ...ttmSlice, ...company.estimates.slice(0, 2)];
+      return [...company.annual.slice(-10), ...ttmSlice, ...company.estimates];
     },
-    [company, ttm],
+    [company, ttm, ttmIsDistinct],
   );
 
   const ticker = company.profile.ticker;
@@ -207,7 +253,7 @@ export function ChartWall({
             <PriceChart data={company.priceHistory} currency={currency} ticker={ticker} />
             <MetricBarCard
               title={tr("Ingresos (Revenue)")}
-              subtitle="Barras sólidas = histórico · Discontinuas = estimaciones"
+              subtitle="Sólidas = histórico · Ámbar = TTM · Discontinuas = estim."
               ticker={ticker}
               currency={currency}
               color="#3b82f6"
@@ -300,13 +346,16 @@ export function ChartWall({
                 { label: "Neto", color: "#a855f7" },
               ]}
               renderChart={(h, heightClass) => {
-                const marginData = periodsForHorizon(h).map((p) => ({
-                  label: p.label.replace("FY ", ""),
-                  gross: grossMargin(p),
-                  operating: operatingMargin(p),
-                  fcf: fcfMargin(p),
-                  net: netMargin(p),
-                }));
+                const marginData = periodsForHorizon(h)
+                  .map((p) => ({
+                    label: p.label.replace("FY ", ""),
+                    kind: p.kind,
+                    gross: grossMargin(p),
+                    operating: operatingMargin(p),
+                    fcf: fcfMargin(p),
+                    net: netMargin(p),
+                  }))
+                  .filter((row) => row.kind !== "estimate" || row.gross !== null || row.operating !== null || row.fcf !== null || row.net !== null);
                 return (
                   <div className={cn("w-full", heightClass)}>
                     <ResponsiveContainer width="100%" height="100%">
@@ -314,7 +363,14 @@ export function ChartWall({
                         <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
                         <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
                         <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} tickFormatter={(v: number) => `${Math.round(v * 100)}%`} />
-                        <Tooltip contentStyle={tooltipStyle} formatter={(v, name) => [formatPercent(Number(v)), name === "gross" ? "Bruto" : name === "operating" ? "Operativo" : name === "fcf" ? "FCF" : "Neto"]} />
+                        <Tooltip
+                          contentStyle={tooltipStyle}
+                          labelStyle={tooltipLabelStyle}
+                          formatter={(v, name) => [
+                            v === null || v === undefined || !Number.isFinite(Number(v)) ? "—" : formatPercent(Number(v)),
+                            name === "gross" ? "Bruto" : name === "operating" ? "Operativo" : name === "fcf" ? "FCF" : "Neto",
+                          ]}
+                        />
                         <Line type="monotone" dataKey="gross" stroke="#22d3ee" strokeWidth={2.4} dot={{ r: 2.5 }} connectNulls />
                         <Line type="monotone" dataKey="operating" stroke="#3b82f6" strokeWidth={2.4} dot={{ r: 2.5 }} connectNulls />
                         <Line type="monotone" dataKey="fcf" stroke="#10b981" strokeWidth={2.4} dot={{ r: 2.5 }} connectNulls />
@@ -354,7 +410,7 @@ export function ChartWall({
                         <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
                         <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} tickFormatter={(v: number) => `${Math.round(v * 100)}%`} />
                         <ReferenceLine y={0.15} stroke="#10b981" strokeDasharray="4 4" strokeOpacity={0.7} label={{ value: "15%", position: "right", fill: "#10b981", fontSize: 10 }} />
-                        <Tooltip contentStyle={tooltipStyle} formatter={(v, name) => [formatPercent(Number(v)), name === "roic" ? "ROIC" : name === "roe" ? "ROE" : "ROA"]} />
+                        <Tooltip contentStyle={tooltipStyle} labelStyle={tooltipLabelStyle} formatter={(v, name) => [v === null || v === undefined ? "—" : formatPercent(Number(v)), name === "roic" ? "ROIC" : name === "roe" ? "ROE" : "ROA"]} />
                         <Line type="monotone" dataKey="roic" stroke="#10b981" strokeWidth={2.6} dot={{ r: 3 }} connectNulls />
                         <Line type="monotone" dataKey="roe" stroke="#3b82f6" strokeWidth={2.2} dot={{ r: 2.5 }} connectNulls />
                         <Line type="monotone" dataKey="roa" stroke="#f59e0b" strokeWidth={1.8} dot={{ r: 2 }} connectNulls />
@@ -393,7 +449,7 @@ export function ChartWall({
                         <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
                         <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
                         <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} tickFormatter={(v: number) => formatCompact(v)} />
-                        <Tooltip contentStyle={tooltipStyle} formatter={(v, name) => [formatMillions(Number(v)), name === "cash" ? "Caja" : "Deuda total"]} />
+                        <Tooltip contentStyle={tooltipStyle} labelStyle={tooltipLabelStyle} formatter={(v, name) => [formatMillions(Number(v)), name === "cash" ? "Caja" : "Deuda total"]} />
                         <Bar dataKey="cash" fill="#10b981" radius={[5, 5, 0, 0]} maxBarSize={28} />
                         <Bar dataKey="debt" fill="#f43f5e" radius={[5, 5, 0, 0]} maxBarSize={28} />
                       </BarChart>
@@ -414,11 +470,14 @@ export function ChartWall({
                 { label: "SBC (Comp. acciones)", color: "#f43f5e" },
               ]}
               renderChart={(h, heightClass) => {
-                const sbcData = periodsForHorizon(h).map((p) => ({
-                  label: p.label.replace("FY ", ""),
-                  fcf: p.freeCashFlow,
-                  sbc: p.stockBasedCompensation ?? null,
-                }));
+                const sbcData = periodsForHorizon(h)
+                  .map((p) => ({
+                    label: p.label.replace("FY ", ""),
+                    kind: p.kind,
+                    fcf: p.freeCashFlow,
+                    sbc: p.stockBasedCompensation ?? null,
+                  }))
+                  .filter((row) => row.kind !== "estimate" || row.fcf !== null || row.sbc !== null);
                 return (
                   <div className={cn("w-full", heightClass)}>
                     <ResponsiveContainer width="100%" height="100%">
@@ -426,7 +485,7 @@ export function ChartWall({
                         <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
                         <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} />
                         <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "var(--muted)" }} tickFormatter={(v: number) => formatCompact(v)} />
-                        <Tooltip contentStyle={tooltipStyle} formatter={(v, name) => [formatMillions(Number(v)), name === "fcf" ? "FCF" : "SBC"]} />
+                        <Tooltip contentStyle={tooltipStyle} labelStyle={tooltipLabelStyle} formatter={(v, name) => [formatMillions(Number(v)), name === "fcf" ? "FCF" : "SBC"]} />
                         <Bar dataKey="fcf" fill="#10b981" radius={[5, 5, 0, 0]} maxBarSize={28} />
                         <Bar dataKey="sbc" fill="#f43f5e" radius={[5, 5, 0, 0]} maxBarSize={28} />
                       </BarChart>

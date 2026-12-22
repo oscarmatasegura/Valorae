@@ -17,8 +17,6 @@ import {
   Sparkles,
   TrendingUp,
 } from "lucide-react";
-import { useUserWorkspace } from "@/lib/storage/user-workspace";
-import { formatPercent } from "@/lib/formatting/numbers";
 import { cn } from "@/lib/utils";
 
 const primaryNav = [
@@ -92,7 +90,6 @@ function NavGroup({
 export function Sidebar() {
   const tr = useTranslate();
   const pathname = usePathname();
-  const workspace = useUserWorkspace();
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[240px] flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar)] px-3.5 py-5 text-slate-300 lg:flex">
@@ -110,20 +107,6 @@ export function Sidebar() {
           <NavGroup title={tr("Investigación")} items={primaryNav} pathname={pathname} />
           <NavGroup title={tr("Valoración")} items={valuationNav} pathname={pathname} />
           <NavGroup title={tr("Mi Perfil")} items={profileNav} pathname={pathname} />
-        </div>
-
-        <div className="mt-auto space-y-3 border-t border-[var(--sidebar-border)] pt-4">
-          <Link
-            href="/portfolio"
-            className="block rounded-xl border border-white/10 bg-gradient-to-br from-blue-500/10 via-transparent to-emerald-500/10 p-3 transition-colors hover:border-blue-400/35"
-          >
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#60a5fa]">
-              {workspace.settings.profileName === "Mi Perfil GARP" ? tr("Mi Perfil GARP") : workspace.settings.profileName}
-            </p>
-            <p className="mt-1 text-[11px] leading-4 text-slate-400">
-              {tr("Objetivo anual:")} <strong className="num text-white">{formatPercent(workspace.settings.targetAnnualReturn, 1)}</strong> {tr("· MoS:")} <strong className="num text-white">{formatPercent(workspace.settings.defaultMarginOfSafety, 0)}</strong>.
-            </p>
-          </Link>
         </div>
       </aside>
 

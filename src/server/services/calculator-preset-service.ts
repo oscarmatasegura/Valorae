@@ -1,3 +1,4 @@
+import { calculateCashFlowBases } from "@/lib/financial/cashflow";
 import { calculateTtm } from "@/lib/financial/ttm";
 import { cagr, growth } from "@/lib/financial/metrics";
 import { CompanyService } from "@/server/services/company-service";
@@ -29,6 +30,7 @@ export async function getCalculatorPreset(
   const rawLatest = ttm ?? latestAnnual;
   const useAnnualFcfFallback = mode === "fcf" && rawLatest !== null && rawLatest.freeCashFlow === null && latestAnnual?.freeCashFlow !== null;
   const latest = useAnnualFcfFallback ? latestAnnual : rawLatest;
+  const cashFlowBases = mode === "fcf" ? calculateCashFlowBases(company) : null;
   const baseMetric = latest ? metricFor(latest, mode) : null;
   const validMetric = baseMetric !== null && baseMetric > 0 ? baseMetric : null;
   const history = company.annual
@@ -67,7 +69,16 @@ export async function getCalculatorPreset(
   } else if (!ttm) {
     warnings.push("TTM no disponible; se usa el último ejercicio fiscal completo.");
   }
-  if (validMetric === null) {
+  if (
+    mode === "fcf"
+    && cashFlowBases
+    && cashFlowBases.recommendedBasis !== "reported"
+    && cashFlowBases.recommendedCashFlowM !== null
+    && cashFlowBases.recommendedCashFlowM > 0
+  ) {
+    const label = cashFlowBases.recommendedBasis === "owner_earnings" ? "Owner Earnings (OCF − D&A)" : "FCF normalizado (margen med. 5A)";
+    warnings.push(`Reinversión intensa con alto ROIC: se recomienda ${label} como base del DCF en lugar del FCF puntual.`);
+  } else if (validMetric === null) {
     warnings.push(
       mode === "eps"
         ? "No hay EPS diluido positivo disponible. Introduce un EPS normalizado manualmente."
@@ -93,6 +104,10 @@ export async function getCalculatorPreset(
     companyShares: round(companyShares, 3),
     annualShareChange: round(annualShareChange, 6),
     totalFcf: round(latest?.freeCashFlow, 2),
+    ownerEarnings: cashFlowBases ? round(cashFlowBases.ownerEarningsM, 2) : null,
+    normalizedFcf: cashFlowBases ? round(cashFlowBases.normalizedFcfM, 2) : null,
+    capexToOcf: cashFlowBases ? round(cashFlowBases.capexToOcf, 4) : null,
+    recommendedCashFlowBasis: cashFlowBases?.recommendedBasis,
     cash: round(latest?.cash, 2),
     totalDebt: round(latest?.totalDebt, 2),
     periodLabel: latest?.label ?? null,

@@ -463,7 +463,12 @@ export function PortfolioWorkspace({
                           <Cell key={entry.name} fill={entry.color} stroke="none" />
                         ))}
                       </Pie>
-                      <Tooltip formatter={(v) => [`${v}%`, "Peso"]} contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--line-strong)", borderRadius: 10, fontSize: 12 }} />
+                      <Tooltip
+                        formatter={(v) => [`${v}%`, "Peso"]}
+                        contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--line-strong)", borderRadius: 10, fontSize: 12, color: "var(--foreground)" }}
+                        labelStyle={{ color: "var(--muted)", fontWeight: 600 }}
+                        itemStyle={{ color: "var(--foreground)", fontWeight: 600 }}
+                      />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>

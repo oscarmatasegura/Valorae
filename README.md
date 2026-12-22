@@ -45,6 +45,10 @@ Open **NVDA** and select **View sources** to inspect data lineage. The **66.1%**
 
 ![NVIDIA overview, margins and quality breakdown](docs/screenshots/company.png)
 
+Scroll down to explore the interactive **financial charts wall**: Revenue, Diluted EPS, Free Cash Flow, Diluted Shares (color-coded for buybacks vs. dilution), Operating Income (EBIT), and Net Income default to a clean **5Y** view expandable to **3Y / 10Y / Quarterly**, alongside a custom **Studio** chart builder and one-click PNG export.
+
+![Multi-year financial charts for NVIDIA including Revenue, Diluted EPS, Free Cash Flow, Diluted Shares, EBIT and Net Income](docs/screenshots/charts.png)
+
 ### 02 · How much growth does the price imply?
 
 A discounted cash flow model (DCF) estimates what future cash is worth today. **Reverse DCF** starts from the share price and solves for required growth. At **$141.44** with a **10.0%** discount rate and **3.0%** terminal growth, NVDA needs **13.8% annual free cash flow growth** over **5 years** under this model.

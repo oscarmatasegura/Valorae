@@ -3,13 +3,16 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 
+type ListItem = { text: string; depth: 0 | 1 };
+
 type Block =
-  | { type: "heading"; level: 1 | 2 | 3; text: string }
+  | { type: "heading"; level: 1 | 2 | 3 | 4; text: string }
+  | { type: "sectionLabel"; number: string; text: string }
   | { type: "hr" }
-  | { type: "ul"; items: string[] }
-  | { type: "ol"; items: string[] }
+  | { type: "ul"; items: ListItem[] }
+  | { type: "ol"; start: number; items: string[] }
   | { type: "table"; headers: string[]; rows: string[][] }
-  | { type: "paragraph"; lines: string[] };
+  | { type: "paragraph"; text: string };
 
 function isTableSeparator(line: string): boolean {
   const t = line.trim();
@@ -23,6 +26,21 @@ function splitTableRow(line: string): string[] {
     .replace(/\|$/, "")
     .split("|")
     .map((cell) => cell.trim());
+}
+
+/**
+ * Removes unnecessary Markdown backslash escapes (e.g. \$358.04 -> $358.04, \~33% -> ~33%).
+ */
+export function unescapeMarkdown(text: string): string {
+  return text.replace(/\\([\\`*_{}[\]()#+\-.!~$|])/g, "$1");
+}
+
+function nextNonEmptyLine(lines: string[], from: number): string | null {
+  for (let j = from; j < lines.length; j += 1) {
+    const t = lines[j].trim();
+    if (t) return t;
+  }
+  return null;
 }
 
 export function parseMarkdownBlocks(content: string): Block[] {
@@ -45,9 +63,9 @@ export function parseMarkdownBlocks(content: string): Block[] {
       continue;
     }
 
-    const headingMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
+    const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
     if (headingMatch) {
-      const level = headingMatch[1].length as 1 | 2 | 3;
+      const level = headingMatch[1].length as 1 | 2 | 3 | 4;
       blocks.push({ type: "heading", level, text: headingMatch[2].trim() });
       i += 1;
       continue;
@@ -67,20 +85,31 @@ export function parseMarkdownBlocks(content: string): Block[] {
       continue;
     }
 
-    if (/^[-*•]\s+/.test(trimmed)) {
-      const items: string[] = [];
+    if (/^\s*[-*•]\s+/.test(raw)) {
+      const items: ListItem[] = [];
       while (i < lines.length) {
-        const cur = lines[i].trim();
-        const m = cur.match(/^[-*•]\s+(.+)$/);
+        const curRaw = lines[i];
+        const m = curRaw.match(/^(\s*)[-*•]\s+(.+)$/);
         if (!m) break;
-        items.push(m[1].trim());
+        const depth: 0 | 1 = m[1].length >= 2 ? 1 : 0;
+        items.push({ text: m[2].trim(), depth });
         i += 1;
       }
       blocks.push({ type: "ul", items });
       continue;
     }
 
-    if (/^\d+[.)]\s+/.test(trimmed)) {
+    const olMatch = trimmed.match(/^\*{0,2}(\d+)[.)]\s+(.+?)\*{0,2}$/);
+    if (olMatch && !/^\d+[.)]\s+\*\*/.test(trimmed)) {
+      const num = Number.parseInt(olMatch[1], 10);
+      const next = nextNonEmptyLine(lines, i + 1);
+      const nextIsOl = next !== null && /^\d+[.)]\s+/.test(next);
+      // Treat standalone numbered section titles (e.g. "1. Hechos y cálculos verificados") as crisp section headings.
+      if (!nextIsOl && olMatch[2].length <= 90) {
+        blocks.push({ type: "sectionLabel", number: olMatch[1], text: olMatch[2].trim() });
+        i += 1;
+        continue;
+      }
       const items: string[] = [];
       while (i < lines.length) {
         const cur = lines[i].trim();
@@ -89,18 +118,35 @@ export function parseMarkdownBlocks(content: string): Block[] {
         items.push(m[1].trim());
         i += 1;
       }
-      blocks.push({ type: "ol", items });
+      blocks.push({ type: "ol", start: Number.isFinite(num) ? num : 1, items });
+      continue;
+    }
+
+    if (/^\d+[.)]\s+/.test(trimmed)) {
+      const firstMatch = trimmed.match(/^(\d+)[.)]\s+/);
+      const start = firstMatch ? Number.parseInt(firstMatch[1], 10) : 1;
+      const items: string[] = [];
+      while (i < lines.length) {
+        const cur = lines[i].trim();
+        const m = cur.match(/^\d+[.)]\s+(.+)$/);
+        if (!m) break;
+        items.push(m[1].trim());
+        i += 1;
+      }
+      blocks.push({ type: "ol", start: Number.isFinite(start) ? start : 1, items });
       continue;
     }
 
     const paraLines: string[] = [];
     while (i < lines.length) {
-      const cur = lines[i].trim();
+      const curRaw = lines[i];
+      const cur = curRaw.trim();
       if (
         !cur
-        || /^#{1,3}\s+/.test(cur)
-        || /^[-*•]\s+/.test(cur)
+        || /^#{1,4}\s+/.test(cur)
+        || /^\s*[-*•]\s+/.test(curRaw)
         || /^\d+[.)]\s+/.test(cur)
+        || /^\*{2}\d+[.)]\s+/.test(cur)
         || /^-{3,}$/.test(cur)
         || (cur.includes("|") && i + 1 < lines.length && isTableSeparator(lines[i + 1]))
       ) {
@@ -110,7 +156,8 @@ export function parseMarkdownBlocks(content: string): Block[] {
       i += 1;
     }
     if (paraLines.length > 0) {
-      blocks.push({ type: "paragraph", lines: paraLines });
+      // Join soft-wrapped lines so **bold spans** crossing line breaks still parse cleanly.
+      blocks.push({ type: "paragraph", text: paraLines.join(" ") });
     } else {
       i += 1;
     }
@@ -120,12 +167,12 @@ export function parseMarkdownBlocks(content: string): Block[] {
 }
 
 function renderInline(text: string): React.ReactNode[] {
-  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g);
+  const tokens = text.split(/(\*\*[\s\S]+?\*\*|`[^`]+`|\*[^*\n]+\*)/g);
   return tokens.map((tok, idx) => {
     if (tok.startsWith("**") && tok.endsWith("**") && tok.length > 4) {
       return (
         <strong key={idx} className="font-bold text-[var(--foreground)]">
-          {tok.slice(2, -2)}
+          {unescapeMarkdown(tok.slice(2, -2))}
         </strong>
       );
     }
@@ -137,9 +184,9 @@ function renderInline(text: string): React.ReactNode[] {
       );
     }
     if (tok.startsWith("*") && tok.endsWith("*") && tok.length > 2) {
-      return <em key={idx} className="italic text-[var(--foreground)]/90">{tok.slice(1, -1)}</em>;
+      return <em key={idx} className="italic text-[var(--foreground)]/90">{unescapeMarkdown(tok.slice(1, -1))}</em>;
     }
-    return <React.Fragment key={idx}>{tok}</React.Fragment>;
+    return <React.Fragment key={idx}>{unescapeMarkdown(tok)}</React.Fragment>;
   });
 }
 
@@ -160,27 +207,46 @@ export function MarkdownContent({
         if (block.type === "hr") {
           return <hr key={idx} className="my-2 border-[var(--line)]" />;
         }
+        if (block.type === "sectionLabel") {
+          return (
+            <h4 key={idx} className="flex items-baseline gap-2 border-b border-[var(--line)]/60 pb-1 pt-2 text-[14.5px] font-extrabold tracking-tight text-[var(--foreground)]">
+              <span className="num text-xs font-extrabold text-[var(--brand)]">{block.number}.</span>
+              <span>{renderInline(block.text)}</span>
+            </h4>
+          );
+        }
         if (block.type === "heading") {
           if (block.level === 1) {
             return <h3 key={idx} className="pt-1 text-base font-extrabold tracking-tight text-[var(--foreground)]">{renderInline(block.text)}</h3>;
           }
           if (block.level === 2) {
-            return <h4 key={idx} className="pt-1 text-[14.5px] font-extrabold tracking-tight text-[var(--foreground)]">{renderInline(block.text)}</h4>;
+            return <h4 key={idx} className="pt-1.5 text-[14.5px] font-extrabold tracking-tight text-[var(--foreground)]">{renderInline(block.text)}</h4>;
           }
-          return <h5 key={idx} className="pt-0.5 text-[13px] font-bold text-[var(--brand)]">{renderInline(block.text)}</h5>;
+          if (block.level === 3) {
+            return <h5 key={idx} className="pt-0.5 text-[13.5px] font-bold text-[var(--brand)]">{renderInline(block.text)}</h5>;
+          }
+          return <h6 key={idx} className="pt-0.5 text-xs font-bold uppercase tracking-wider text-[var(--muted)]">{renderInline(block.text)}</h6>;
         }
         if (block.type === "ul") {
           return (
-            <ul key={idx} className="list-disc space-y-1.5 pl-5 marker:text-[var(--brand)]">
+            <ul key={idx} className="space-y-1.5 pl-5">
               {block.items.map((item, i) => (
-                <li key={i} className="leading-6">{renderInline(item)}</li>
+                <li
+                  key={i}
+                  className={cn(
+                    "leading-6",
+                    item.depth === 1 ? "ml-5 list-[circle] marker:text-[var(--muted)]" : "list-disc marker:text-[var(--brand)]",
+                  )}
+                >
+                  {renderInline(item.text)}
+                </li>
               ))}
             </ul>
           );
         }
         if (block.type === "ol") {
           return (
-            <ol key={idx} className="list-decimal space-y-1.5 pl-5 marker:font-bold marker:text-[var(--brand)]">
+            <ol key={idx} start={block.start} className="list-decimal space-y-1.5 pl-5 marker:font-bold marker:text-[var(--brand)]">
               {block.items.map((item, i) => (
                 <li key={i} className="leading-6">{renderInline(item)}</li>
               ))}
@@ -213,12 +279,7 @@ export function MarkdownContent({
         }
         return (
           <p key={idx} className="leading-6">
-            {block.lines.map((line, li) => (
-              <React.Fragment key={li}>
-                {li > 0 && <br />}
-                {renderInline(line)}
-              </React.Fragment>
-            ))}
+            {renderInline(block.text)}
           </p>
         );
       })}

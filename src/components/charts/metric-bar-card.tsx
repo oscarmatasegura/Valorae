@@ -51,8 +51,15 @@ export function MetricBarCard({
   const tr = useTranslate();
   const workspace = useUserWorkspace();
   const [modalOpen, setModalOpen] = useState(false);
+  const [localHorizon, setLocalHorizon] = useState<ChartHorizon | null>(null);
+  const [prevGlobal, setPrevGlobal] = useState<ChartHorizon>(currentHorizon);
+  if (prevGlobal !== currentHorizon) {
+    setPrevGlobal(currentHorizon);
+    setLocalHorizon(null);
+  }
+  const activeHorizon = localHorizon ?? currentHorizon;
 
-  const periods = periodsForHorizon(currentHorizon);
+  const periods = periodsForHorizon(activeHorizon);
   const realPeriods = periods.filter((p) => p.kind === "historical");
   const latest = periods.filter((p) => p.kind !== "estimate").at(-1) ?? periods.at(-1);
   const latestVal = latest ? getter(latest) ?? null : null;
@@ -61,7 +68,7 @@ export function MetricBarCard({
   const years = firstReal && lastReal
     ? Math.max(1, lastReal.fiscalYear - firstReal.fiscalYear)
     : 0;
-  const seriesCagr = firstReal && lastReal && years >= 1 && currentHorizon !== "quarterly"
+  const seriesCagr = firstReal && lastReal && years >= 1 && activeHorizon !== "quarterly"
     ? cagr(getter(firstReal) ?? null, getter(lastReal) ?? null, years)
     : null;
 
@@ -95,7 +102,7 @@ export function MetricBarCard({
       value: getter(p) ?? null,
       kind: p.kind,
     }));
-    const showLabels = workspace.settings.showBarLabels && data.length <= 7;
+    const showLabels = workspace.settings.showBarLabels && data.length <= 8;
     const gradId = `bar-grad-${title.replace(/\W+/g, "")}-${horizon}`;
 
     return (
@@ -131,9 +138,11 @@ export function MetricBarCard({
                 fontSize: 12,
                 color: "var(--foreground)",
               }}
+              labelStyle={{ color: "var(--muted)", marginBottom: 4, fontWeight: 600 }}
+              itemStyle={{ color: "var(--foreground)", fontWeight: 600 }}
               formatter={(v) => [formatHero(Number(v)), title]}
             />
-            <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={48}>
+            <Bar dataKey="value" fill={effectiveColor} radius={[6, 6, 0, 0]} maxBarSize={48}>
               {data.map((entry, idx) => (
                 <Cell
                   key={`${entry.label}-${idx}`}
@@ -206,6 +215,25 @@ export function MetricBarCard({
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
+            {!compact && (
+              <div className="hidden items-center rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-0.5 sm:flex">
+                {([["5y", "5A"], ["10y", "10A"], ["quarterly", "Trim."]] as [ChartHorizon, string][]).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setLocalHorizon(key)}
+                    className={cn(
+                      "focus-ring rounded-md px-1.5 py-0.5 text-[9.5px] font-bold transition-colors",
+                      activeHorizon === key
+                        ? "bg-[var(--foreground)] text-[var(--surface)]"
+                        : "text-[var(--muted)] hover:text-[var(--foreground)]",
+                    )}
+                  >
+                    {tr(label)}
+                  </button>
+                ))}
+              </div>
+            )}
             <button
               type="button"
               title={tr("Ampliar gráfico")}
@@ -227,7 +255,7 @@ export function MetricBarCard({
           </div>
         </div>
 
-        {tr(renderChart(currentHorizon, compact ? "h-44" : "h-52"))}
+        {tr(renderChart(activeHorizon, compact ? "h-44" : "h-52"))}
         {subtitle && <p className="mt-2 text-[10px] text-[var(--muted)]">{tr(subtitle)}</p>}
       </section>
 
@@ -235,8 +263,8 @@ export function MetricBarCard({
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         defaultTitle={title}
-        defaultSubtitle={subtitle ?? `Evolución ${currentHorizon === "quarterly" ? "trimestral" : `anual (${currentHorizon.toUpperCase()})`} · ${currency}`}
-        defaultHorizon={currentHorizon}
+        defaultSubtitle={subtitle ?? `Evolución ${activeHorizon === "quarterly" ? "trimestral" : `anual (${activeHorizon.toUpperCase()})`} · ${currency}`}
+        defaultHorizon={activeHorizon}
         ticker={ticker}
         renderChart={(h) => renderChart(h, "h-full")}
       />

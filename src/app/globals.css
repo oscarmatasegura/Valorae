@@ -235,3 +235,19 @@ a {
     padding: 18px 16px 56px;
   }
 }
+
+.recharts-default-tooltip {
+  background: var(--surface-raised) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--foreground) !important;
+}
+
+.recharts-tooltip-label {
+  color: var(--muted) !important;
+  font-weight: 600;
+}
+
+html.dark .recharts-tooltip-item[style*="rgb(0, 0, 0)"],
+html.dark .recharts-tooltip-item[style*="#000"] {
+  color: var(--foreground) !important;
+}

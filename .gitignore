@@ -13,3 +13,8 @@ prisma/dev.db-journal
 
 # Local RAG index cache
 .vericap-cache/
+
+# Local agent coordination files
+.agents/
+AGENTS.md
+CLAUDE.md

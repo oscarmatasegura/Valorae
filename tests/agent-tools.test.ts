@@ -28,9 +28,23 @@ describe("AI Financial Research Agent & deterministic tools", () => {
       years: 5,
     });
     expect(rev.ok).toBe(true);
-    const out = rev.result as { impliedFcfCagr: number | null; reachable: boolean };
+    const out = rev.result as { impliedFcfCagr: number | null; reachable: boolean; cashFlowBasisUsed: string };
     expect(out.reachable).toBe(true);
     expect(out.impliedFcfCagr).not.toBeNull();
+    expect(["reported", "owner_earnings", "normalized_fcf"]).toContain(out.cashFlowBasisUsed);
+
+    const dcf = await executeAgentTool("calculateDCF", {
+      ticker: "NOVA",
+      wacc: 0.1,
+      terminalGrowth: 0.03,
+      growthRate: 0.12,
+      years: 5,
+      cashFlowBasis: "auto",
+    });
+    expect(dcf.ok).toBe(true);
+    const dcfOut = dcf.result as { fairValuePerShare: number; cashFlowBasisUsed: string };
+    expect(dcfOut.fairValuePerShare).toBeGreaterThan(0);
+    expect(["reported", "owner_earnings", "normalized_fcf"]).toContain(dcfOut.cashFlowBasisUsed);
   });
 
   it("plans deterministic tool calls and runs offline agent cleanly", async () => {

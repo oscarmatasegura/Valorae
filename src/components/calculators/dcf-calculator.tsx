@@ -121,6 +121,7 @@ export function DcfCalculator() {
   const [savedFv, setSavedFv] = useState(false);
 
   const [currentPrice, setCurrentPrice] = useState(96.4);
+  const [cashFlowBasis, setCashFlowBasis] = useState<"reported" | "owner_earnings" | "normalized_fcf">("reported");
   const [baseFcf, setBaseFcf] = useState(536);
   const [simpleGrowth, setSimpleGrowth] = useState(0.14);
   const [years, setYears] = useState(5);
@@ -143,9 +144,17 @@ export function DcfCalculator() {
       const payload = await response.json() as CalculatorCompanyPreset | { error?: string };
       if (!response.ok || !("ticker" in payload)) return;
       const g = Math.max(-0.08, Math.min(0.35, payload.expectedGrowth ?? 0.1));
+      const rec = payload.recommendedCashFlowBasis ?? "reported";
+      const initialFlow =
+        rec === "owner_earnings" && payload.ownerEarnings && payload.ownerEarnings > 0
+          ? payload.ownerEarnings
+          : rec === "normalized_fcf" && payload.normalizedFcf && payload.normalizedFcf > 0
+            ? payload.normalizedFcf
+            : payload.totalFcf ?? 100;
       setSelected(payload);
       setCurrentPrice(payload.price || 1);
-      setBaseFcf(payload.totalFcf ?? 100);
+      setCashFlowBasis(rec);
+      setBaseFcf(initialFlow);
       setSimpleGrowth(Number(g.toFixed(3)));
       setDebt(payload.totalDebt ?? 0);
       setCash(payload.cash ?? 0);
@@ -276,13 +285,41 @@ export function DcfCalculator() {
   const gaugeMax = Math.max(currentPrice, fair ?? 1, buyPrice ?? 1) * 1.2;
   const pctFor = (val: number | null) => (val === null ? 0 : Math.max(4, Math.min(96, (val / Math.max(1, gaugeMax)) * 100)));
 
+  function selectCashFlowBasis(next: "reported" | "owner_earnings" | "normalized_fcf") {
+    setCashFlowBasis(next);
+    if (!selected) return;
+    if (next === "owner_earnings" && selected.ownerEarnings && selected.ownerEarnings > 0) {
+      setBaseFcf(selected.ownerEarnings);
+    } else if (next === "normalized_fcf" && selected.normalizedFcf && selected.normalizedFcf > 0) {
+      setBaseFcf(selected.normalizedFcf);
+    } else if (selected.totalFcf !== null && selected.totalFcf !== undefined) {
+      setBaseFcf(selected.totalFcf);
+    }
+  }
+
+  const cashFlowInputLabel = cashFlowBasis === "owner_earnings"
+    ? "Owner Earnings (OCF − D&A, M)"
+    : cashFlowBasis === "normalized_fcf"
+      ? "FCF normalizado (millones)"
+      : "FCF actual (millones)";
+
+  const hasAltCashFlowBases = Boolean(
+    (selected?.ownerEarnings && selected.ownerEarnings > 0)
+    || (selected?.normalizedFcf && selected.normalizedFcf > 0),
+  );
+
   function saveFairValue() {
     if (!selected || fair === null || buyPrice === null) return;
+    const basisTag = cashFlowBasis === "owner_earnings"
+      ? " · Owner Earnings"
+      : cashFlowBasis === "normalized_fcf"
+        ? " · FCF norm."
+        : "";
     workspaceActions.upsertFairValue(
       selected.ticker,
       fair,
       buyPrice,
-      `DCF ${safeYears}A · WACC ${formatPercent(wacc)} · MoS ${formatPercent(marginOfSafety, 0)}`,
+      `DCF ${safeYears}A${basisTag} · WACC ${formatPercent(wacc)} · MoS ${formatPercent(marginOfSafety, 0)}`,
     );
     setSavedFv(true);
     window.setTimeout(() => setSavedFv(false), 2600);
@@ -383,9 +420,55 @@ export function DcfCalculator() {
             ))}
           </div>
 
+          {hasAltCashFlowBases && (
+            <div className="mb-4 space-y-2 border-t border-[var(--line)] pt-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                  {tr("Base del flujo de caja")}
+                </span>
+                {selected?.recommendedCashFlowBasis && selected.recommendedCashFlowBasis !== "reported" && (
+                  <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--positive)]">
+                    {tr("Growth CapEx")}
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {([
+                  ["reported", "FCF reportado", selected?.totalFcf !== null && selected?.totalFcf !== undefined],
+                  ["owner_earnings", "Owner Earnings", Boolean(selected?.ownerEarnings && selected.ownerEarnings > 0)],
+                  ["normalized_fcf", "FCF normalizado", Boolean(selected?.normalizedFcf && selected.normalizedFcf > 0)],
+                ] as const).filter(([, , available]) => available).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => selectCashFlowBasis(key)}
+                    className={cn(
+                      "rounded-lg border px-2 py-1 text-[10.5px] font-bold transition-colors",
+                      cashFlowBasis === key
+                        ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)]"
+                        : "border-[var(--line)] bg-[var(--surface-muted)] text-[var(--muted)] hover:text-[var(--foreground)]",
+                    )}
+                  >
+                    {tr(label)}
+                    {selected?.recommendedCashFlowBasis === key && key !== "reported" && (
+                      <span className="ml-1 text-[9px] text-[var(--positive)]">· {tr("Rec.")}</span>
+                    )}
+                  </button>
+                ))}
+              </div>
+              {cashFlowBasis !== "reported" && (
+                <p className="rounded-lg border border-cyan-500/25 bg-cyan-500/[0.07] px-2.5 py-2 text-[10.5px] leading-4 text-[var(--muted)]">
+                  {cashFlowBasis === "owner_earnings"
+                    ? tr(`Usando Owner Earnings (OCF − D&A)${selected?.capexToOcf ? ` ante CapEx = ${formatPercent(selected.capexToOcf, 0)} del OCF` : ""}. FCF reportado: ${formatMillions(selected?.totalFcf ?? null)}.`)
+                    : tr(`Usando FCF normalizado (margen mediano 5A)${selected?.capexToOcf ? ` ante CapEx = ${formatPercent(selected.capexToOcf, 0)} del OCF` : ""}. FCF reportado: ${formatMillions(selected?.totalFcf ?? null)}.`)}
+                </p>
+              )}
+            </div>
+          )}
+
           {!isAdvanced ? (
             <div className="space-y-5 border-t border-[var(--line)] pt-4">
-              <NumInput label="FCF actual (millones)" value={baseFcf} onChange={setBaseFcf} step={10} />
+              <NumInput label={cashFlowInputLabel} value={baseFcf} onChange={setBaseFcf} step={10} />
 
               <SliderInput
                 label="Crecimiento anual FCF (5A)"
@@ -441,7 +524,7 @@ export function DcfCalculator() {
 
               <div className="grid grid-cols-2 gap-3">
                 <NumInput label="Precio actual" value={currentPrice} onChange={setCurrentPrice} suffix={currency} step={0.5} />
-                <NumInput label="FCF base (M)" value={baseFcf} onChange={setBaseFcf} step={5} />
+                <NumInput label={cashFlowInputLabel} value={baseFcf} onChange={setBaseFcf} step={5} />
                 <NumInput label="WACC" value={Number((wacc * 100).toFixed(1))} onChange={(v) => setWacc(v / 100)} suffix="%" step={0.5} />
                 {terminalMethod === "perpetuity" ? (
                   <NumInput label="Crec. terminal" value={Number((terminalGrowth * 100).toFixed(2))} onChange={(v) => setTerminalGrowth(v / 100)} suffix="%" step={0.25} />

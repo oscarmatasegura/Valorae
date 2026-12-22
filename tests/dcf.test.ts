@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { calculateCashFlowBases } from "@/lib/financial/cashflow";
 import { calculateDcf, calculateReverseDcf } from "@/lib/financial/dcf";
+import { mockCompanies } from "@/lib/providers/mock/data";
 
 const input = {
   baseFcf: 100,
@@ -55,5 +57,43 @@ describe("DCF and Reverse DCF", () => {
 
   it("rejects WACC below terminal growth", () => {
     expect(() => calculateDcf({ ...input, wacc: 0.02 })).toThrow(/WACC/);
+  });
+
+  it("recommends Owner Earnings for high-ROIC Growth CapEx and keeps reported FCF for low-ROIC", () => {
+    const nova = mockCompanies.find((c) => c.profile.ticker === "NOVA")!;
+    const highRoic = {
+      ...nova,
+      quarterly: [],
+      annual: nova.annual.map((p, idx, arr) => (idx === arr.length - 1
+        ? {
+            ...p,
+            operatingCashFlow: 40_000,
+            depreciationAndAmortization: 8_000,
+            capitalExpenditures: -35_000,
+            freeCashFlow: 5_000,
+          }
+        : p)),
+    };
+    const lowRoic = {
+      ...highRoic,
+      annual: highRoic.annual.map((p) => ({
+        ...p,
+        operatingIncome: 1_200,
+        netIncome: 800,
+        totalEquity: 60_000,
+        totalDebt: 20_000,
+        cash: 1_000,
+      })),
+    };
+
+    const highBases = calculateCashFlowBases(highRoic);
+    expect(highBases.isHighRoicReinvestment).toBe(true);
+    expect(highBases.recommendedBasis).toBe("owner_earnings");
+    expect(highBases.ownerEarningsM).toBe(32_000);
+    expect(highBases.recommendedCashFlowM).toBe(32_000);
+
+    const lowBases = calculateCashFlowBases(lowRoic);
+    expect(lowBases.isHighRoicReinvestment).toBe(false);
+    expect(lowBases.recommendedBasis).toBe("reported");
   });
 });

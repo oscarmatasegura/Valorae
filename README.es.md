@@ -45,6 +45,10 @@ Abre **NVDA** y pulsa **Ver origen** para inspeccionar la trazabilidad de cada c
 
 ![Ficha de NVIDIA con márgenes y desglose de la calidad del negocio](docs/screenshots/company.png)
 
+Más abajo encontrarás el **panel interactivo de gráficas financieras**: Ingresos, EPS diluido, Free Cash Flow, Acciones diluidas (con color automático para recompras vs. dilución), EBIT y Beneficio neto arrancan en una vista limpia de **5 años** ampliable a **3A / 10A / Trimestral**, junto con el combinador **Studio** y exportación directa en PNG.
+
+![Gráficas financieras plurianuales de NVIDIA con Ingresos, EPS diluido, Free Cash Flow, Acciones diluidas, EBIT y Beneficio neto](docs/screenshots/charts.png)
+
 ### 02 · ¿Qué crecimiento exige el precio?
 
 El descuento de flujos de caja (DCF) estima cuánto vale hoy el dinero que generará la empresa. El **Reverse DCF** parte del precio actual y despeja el crecimiento exigido. A **141,44 USD**, con un **10,0 %** de tasa de descuento y **3,0 %** de crecimiento terminal, NVDA necesita crecer su FCF un **13,8 % anual** durante **5 años** según el modelo.

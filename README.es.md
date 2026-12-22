@@ -7,7 +7,7 @@
 *¿Cuánto tendría que crecer una empresa para justificar el precio de su acción?*
 
 [![CI](https://github.com/oscarmatasegura/VeriCap/actions/workflows/ci.yml/badge.svg)](https://github.com/oscarmatasegura/VeriCap/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-103%20passing%20(27%20suites)-10b981)
+![Tests](https://img.shields.io/badge/tests-116%20passing%20(29%20suites)-10b981)
 ![Next.js](https://img.shields.io/badge/Next.js-16-0f172a)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6)
 ![Prisma](https://img.shields.io/badge/Prisma-7%20%2B%20pgvector-2d3748)
@@ -24,7 +24,7 @@ VeriCap reúne los estados financieros de una empresa, calculadoras de valoraci�
 <a id="highlights"></a>
 ## Puntos clave de ingeniería
 
-- **Motor financiero determinista (`decimal.js`):** funciones puras de TypeScript para ROIC, TTM, DCF, Reverse DCF, `Owner Earnings / EV` (normaliza *Growth CapEx* en empresas con alto ROIC sin alterar el FCF reportado), calibración inteligente de SBC y aceleración de ingresos (`12M vs 3A`). Los datos ausentes permanecen `null` (`—` / `N/M`). El LLM nunca hace cálculos financieros.
+- **Motor financiero determinista (`decimal.js`):** funciones puras de TypeScript para EPS/acciones ajustadas a splits, ROIC, TTM, DCF, Reverse DCF, `Owner Earnings / EV` (normaliza *Growth CapEx* en empresas con alto ROIC sin alterar el FCF reportado), calibración inteligente de SBC y aceleración de ingresos (`12M vs 3A`). Los datos ausentes permanecen `null` (`—` / `N/M`). El LLM nunca hace cálculos financieros.
 - **RAG híbrido bilingüe sobre la SEC:** indexación bajo demanda de `10-K`, `10-Q` y `20-F` desde SEC EDGAR con parseo estructural de secciones y tablas, búsqueda BM25 + embeddings con *Reciprocal Rank Fusion* (`k = 60`), re-ranking cuantitativo anti-boilerplate, cobertura *round-robin* por cláusulas y filtro temporal estricto `filingDate < asOfDate`.
 - **Agente con 14 herramientas (Function Calling nativo):** herramientas de solo lectura validadas con Zod para fundamentales, DCF/Reverse DCF, comparador, búsqueda documental SEC, exposición de cartera y revisión de tesis, con planificador determinista por reglas como respaldo offline.
 - **Verificación semántica post-LLM y privacidad:** salidas JSON estructuradas validadas con Zod *más* comprobación determinista de IDs (`ev:*` / `sec:*`), citas literales verificadas dígito a dígito con enlace directo a `sec.gov`, 1 reintento controlado, aislamiento `<UNTRUSTED_*>` frente a *prompt injection*, redacción automática de PII y auditorías de cartera solo con pesos relativos (`%`).
@@ -37,11 +37,11 @@ Seguimos a **NVIDIA (NVDA)** desde la watchlist hasta la valoración inversa y e
 
 | Precio por acción | Margen operativo | Calidad / Valoración | Reverse DCF (5A · 10 % WACC) |
 | :---: | :---: | :---: | :---: |
-| **141,44 USD** | **66,1 %** | **83 (A) / 86 (Atractiva)** | **13,8 % CAGR FCF** |
+| **141,44 USD** | **66,1 %** | **88 (A) / 86 (Atractiva)** | **13,8 % CAGR FCF** |
 
 ### 01 · ¿Qué rentabilidad obtiene el negocio?
 
-Abre **NVDA** y pulsa **Ver origen** para inspeccionar la trazabilidad de cada cifra. El margen operativo del **66,1 %** equivale a 66,10 dólares de beneficio operativo por cada 100 de ventas, y la **Quality Scorecard** mantiene la calidad del negocio (`83`, grado A) estrictamente independiente del precio (`86`, Atractiva).
+Abre **NVDA** y pulsa **Ver origen** para inspeccionar la trazabilidad de cada cifra. El margen operativo del **66,1 %** equivale a 66,10 dólares de beneficio operativo por cada 100 de ventas, y la **Quality Scorecard** mantiene la calidad del negocio (`88`, grado A) estrictamente independiente del precio (`86`, Atractiva).
 
 ![Ficha de NVIDIA con márgenes y desglose de la calidad del negocio](docs/screenshots/company.png)
 
@@ -73,7 +73,7 @@ En **Mis Tesis**, VeriCap descompone tu tesis en afirmaciones atómicas y las co
 
 ![Editor de tesis de GOOGL con citas literales del 10-K y enlaces a sec.gov](docs/screenshots/theses.png)
 
-En **Mi Cartera**, sigue posiciones, pesos, precio medio, rentabilidad, *Fair Values* y margen de seguridad. La cartera de ejemplo (`GOOGL`, `META`, `NVDA`, `TSM`, `ORCL`, `BABA`) calcula calidad ponderada (`74`), ROIC medio (`32,8 %`), potencial frente a *Fair Value* (`+19,4 %`) y concentración (`Top 3: 65 %`), con auditorías IA que envían **únicamente pesos relativos (`%`)** y redactan datos personales automáticamente.
+En **Mi Cartera**, sigue posiciones, pesos, precio medio, rentabilidad, *Fair Values* y margen de seguridad. La cartera de ejemplo (`GOOGL`, `META`, `NVDA`, `TSM`, `ORCL`, `BABA`) calcula calidad ponderada (`76`), ROIC medio (`32,8 %`), potencial frente a *Fair Value* (`+19,4 %`) y concentración (`Top 3: 65 %`), con auditorías IA que envían **únicamente pesos relativos (`%`)** y redactan datos personales automáticamente.
 
 ![Vista de cartera con KPIs, pesos, rentabilidad y objetivos de Fair Value](docs/screenshots/portfolio.png)
 

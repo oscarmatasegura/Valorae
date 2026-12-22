@@ -4,6 +4,10 @@ import { SecCompanyFactsClient } from "@/lib/providers/sec/sec-companyfacts";
 import { mockCompanies } from "@/lib/providers/mock/data";
 import { enterpriseValue } from "@/lib/financial/metrics";
 import {
+  normalizeSplitAdjustedPeriods,
+  type StockSplitEvent,
+} from "@/lib/financial/splits";
+import {
   detectYahooCurrency,
   mergeSecAndYahooPeriods,
   normalizeYahooTimeseries,
@@ -158,6 +162,12 @@ type YahooChartResponse = {
       indicators?: {
         quote?: { close?: (number | null)[] }[];
       };
+      events?: {
+        splits?: Record<
+          string,
+          { date?: number; numerator?: number; denominator?: number; splitRatio?: string }
+        >;
+      };
     }[];
   };
 };
@@ -171,6 +181,7 @@ type YahooMarketSnapshot = {
   exchange: string;
   shortName: string | null;
   history: PricePoint[];
+  splits: StockSplitEvent[];
 };
 
 const EXCHANGE_LABELS: Record<string, string> = {
@@ -297,7 +308,7 @@ export class SecYahooFinancialDataProvider implements FinancialDataProvider {
     if (cached && cached.expiresAt > Date.now()) return cached.data;
 
     try {
-      const historyUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(clean)}?range=5y&interval=1mo`;
+      const historyUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(clean)}?range=max&interval=1mo&events=split`;
       const dailyUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(clean)}?range=1d&interval=1d`;
       const [response, dailyResponse] = await Promise.all([
         fetch(historyUrl, { headers: { "User-Agent": "Mozilla/5.0" }, cache: "no-store" }),
@@ -325,16 +336,51 @@ export class SecYahooFinancialDataProvider implements FinancialDataProvider {
 
       const timestamps = result?.timestamp ?? [];
       const closes = result?.indicators?.quote?.[0]?.close ?? [];
+      const cutoffDateObj = new Date();
+      cutoffDateObj.setUTCFullYear(cutoffDateObj.getUTCFullYear() - 5);
+      const cutoffDate = cutoffDateObj.toISOString().slice(0, 10);
       const history: PricePoint[] = [];
       for (let i = 0; i < timestamps.length; i++) {
         const c = closes[i];
         const ts = timestamps[i];
         if (typeof c === "number" && Number.isFinite(c) && typeof ts === "number") {
-          history.push({
-            date: new Date(ts * 1000).toISOString().slice(0, 10),
-            price: Number(c.toFixed(2)),
-          });
+          const date = new Date(ts * 1000).toISOString().slice(0, 10);
+          if (date >= cutoffDate) {
+            history.push({
+              date,
+              price: Number(c.toFixed(2)),
+            });
+          }
         }
+      }
+
+      const splits: StockSplitEvent[] = [];
+      const rawSplits = result?.events?.splits;
+      if (rawSplits && typeof rawSplits === "object") {
+        for (const entry of Object.values(rawSplits)) {
+          const ts = entry?.date;
+          const num = entry?.numerator;
+          const den = entry?.denominator;
+          if (
+            typeof ts === "number" &&
+            Number.isFinite(ts) &&
+            typeof num === "number" &&
+            Number.isFinite(num) &&
+            num > 0 &&
+            typeof den === "number" &&
+            Number.isFinite(den) &&
+            den > 0
+          ) {
+            const ratio = num / den;
+            if (ratio > 0 && ratio !== 1) {
+              splits.push({
+                date: new Date(ts * 1000).toISOString().slice(0, 10),
+                ratio,
+              });
+            }
+          }
+        }
+        splits.sort((a, b) => a.date.localeCompare(b.date));
       }
 
       // Only trust previousClose from the 1-day chart (never 5Y chartPreviousClose).
@@ -354,6 +400,7 @@ export class SecYahooFinancialDataProvider implements FinancialDataProvider {
         exchange: EXCHANGE_LABELS[meta?.exchangeName ?? ""] ?? meta?.exchangeName ?? "US",
         shortName: meta?.shortName ?? null,
         history,
+        splits,
       };
       this.yahooCache.set(clean, { expiresAt: Date.now() + 900_000, data });
       return data;
@@ -439,8 +486,18 @@ export class SecYahooFinancialDataProvider implements FinancialDataProvider {
       this.quoteSummary.getQuoteSummary(clean),
     ]);
 
-    const annual = mergeSecAndYahooPeriods(secData?.annual ?? [], yahooFin?.annual ?? [], "annual");
-    const quarterly = mergeSecAndYahooPeriods(secData?.quarterly ?? [], yahooFin?.quarterly ?? [], "quarterly");
+    const rawAnnual = mergeSecAndYahooPeriods(secData?.annual ?? [], yahooFin?.annual ?? [], "annual");
+    const rawQuarterly = mergeSecAndYahooPeriods(secData?.quarterly ?? [], yahooFin?.quarterly ?? [], "quarterly");
+
+    const refQuarterShares =
+      [...rawQuarterly].reverse().find((p) => p.dilutedShares !== null && p.dilutedShares > 0)?.dilutedShares ?? null;
+    const refAnnualShares =
+      [...rawAnnual].reverse().find((p) => p.dilutedShares !== null && p.dilutedShares > 0)?.dilutedShares ?? null;
+    const referenceSharesM = refQuarterShares ?? refAnnualShares;
+    const splits = market?.splits ?? [];
+
+    const annual = normalizeSplitAdjustedPeriods(rawAnnual, splits, referenceSharesM);
+    const quarterly = normalizeSplitAdjustedPeriods(rawQuarterly, splits, referenceSharesM);
 
     if (!market && annual.length === 0 && quarterly.length === 0) {
       return null;

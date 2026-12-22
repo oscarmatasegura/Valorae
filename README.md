@@ -7,7 +7,7 @@
 *How fast would a company have to grow to justify today’s share price?*
 
 [![CI](https://github.com/oscarmatasegura/VeriCap/actions/workflows/ci.yml/badge.svg)](https://github.com/oscarmatasegura/VeriCap/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-103%20passing%20(27%20suites)-10b981)
+![Tests](https://img.shields.io/badge/tests-116%20passing%20(29%20suites)-10b981)
 ![Next.js](https://img.shields.io/badge/Next.js-16-0f172a)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6)
 ![Prisma](https://img.shields.io/badge/Prisma-7%20%2B%20pgvector-2d3748)
@@ -24,7 +24,7 @@ VeriCap brings company financials, valuation scenarios, thesis tracking, portfol
 <a id="highlights"></a>
 ## Engineering highlights
 
-- **Deterministic financial engine (`decimal.js`):** Pure TypeScript modules compute ROIC, TTM, DCF, Reverse DCF, `Owner Earnings / EV` (normalizing high-ROIC Growth CapEx without hiding reported FCF), smart SBC calibration, and `12M vs 3Y` growth acceleration. Missing values stay `null` (`—` / `N/M`). The LLM never performs financial math.
+- **Deterministic financial engine (`decimal.js`):** Pure TypeScript modules compute split-adjusted EPS/shares, ROIC, TTM, DCF, Reverse DCF, `Owner Earnings / EV` (normalizing high-ROIC Growth CapEx without hiding reported FCF), smart SBC calibration, and `12M vs 3Y` growth acceleration. Missing values stay `null` (`—` / `N/M`). The LLM never performs financial math.
 - **Bilingual hybrid SEC RAG:** On-demand ingestion of `10-K`, `10-Q`, and `20-F` filings from SEC EDGAR with structural section/table parsing, BM25 + vector retrieval fused via Reciprocal Rank Fusion (`k = 60`), anti-boilerplate quantitative reranking, round-robin clause coverage, and strict `filingDate < asOfDate` point-in-time filtering.
 - **14-tool native Function Calling agent:** Zod-validated read-only tools spanning fundamentals, DCF/Reverse DCF, peer comparison, SEC document search, portfolio exposure, and thesis review — with a deterministic rule-based planner fallback when no AI key is configured.
 - **Post-LLM semantic verification & privacy:** Structured JSON outputs validated by Zod *plus* deterministic post-verification requiring real `ev:*` / `sec:*` evidence IDs, digit-strict literal quotes linked directly to `sec.gov`, 1 controlled retry, `<UNTRUSTED_*>` prompt-injection boundaries, automatic PII redaction, and weights-only portfolio audits.
@@ -37,11 +37,11 @@ Follow **NVIDIA (NVDA)** from a watchlist to a reverse valuation and reproducibl
 
 | Share price | Operating margin | Quality / Valuation | Reverse DCF (5Y · 10% WACC) |
 | :---: | :---: | :---: | :---: |
-| **$141.44** | **66.1%** | **83 (A) / 86 (Attractive)** | **13.8% FCF CAGR** |
+| **$141.44** | **66.1%** | **88 (A) / 86 (Attractive)** | **13.8% FCF CAGR** |
 
 ### 01 · How profitable is the business?
 
-Open **NVDA** and select **View sources** to inspect data lineage. The **66.1%** operating margin means NVIDIA earned $66.10 in operating profit per $100 of sales, while the **Quality Scorecard** keeps business quality (`83`, Grade A) strictly independent of price (`86`, Attractive).
+Open **NVDA** and select **View sources** to inspect data lineage. The **66.1%** operating margin means NVIDIA earned $66.10 in operating profit per $100 of sales, while the **Quality Scorecard** keeps business quality (`88`, Grade A) strictly independent of price (`86`, Attractive).
 
 ![NVIDIA overview, margins and quality breakdown](docs/screenshots/company.png)
 
@@ -73,7 +73,7 @@ In **My theses**, VeriCap decomposes your thesis into atomic claims and checks t
 
 ![GOOGL thesis editor with verified SEC 10-K quotes and sec.gov links](docs/screenshots/theses.png)
 
-In **My portfolio**, track positions, weights, cost basis, P&L, Fair Values, and Margins of Safety. The built-in 6-position sample (`GOOGL`, `META`, `NVDA`, `TSM`, `ORCL`, `BABA`) computes portfolio-level Quality (`74`), ROIC (`32.8%`), FCF Yield / EV, upside to Fair Value (`+19.4%`), and concentration (`Top 3: 65%`), with privacy-preserving AI reviews that share **only relative weights (`%`)** and redact PII automatically.
+In **My portfolio**, track positions, weights, cost basis, P&L, Fair Values, and Margins of Safety. The built-in 6-position sample (`GOOGL`, `META`, `NVDA`, `TSM`, `ORCL`, `BABA`) computes portfolio-level Quality (`76`), ROIC (`32.8%`), FCF Yield / EV, upside to Fair Value (`+19.4%`), and concentration (`Top 3: 65%`), with privacy-preserving AI reviews that share **only relative weights (`%`)** and redact PII automatically.
 
 ![Portfolio workspace with KPIs, weights, P&L, and Fair Value targets](docs/screenshots/portfolio.png)
 

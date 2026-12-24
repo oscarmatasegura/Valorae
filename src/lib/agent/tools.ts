@@ -515,7 +515,7 @@ export const AGENT_TOOL_LIST: AgentToolDefinition[] = [
           filingDate: c.filingDate,
           section: c.section,
           sourceUrl: c.sourceUrl,
-          excerpt: c.content.slice(0, 360),
+          excerpt: c.content.slice(0, 520),
         })),
       };
     },

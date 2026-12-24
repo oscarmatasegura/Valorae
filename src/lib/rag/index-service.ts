@@ -1,3 +1,4 @@
+import { expandFinancialQueryBilingual } from "@/lib/ai/filing-evidence";
 import { chunkSecDocument, PARSER_VERSION } from "@/lib/rag/chunker";
 import { getEmbeddingProvider } from "@/lib/rag/embeddings";
 import { hybridRetrieveChunks, type RetrievalFilter } from "@/lib/rag/retrieval";
@@ -106,8 +107,9 @@ export async function searchCompanyDocuments(
   const chunks = await store.getChunks(options?.filter?.ticker);
   if (chunks.length === 0) return { chunks: [], embeddingModel: embedder.modelId };
 
-  const qVec = await embedder.embedQuery(query);
-  const retrieved = hybridRetrieveChunks(chunks, query, qVec, {
+  const expandedQuery = expandFinancialQueryBilingual(query);
+  const qVec = await embedder.embedQuery(expandedQuery);
+  const retrieved = hybridRetrieveChunks(chunks, expandedQuery, qVec, {
     filter: { ...options?.filter, embeddingModel: embedder.modelId },
     topK: options?.topK ?? 6,
     mode: options?.mode ?? "hybrid_rerank",

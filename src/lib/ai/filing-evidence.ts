@@ -34,7 +34,8 @@ const BILINGUAL_GLOSSARY: [RegExp, string][] = [
   [/margen bruto|gross margin/i, "gross margin gross profit cost of revenue"],
   [/margen neto|net margin/i, "net income net margin"],
   [/p[eé]rdida operativa|operating loss|gasto elevado|gastos?/i, "operating loss expenses research and development"],
-  [/\bcapex\b|inversiones? de capital|infraestructura/i, "capital expenditures infrastructure property equipment"],
+  [/\bcapex\b|inversiones? de capital|infraestructura/i, "capital expenditures purchases of property and equipment infrastructure"],
+  [/piensa gastar|prev[eé]|previsi[oó]n|este a[ñn]o|pr[oó]ximo a[ñn]o|gu[ií]a|outlook|guidance|anticipate|expect/i, "expect anticipate outlook full year guidance"],
   [/flujo de caja|\bfcf\b|free cash flow|generaci[oó]n de caja/i, "free cash flow operating activities cash flow"],
   [/caja neta|efectivo|liquidez|\bcash\b/i, "cash and cash equivalents marketable securities"],
   [/deuda|apalancamiento|refinanci|intereses|\bdebt\b/i, "debt long-term debt interest expense credit"],
@@ -95,7 +96,22 @@ function splitThesisClauses(thesis: string): string[] {
   return out;
 }
 
-function extractEntities(text: string): string[] {
+export function expandFinancialQueryBilingual(query: string): string {
+  const extras: string[] = [];
+  const lower = query.toLowerCase();
+  for (const [pattern, englishTerms] of BILINGUAL_GLOSSARY) {
+    if (pattern.test(query)) {
+      for (const tok of englishTerms.split(/\s+/)) {
+        if (tok && !lower.includes(tok.toLowerCase()) && !extras.includes(tok)) {
+          extras.push(tok);
+        }
+      }
+    }
+  }
+  return extras.length > 0 ? `${query} ${extras.join(" ")}` : query;
+}
+
+export function extractEntities(text: string): string[] {
   const matches = text.match(/\b[A-Z][A-Za-z0-9&.-]{1,}(?:\s+[A-Z][A-Za-z0-9&.-]{1,}){0,2}\b/g) ?? [];
   const seen = new Set<string>();
   const entities: string[] = [];

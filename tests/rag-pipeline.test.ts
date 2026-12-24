@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expandFinancialQueryBilingual } from "@/lib/ai/filing-evidence";
 import { chunkSecDocument, detectSecSection, htmlToStructuredText } from "@/lib/rag/chunker";
 import { LocalHashEmbeddingProvider } from "@/lib/rag/embeddings";
 import { hybridRetrieveChunks, verifyDocumentCitations } from "@/lib/rag/retrieval";
@@ -87,5 +88,11 @@ describe("SEC EDGAR RAG pipeline", () => {
     const cite = verifyDocumentCitations(["c1", "chunk:FAKE:999"], pit);
     expect(cite.validIds).toEqual(["c1"]);
     expect(cite.removedIds).toEqual(["chunk:FAKE:999"]);
+  });
+
+  it("expands Spanish financial queries with English SEC filing terms", () => {
+    const expanded = expandFinancialQueryBilingual("Cuanto piensa gastar meta en capex este año?");
+    expect(expanded.toLowerCase()).toContain("capital expenditures");
+    expect(expanded.toLowerCase()).toContain("outlook");
   });
 });

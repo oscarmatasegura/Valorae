@@ -391,6 +391,9 @@ export const workspaceActions = {
         [clean]: {
           ...thesis,
           ticker: clean,
+          conditions: thesis.conditions ?? existing?.conditions,
+          lastHealthReport: existing?.lastHealthReport,
+          healthHistory: existing?.healthHistory,
           lastAudit: existing?.lastAudit,
           updatedAt: today,
           versions: nextVersions,
@@ -424,11 +427,38 @@ export const workspaceActions = {
     });
   },
 
-  saveThesisConditions(ticker: string, conditions: ThesisCondition[]) {
+  saveThesisConditions(
+    ticker: string,
+    conditions: ThesisCondition[],
+    draft?: { summary?: string; redLines?: string },
+  ) {
     const clean = ticker.trim().toUpperCase();
     const current = readSnapshot();
     const existing = current.theses[clean];
-    if (!existing) return;
+    const today = new Date().toISOString().slice(0, 10);
+    if (!existing) {
+      if (conditions.length === 0) return;
+      persist({
+        ...current,
+        theses: {
+          ...current.theses,
+          [clean]: {
+            ticker: clean,
+            status: "watching",
+            conviction: "medium",
+            moatTrend: "stable",
+            summary: draft?.summary ?? "",
+            catalysts: "",
+            risks: "",
+            redLines: draft?.redLines ?? "",
+            conditions,
+            updatedAt: today,
+            versions: [],
+          },
+        },
+      });
+      return;
+    }
     persist({
       ...current,
       theses: {
@@ -436,7 +466,8 @@ export const workspaceActions = {
         [clean]: {
           ...existing,
           conditions,
-          updatedAt: new Date().toISOString().slice(0, 10),
+          ...(conditions.length === 0 ? { lastHealthReport: undefined } : {}),
+          updatedAt: today,
         },
       },
     });

@@ -37,6 +37,7 @@ type AgentResponse = {
   requestId: string;
   question: string;
   mode: "gemini_agent" | "deterministic_planner";
+  fallbackNotice?: string | null;
   answer: string;
   steps: { step: number; tool: string; label: string; ok: boolean; latencyMs: number; source: string }[];
   toolResults: { tool: string; ok: boolean; latencyMs: number; source: string; summary: string; result: unknown }[];
@@ -185,7 +186,7 @@ function ResearchWorkspaceInner() {
 
   return (
     <div className="page">
-      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
           <p className="eyebrow flex items-center gap-1.5 text-[var(--accent)]">
             <Sparkles size={12} />
@@ -199,7 +200,7 @@ function ResearchWorkspaceInner() {
           </p>
         </div>
 
-        <div className="flex shrink-0 flex-wrap gap-1 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] p-0.5 text-xs font-bold sm:flex-nowrap">
+        <div className="flex w-fit max-w-full flex-wrap gap-1 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] p-0.5 text-xs font-bold">
           {([
             ["agent", "Agente Financiero", Bot],
             ["rag", "Documentos SEC (RAG)", FileSearch],
@@ -210,7 +211,7 @@ function ResearchWorkspaceInner() {
               type="button"
               onClick={() => setMode(key)}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors",
+                "inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 transition-colors",
                 mode === key ? "bg-[var(--brand)] text-white" : "text-[var(--muted)] hover:text-[var(--foreground)]",
               )}
             >
@@ -355,6 +356,12 @@ function ResearchWorkspaceInner() {
                 </span>
               </div>
 
+              {agentResult.fallbackNotice && (
+                <p className="rounded-lg border border-amber-500/25 bg-amber-500/[0.08] px-3 py-2 text-xs text-[var(--warning)]">
+                  {tr(agentResult.fallbackNotice)}
+                </p>
+              )}
+
               {/* Transparent Tool Execution Log */}
               <div className="flex flex-wrap gap-2">
                 {agentResult.steps.map((s) => (
@@ -475,25 +482,40 @@ function ResearchWorkspaceInner() {
             )}
           </section>
 
-          {mode === "rag" && ragResult && ragResult.sources.length > 0 && (
-            <section className="panel p-4">
-              <p className="eyebrow mb-2">{tr("Fragmentos recuperados (")}{ragResult.sources.length})</p>
-              <div className="space-y-2.5">
-                {ragResult.sources.map((src) => (
-                  <div key={src.id} className="rounded-lg border border-[var(--line)] bg-[var(--surface-muted)]/40 p-2.5 text-[11px]">
-                    <div className="flex items-center justify-between gap-1 font-bold">
-                      <span>{tr(src.formType)} · {tr(src.section)}</span>
-                      <span className="num text-[10px] text-[var(--muted)]">{src.filingDate}</span>
+          {(() => {
+            const agentHits = mode === "agent" && agentResult
+              ? agentResult.toolResults
+                  .filter((trItem) => trItem.tool === "searchFinancialDocuments" && trItem.ok && trItem.result && typeof trItem.result === "object")
+                  .flatMap((trItem) => {
+                    const hits = (trItem.result as { hits?: unknown[] }).hits;
+                    return Array.isArray(hits) ? hits : [];
+                  })
+                  .filter((h): h is { id: string; formType: string; filingDate: string; section: string; sourceUrl: string; excerpt: string } =>
+                    Boolean(h && typeof h === "object" && "id" in h && "sourceUrl" in h),
+                  )
+              : [];
+            const shownSources = mode === "rag" && ragResult ? ragResult.sources : agentHits;
+            if (shownSources.length === 0) return null;
+            return (
+              <section className="panel p-4">
+                <p className="eyebrow mb-2">{tr("Fragmentos recuperados (")}{shownSources.length})</p>
+                <div className="space-y-2.5">
+                  {shownSources.map((src) => (
+                    <div key={src.id} className="rounded-lg border border-[var(--line)] bg-[var(--surface-muted)]/40 p-2.5 text-[11px]">
+                      <div className="flex items-center justify-between gap-1 font-bold">
+                        <span>{tr(src.formType)} · {tr(src.section)}</span>
+                        <span className="num text-[10px] text-[var(--muted)]">{src.filingDate}</span>
+                      </div>
+                      <p className="mt-1 line-clamp-4 leading-4 text-[var(--muted)]">{src.excerpt}…</p>
+                      <a href={src.sourceUrl} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-bold text-[var(--brand)] hover:underline">
+                        {tr("Abrir documento original")} <ExternalLink size={10} />
+                      </a>
                     </div>
-                    <p className="mt-1 line-clamp-4 leading-4 text-[var(--muted)]">{src.excerpt}…</p>
-                    <a href={src.sourceUrl} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-bold text-[var(--brand)] hover:underline">
-                      {tr("Abrir documento original")} <ExternalLink size={10} />
-                    </a>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+                  ))}
+                </div>
+              </section>
+            );
+          })()}
         </aside>
       </div>
     </div>

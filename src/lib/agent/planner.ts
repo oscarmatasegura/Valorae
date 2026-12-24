@@ -68,6 +68,9 @@ export function planDeterministicToolCalls(
 
   if (q.includes("riesgo") || q.includes("risk") || q.includes("10-k") || /informe|report|filing|document/.test(q) || q.includes("documento") || q.includes("capex")) {
     calls.push({ tool: "searchFinancialDocuments", args: { ticker: primary, query: question.slice(0, 120), topK: 4 } });
+    if (q.includes("capex")) {
+      calls.push({ tool: "getFinancialStatements", args: { ticker: primary, period: "annual", limit: 3 } });
+    }
   }
 
   if (q.includes("estimaci") || q.includes("forward") || /consenso|consensus|estimates/.test(q)) {

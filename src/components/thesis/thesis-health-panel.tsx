@@ -98,7 +98,7 @@ export function ThesisHealthPanel({
         active: true,
       },
     ];
-    workspaceActions.saveThesisConditions(cleanTicker, next);
+    workspaceActions.saveThesisConditions(cleanTicker, next, { summary, redLines });
   }
 
   function removeCondition(id: string) {
@@ -109,8 +109,8 @@ export function ThesisHealthPanel({
   }
 
   async function evaluateNow() {
-    if (!thesis) {
-      setError("Guarda primero tu tesis antes de evaluar condiciones.");
+    if (conditions.length === 0) {
+      setError("Añade al menos una condición antes de evaluar.");
       return;
     }
     setEvaluating(true);
@@ -168,12 +168,12 @@ export function ThesisHealthPanel({
       ...conditions,
       { ...p, id: nextConditionId(cleanTicker, "c-ai"), active: true },
     ];
-    workspaceActions.saveThesisConditions(cleanTicker, next);
+    workspaceActions.saveThesisConditions(cleanTicker, next, { summary, redLines });
     setProposals((prev) => prev.filter((_, idx) => idx !== index));
   }
 
   return (
-    <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface-muted)]/35 p-4">
+    <div id="salud-tesis" className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface-muted)]/35 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <HeartPulse size={16} className="text-[var(--brand)]" />
